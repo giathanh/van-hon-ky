@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { pool } from './db.js';
 import { authMiddleware } from './auth.js';
+import { REALMS } from './stats.js';
 import {
   Character, GameError, amount, cooldown, giveItem, onlineCharacters, periodStamps, pick, season, spendStones, takeItem, text, uuid, withMyCharacter,
 } from './character.js';
@@ -273,6 +274,8 @@ extrasRouter.post('/mail/claim', async (req, res) => {
 extrasRouter.get('/leaderboard', async (_req, res) => {
   const r = await pool.query(`select name, realm, layer, cultivation, spirit_stones,
       coalesce((state->>'bridge')::int, 0) as bridge, coalesce((state->>'honor')::int, 0) as honor
-    from characters order by bridge desc, cultivation desc limit 10`);
+    from characters
+    order by bridge desc, array_position($1::text[], realm) desc nulls last, layer desc, cultivation desc
+    limit 10`, [REALMS]);
   res.json({ leaderboard: r.rows });
 });
