@@ -29,6 +29,7 @@ const get = (path: string) => call('GET', path);
 export const me = async () => (await get('/auth/character')).character;
 
 const SLOTS: Record<string, string> = { weapon: 'Vũ khí', armor: 'Giáp', boots: 'Giày', ring: 'Nhẫn' };
+const CRAFT_NAMES: Record<string, string> = { weapon: 'Tiên Kiếm', armor: 'Tiên Giáp', boots: 'Đạp Vân Ngoa', ring: 'Tụ Linh Giới' };
 const ICONS: Record<string, string> = { 'Linh Thảo': 'item4-2', 'Linh Ngư': 'item4-5', 'Thú Cốt': 'item4-6', 'Hồi Xuân Đan': 'item4-0', 'Ngưng Khí Đan': 'item4-1',
   'Trúc Cơ Đan': 'item2-1', 'Kết Đan Hoàn': 'item2-0', 'Nguyên Anh Đan': 'item3-0', armor: 'armor4-2', boots: 'armor3-4', ring: 'armor3-8' };
 const SOURCES: Record<string, string> = { 'Linh Thảo': 'Dùng để luyện đan và rèn đồ. Hái ở tab Hằng ngày.', 'Linh Ngư': 'Dùng để luyện đan. Câu ở tab Hằng ngày.', 'Thú Cốt': 'Dùng để luyện Cổ Thần thể. Cứ hạ 3 quái được 1.' };
@@ -80,9 +81,17 @@ const TABS: Record<string, () => Promise<Row[]>> = {
         actions: r.recipes[name] ? [{ label: 'Dùng', path: '/life/alchemy/use', body: { pill: name } }] : [] })),
       'Trang bị': Object.entries(SLOTS).map(([slot, label]) => {
         const item = c.state.equipment?.[slot];
+        const canCraft = !item || item.name !== CRAFT_NAMES[slot];
+        const stats = [item?.atk ? `+${item.atk} công` : '', item?.hp ? `+${item.hp} HP` : ''].filter(Boolean).join(', ');
+        const actions: Action[] = [];
+        if (item && item.plus < 10) actions.push({ label: 'Cường hóa', path: '/extras/equipment/enhance', body: { slot } });
+        if (canCraft) actions.push({ label: 'Rèn', path: '/extras/equipment/craft', body: { slot } });
+        const desc = item
+          ? `${item.grade || label}${stats ? ` (${stats})` : ''}.${item.plus < 10 ? ` Cường hóa: ${(item.plus + 1) * 50} LT.` : ' Đã tối đa +10.'}`
+          : '';
+        const craftHint = canCraft ? ` Rèn ${CRAFT_NAMES[slot]}: 100 LT, 3 Linh Thảo${item?.plus ? ' (đặt lại +0)' : ''}.` : '';
         return { name: item?.name ?? `Chưa có ${label.toLowerCase()}`, icon: slot === 'weapon' ? weaponIcons(c.weapon)[0] : ICONS[slot], empty: !item, badge: item && `+${item.plus}`,
-          text: item ? `${label} đang dùng.` : 'Rèn tốn 100 Linh Thạch và 3 Linh Thảo.',
-          actions: [item ? { label: 'Cường hóa', path: '/extras/equipment/enhance', body: { slot } } : { label: 'Rèn', path: '/extras/equipment/craft', body: { slot } }] };
+          text: (desc + craftHint).trim(), actions };
       }),
       'Luyện đan': Object.entries<any>(r.recipes).map(([name, x]) => {
         const lacks = [['Linh Thảo', x.herbs], ['Linh Ngư', x.fish]].filter(([k, n]) => (have[k] ?? 0) < n).map(([k, n]) => `${n - (have[k] ?? 0)} ${k}`);
