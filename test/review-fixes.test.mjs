@@ -67,4 +67,16 @@ test('review round 2', async (t) => {
     assert.equal(claimed.status, 200);
     assert.equal(claimed.data.titles.includes('Đạo Tâm Kiên Định'), true);
   });
+
+  await t.test('leaderboard: ranks higher realm above lower realm with more cultivation', async () => {
+    const low = await player({ realm: 'Ngưng Khí', layer: 15, cultivation: 900_000 });
+    const high = await player({ realm: 'Thiên Tôn', layer: 1, cultivation: 899_999 });
+    const { status, data } = await high.get('/api/extras/leaderboard');
+    assert.equal(status, 200);
+    const names = data.leaderboard.map((row) => row.name);
+    const highIdx = names.indexOf(high.name);
+    const lowIdx = names.indexOf(low.name);
+    assert.ok(highIdx >= 0 && lowIdx >= 0, `both should appear: ${names.join(', ')}`);
+    assert.ok(highIdx < lowIdx, `expected ${high.name} (Thiên Tôn) before ${low.name} (Ngưng Khí)`);
+  });
 });
