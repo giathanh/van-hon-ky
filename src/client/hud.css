@@ -168,9 +168,10 @@ label{display:block;margin:8px 0 0}
   .goi{bottom:104px}
   .thoai{bottom:100px;width:min(600px,calc(100vw - 20px));max-height:calc(100vh - 116px)}
   .to{left:10px;top:8px;max-height:calc(100vh - 100px);width:min(360px,calc(100vw - 20px))}
-  #system{right:8px;top:8px;max-height:calc(100vh - 16px);padding:10px 14px 14px}
+  #system{right:8px;top:8px;max-height:calc(100vh - 108px);max-height:calc(100dvh - 108px);padding:10px 14px 14px}
 }
 @media(max-width:700px){
+  #system{left:8px;width:auto}
   .phai{top:122px;width:120px}.ban-do{height:84px}
   #chat{left:10px;right:140px;top:122px}
   .muc{bottom:100px}#joy{bottom:172px}.goi{left:auto;right:10px;bottom:172px;transform:none}
