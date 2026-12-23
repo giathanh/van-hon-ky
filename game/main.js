@@ -96,10 +96,11 @@
   };
 
   // ---------- Lời thoại, thông báo ----------
-  function story(id, then) { lines = PT.STORY[id](sim.sect).slice(); onStoryEnd = then; mouse.down = false; nextLine(); }
+  const VISTA = new Set(['field', 'kimDan', 'cap']); // các đoạn nhắc tới Đài Phong Thần
+  function story(id, then) { view.vista = VISTA.has(id); lines = PT.STORY[id](sim.sect).slice(); onStoryEnd = then; mouse.down = false; nextLine(); }
   function nextLine() {
     const l = lines && lines.shift();
-    if (!l) { lines = null; $('#story').hidden = true; const f = onStoryEnd; onStoryEnd = null; if (f) f(); return; }
+    if (!l) { lines = null; view.vista = false; $('#story').hidden = true; const f = onStoryEnd; onStoryEnd = null; if (f) f(); return; }
     $('#story').hidden = false; $('#story h3').textContent = l[0]; $('#story p').textContent = l[1];
   }
   $('#story').onclick = nextLine;

@@ -4,6 +4,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { buildGround, glyphCanvas, leafCanvas, seeded, tileCanvas } from './textures.js';
 import { buildSky } from './sky.js';
 import { surface } from './style.js';
+import { DAI, buildHeaven } from './heaven.js';
 
 const PT = globalThis.PT, W = PT.WORLD, TAU = Math.PI * 2;
 // look: tham số vân bề mặt, xem style.js
@@ -41,6 +42,12 @@ function rockGeo(r, seed) {
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); for (const [n, d] of cuts) { const k = v.dot(n) - d; if (k > 0) v.addScaledVector(n, -k * 0.94); } v.multiplyScalar(1 + 0.03 * Math.sin(v.x * 9 + seed) * Math.sin(v.z * 8 + v.y * 7)); p.setXYZ(i, v.x * r * 1.25, Math.max(-0.2, v.y) * r * 1.3, v.z * r * 1.15); }
   g.computeVertexNormals(); return g;
 }
+// Cành cây thon dần về ngọn; end là tỉ lệ bề dày ở ngọn.
+function taper(curve, w, end) {
+  const g = new THREE.TubeGeometry(curve, 14, w, 9), p = g.attributes.position, o = new THREE.Vector3();
+  for (let i = 0; i <= 14; i++) { curve.getPointAt(i / 14, o); const k = 1 - (1 - end) * (i / 14) ** 1.3; for (let j = 0; j < 10; j++) { const n = i * 10 + j; p.setXYZ(n, o.x + (p.getX(n) - o.x) * k, o.y + (p.getY(n) - o.y) * k, o.z + (p.getZ(n) - o.z) * k); } }
+  return g;
+}
 // Tán lá: các tấm lá rải trên mặt cụm, pháp tuyến hướng ra ngoài để bắt sáng mềm.
 function leafGeo(blobs, r, size, per) {
   const pos = [], nor = [], uv = [], col = [], idx = [], d = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
@@ -55,7 +62,7 @@ function leafGeo(blobs, r, size, per) {
 }
 
 export function buildWorld(scene, maxAniso, calm) {
-  const r = seeded(97), anim = [], faders = [], sky = buildSky(scene, calm), wind = { value: 0 }; anim.push((t) => (wind.value = calm ? 0 : t));
+  const r = seeded(97), anim = [], faders = [], sky = buildSky(scene, calm), heaven = buildHeaven(scene, calm), wind = { value: 0 }; anim.push((t) => (wind.value = calm ? 0 : t));
   const canvasMap = (cv) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; return t; };
   // ---- Mặt đất ----
   const tex = new THREE.CanvasTexture(buildGround()); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
@@ -72,7 +79,7 @@ export function buildWorld(scene, maxAniso, calm) {
     }
     g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.translate(x, -12, z); g.computeVertexNormals(); peaks.push(g);
   };
-  for (let x = -500; x < W.w + 600; x += 190) { peak(x + r() * 80, 20 - r() * 40 - (Math.abs(x - 560) < 420 ? 190 : 0), 110 + r() * 40, 90 + r() * 110); peak(x + r() * 120, -330 - r() * 140, 120 + r() * 70, 300 + r() * 330); peak(x, -800 - r() * 200, 150 + r() * 110, 420 + r() * 560); }
+  for (let x = -500; x < W.w + 600; x += 190) { peak(x + r() * 80, 20 - r() * 40 - (Math.abs(x - 560) < 420 ? 190 : 0), 110 + r() * 40, 90 + r() * 110); peak(x + r() * 120, -330 - r() * 140, 120 + r() * 70, (300 + r() * 330) * (Math.abs(x + 60 - DAI.x) < 330 ? 0.34 : 1)); peak(x, -800 - r() * 200, 150 + r() * 110, 420 + r() * 560); }
   for (let z = 150; z < W.h + 500; z += 230) for (const s of [-1, 1]) { const X = s < 0 ? -170 : W.w + 170; peak(X + s * r() * 70, z, 150 + r() * 30, 190 + r() * 160); peak(X + s * 330, z + 90, 150 + r() * 80, 320 + r() * 320); }
   const range = new THREE.Mesh(mergeGeometries(peaks), std('#ffffff', { vertexColors: true, roughness: 1 }, { grain: 0.55, scale: 0.012, bump: 0.45, moss: 0.95, mossColor: '#4d6b35', contact: 0.2 })); range.receiveShadow = true; scene.add(range);
   const stoneRock = std('#8d9088', {}, { grain: 0.5, scale: 0.04, bump: 0.8, moss: 0.7 });
@@ -136,7 +143,7 @@ export function buildWorld(scene, maxAniso, calm) {
   for (const b of [...PT.OBSTACLES, ...DECOR]) {
     const g = new THREE.Group(); g.position.set(b.x, 0, b.y); g.rotation.y = r() * TAU; scene.add(g);
     if (b.kind === 'rock') { const m = stoneRock; add(g, rockGeo(b.r, b.x), m, 0, b.r * 0.25); add(g, rockGeo(b.r * 0.5, b.y), m, b.r * 0.85, 4, b.r * 0.4); continue; }
-    const dead = b.kind === 'dead', pink = b.pink || (!dead && pines++ % 2 === 0), bark = std(dead ? '#7d6a5c' : pink ? '#5a4038' : '#7a5340', {}, { grain: 0.6, scale: 0.09, bump: 1.6, contact: 0.35 }), limb = (pts, w) => add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 14, w, 9), bark), mats = [bark]; if (b.k) g.scale.setScalar(b.k);
+    const dead = b.kind === 'dead', pink = b.pink || (!dead && pines++ % 2 === 0), bark = std(dead ? '#7d6a5c' : pink ? '#5a4038' : '#7a5340', {}, { grain: 0.6, scale: 0.09, bump: 1.6, contact: 0.35 }), limb = (pts, w) => add(g, taper(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), w, dead ? 0.12 : 0.45), bark), mats = [bark]; if (b.k) g.scale.setScalar(b.k);
     limb([[0, -4, 0], [-7, 45, 3], [4, 92, 0], [0, 128, -4]], dead ? 6 : 7.5);
     limb([[-4, 52, 2], [-26, 74, 10], [-42, 104, 12]], 3.4); limb([[2, 72, 0], [24, 88, -10], [42, 118, -12]], 3.2); limb([[2, 84, 0], [6, 102, 20], [2, 124, 36]], 2.6);
     if (dead) { limb([[-26, 74, 10], [-44, 80, 0], [-56, 98, -8]], 1.8); limb([[24, 88, -10], [40, 90, 4], [54, 104, 10]], 1.8); limb([[0, 110, 0], [-14, 132, -10], [-12, 150, -16]], 2); }
@@ -161,7 +168,7 @@ export function buildWorld(scene, maxAniso, calm) {
     props,
     update(t, dt, open, camera, px, pz) {
       for (const f of anim) f(t);
-      sky.update(t, camera, px, pz > W.h ? 700 : pz);
+      heaven.update(t); sky.update(t, camera, px, pz > W.h ? 700 : pz);
       veil.material.uniforms.t.value = t; veil.material.uniforms.a.value = open ? 0.12 : 0.62;
       // cây đứng giữa camera và người chơi thì mờ đi
       const reach = Math.hypot(camera.position.x - px, camera.position.z - pz) / Math.max(1, camera.position.y);

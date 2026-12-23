@@ -6,6 +6,7 @@ import { createFx } from './3d/fx.js';
 import { createPost } from './3d/post.js';
 import { FOG, SUN } from './3d/sky.js';
 import { buildWorld } from './3d/world.js';
+import { DAI, DAI_TOP } from './3d/heaven.js';
 import { makeBeast, makeDummy, makeSpirit, BACK } from './3d/creatures.js';
 import { HEIGHT, isReady, loadModel, makeCultivator, modelId } from './3d/characters.js';
 import { arrayCanvases, circle, seal as seal2d, sealCanvas, talismanCanvas } from './3d/textures.js';
@@ -28,8 +29,8 @@ PT.createView = function (canvas, overlay) {
   const world = buildWorld(scene, renderer.capabilities.getMaxAnisotropy(), calm), fx = createFx(scene, canvasTex(talismanCanvas()), canvasTex(sealCanvas()));
 
   const post = createPost(renderer, scene, camera);
-  const v = { cam: { x: W.spawn.x, y: W.spawn.y }, yaw: 0, pitch: 0.86, dist: 760, shake: 0, gender: 'nam', renderer, scene, camera };
-  let parts = [], nums = [], rings = [], pillarT = -1, w = 1, h = 1, dpr = 1, hero = null, master = null, castKey = '', mount = null, pet = null, now = 0, heroYaw = 0;
+  const v = { cam: { x: W.spawn.x, y: W.spawn.y }, yaw: 0, pitch: 0.7, dist: 760, vista: false, shake: 0, gender: 'nam', renderer, scene, camera };
+  let parts = [], nums = [], rings = [], pillarT = -1, look = 0, w = 1, h = 1, dpr = 1, hero = null, master = null, castKey = '', mount = null, pet = null, now = 0, heroYaw = 0;
   const mobs = new Map(), tmp = new THREE.Vector3(), last = { x: 0, y: 0 };
 
   v.load = (sect) => Promise.all(['nam', 'nu'].map((g) => loadModel(modelId(sect, g))));
@@ -40,11 +41,11 @@ PT.createView = function (canvas, overlay) {
   };
   v.setQuality = (q) => { post.on = q !== 'thap'; const s = post.on ? 2048 : 1024; if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null; } v.resize(); };
   v.reset = () => {
-    parts = []; nums = []; rings = []; pillarT = -1; v.shake = 0; heroYaw = 0; castKey = '';
+    parts = []; nums = []; rings = []; pillarT = -1; v.shake = 0; v.vista = false; look = 0; heroYaw = 0; castKey = '';
     for (const m of mobs.values()) m.dispose(); mobs.clear();
     for (const o of [hero, master, mount, pet]) o?.dispose(); hero = master = mount = pet = null; arrayGroup.visible = false;
   };
-  v.orbit = (dx, dy) => { v.yaw -= dx * 0.005; v.pitch = clamp(v.pitch + dy * 0.004, 0.42, 1.3); };
+  v.orbit = (dx, dy) => { v.yaw -= dx * 0.005; v.pitch = clamp(v.pitch + dy * 0.004, 0.1, 1.3); };
   v.zoomBy = (d) => { v.dist = clamp(v.dist * Math.exp(d * 0.0011), 380, 1250); };
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -AIM_H);
   v.toWorld = (mx, my) => {
@@ -203,6 +204,9 @@ PT.createView = function (canvas, overlay) {
     const S = W.stele, V = W.vein, R = W.retry, b = 0.6 + Math.sin(t * 2.4) * 0.3;
     fx.seal(S.x, 58, S.y + 12, 14, 0.6 + b * 0.4); fx.glow(S.x, 58, S.y + 12, sim.flags.stele ? 45 : 75, '#ffb938', b * 0.8);
     for (let i = 0; i < 9; i++) { const k = (t * 0.33 + i / 9) % 1; fx.glow(S.x + Math.sin(i * 5 + t) * 22, 80 + k * 230, S.y, 9, '#ffcf5a', (1 - k) * 0.9); const j = (t * 0.3 + i / 9) % 1; fx.glow(V.x + Math.sin(i * 4 + t) * 30, j * 240, V.y + Math.cos(i * 3) * 16, 9, '#ffcf5a', (1 - j) * 0.8); }
+    // đã đọc bia tuần sơn thì nhìn ra được dòng linh khí bị hút về Bảng Phong Thần
+    if (sim.flags.stele) for (const o of sim.flags.vein ? [S, V] : [S]) for (let i = 0; i < 44; i++) { const k = (t * 0.06 + i / 44) % 1, a = t * 0.8 + k * 16; fx.glow(o.x + (DAI_TOP.x - o.x) * k + Math.cos(a) * 9, 60 + (DAI_TOP.y - 60) * k ** 0.75 + Math.sin(a) * 9, o.y + (DAI_TOP.z - o.y) * k ** 1.3, 9 + k * 13, i % 3 ? '#7fe8c4' : '#ffcf5a', Math.sin(k * Math.PI) * 0.85); }
+    fx.glow(DAI_TOP.x, DAI_TOP.y, DAI_TOP.z - 60, 190, '#ffb938', 0.14 + b * 0.08);
     fx.seal(V.x, 5, V.y, 28, 0.9, t * 0.3, true); fx.glow(V.x, 8, V.y, 75, '#ffb938', sim.flags.vein ? 0.6 : 0.35);
     const on = !!sim.flags.beastSlain; world.props.glyph.material.color.set(on ? '#c9f2ff' : '#8397b8'); if (on) { fx.glow(R.x, 55, R.y + 10, 95, '#6fd3ff', 0.5); for (let i = 0; i < 8; i++) { const a = t * 2 + (i / 8) * TAU; fx.glow(R.x + Math.cos(a) * 44, 50 + Math.sin(t * 3 + i) * 12, R.y + Math.sin(a) * 44, 15, '#a8e8ff', 0.9); } }
     if (!sim.gateOpen()) for (let y = W.gateY0 + 40; y < W.gateY1; y += 46) { fx.seal(W.wallX - 6, 56, y, 14, 0.9); }
@@ -245,7 +249,9 @@ PT.createView = function (canvas, overlay) {
   v.draw = (sim, dt) => {
     const p = sim.player, f = 1 - Math.exp(-7 * dt); now = sim.time; v.sect = sim.sectId;
     v.cam.x += (clamp(p.x, 260, W.w - 260) - v.cam.x) * f; v.cam.y += (clamp(p.y, 260, W.h - 130) - v.cam.y) * f; v.shake = Math.max(0, v.shake - dt * 26);
-    placeCamera(v.cam.x, v.cam.y, 30, calm || !dt ? 0 : v.shake); ensureCast(sim);
+    // vista: lời thoại nhắc tới Đài Phong Thần thì camera ngẩng lên nhìn đài, hết lời thoại thì trở lại
+    look += ((v.vista ? 1 : 0) - look) * (calm ? 1 : 1 - Math.exp(-2.6 * dt)); const keep = [v.yaw, v.pitch], turn = Math.atan2(v.cam.x - DAI.x, v.cam.y - DAI.z) - v.yaw;
+    v.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * look; v.pitch += (0.02 - v.pitch) * look; placeCamera(v.cam.x, v.cam.y, 30 + 175 * look, calm || !dt ? 0 : v.shake); [v.yaw, v.pitch] = keep; ensureCast(sim);
     world.update(now, dt || 0.016, sim.gateOpen(), camera, p.x, p.y);
     fx.begin(camera); drawArrays(sim, now); drawThings(sim); drawMobs(sim, dt); drawHero(sim, dt); drawParticles(dt); fx.end((h * dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360)));
     renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h); post.render(); drawOverlay(sim, dt);
@@ -268,11 +274,11 @@ PT.createView = function (canvas, overlay) {
     renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
   };
   v.title = (t) => {
-    const keep = [v.yaw, v.pitch, v.dist]; v.yaw = Math.sin(t * 0.08) * 0.35; v.pitch = 0.3; v.dist = 620; placeCamera(560, 480, 90, 0); [v.yaw, v.pitch, v.dist] = keep;
+    const keep = [v.yaw, v.pitch, v.dist]; v.yaw = -0.12 + Math.sin(t * 0.08) * 0.16; v.pitch = 0; v.dist = 620; placeCamera(600, 480, 195, 0); [v.yaw, v.pitch, v.dist] = keep;
     crystals.count = 0; aura.position.set(560, 120, 640); aura.color.set(GOLD); world.update(t, 0.016, false, camera, 560, 5000);
     fx.begin(camera); const X = 560, Z = 800;
     for (let i = 0; i < 90; i++) { const k = (t * 0.07 + i * 0.618) % 1, a = i * 1.71 + k * 3, q = 330 * (1 - k) ** 1.4 + 6; fx.glow(X + Math.cos(a) * q, k * 420 + 5, Z - 260 + Math.sin(a) * q, 7 + (i % 5) * 2, i % 3 ? '#7fe8c4' : GOLD, Math.sin(k * Math.PI) * 0.9); }
-    fx.seal(X, 4, Z, 215, 0.35, t * 0.1, true); fx.glow(X, 330, 100, 320, '#e0a63a', 0.35); fx.end((h * dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360))); post.render();
+    fx.seal(X, 4, Z, 215, 0.35, t * 0.1, true); fx.glow(X, 330, 100, 320, '#e0a63a', 0.35); fx.glow(DAI_TOP.x, DAI_TOP.y, DAI_TOP.z - 60, 230, '#ffb938', 0.22); fx.end((h * dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360))); post.render();
   };
 
   v.minimap = (m, sim) => {

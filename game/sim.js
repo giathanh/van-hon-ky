@@ -219,7 +219,7 @@
       if (what === 'stele') {
         if (!sim.flags.stele) { sim.flags.stele = true; gain(T.steleTuVi, 'bia', W.stele); }
         emit('story', { id: 'stele' });
-      } else if (what === 'master') emit('story', { id: sim.realm === 2 && sim.flags.tamed ? 'tamedMaster' : ['start', 'luyenKhi', 'trucCo', 'kimDan'][sim.realm] });
+      } else if (what === 'master') emit('story', { id: sim.realm === 2 && sim.flags.tamed ? 'tamedMaster' : ['masterPham', 'luyenKhi', 'masterTrucCo', 'masterKimDan'][sim.realm] });
       else if (what === 'tame') {
         p.tameT = T.tameTime; p.meditating = false; p.moving = false; sim.hazards = []; sim.shots = [];
         const b = sim.beast(); b.act = null; b.alpha = 1; b.moving = false; b.vx = b.vy = b.burn = b.flash = 0;

@@ -81,6 +81,11 @@ for (const sect of ['phap', 'phu']) {
   step({ r: true }); assert.equal(s.pet.mode, 'follow');
   assert(s.breakthrough() && s.realm === 3);
 }
+// Hỏi trưởng môn ở mỗi cảnh giới đều có lời thoại riêng.
+for (const [realm, flags, id] of [[0, {}, 'masterPham'], [1, {}, 'luyenKhi'], [2, {}, 'masterTrucCo'], [2, { tamed: true, vein: true }, 'tamedMaster'], [3, { tamed: true, vein: true }, 'masterKimDan']]) {
+  const s = PT.createSim({ sect: 'phap', random: rng(5), save: { tuVi: PT.REALMS[realm].from, realm, flags } }); s.player.x = W.master.x; s.player.y = W.master.y + 60; s.step(DT, { ...idle(), f: true });
+  assert(s.events.some((e) => e.type === 'story' && e.id === id), id); assert(PT.STORY[id](s.sect).every(([who, t]) => who && t));
+}
 // Linh thú trợ chiến: người chơi không ra đòn, mọi sát thương đều từ linh thú.
 for (const sect of ['phap', 'phu']) {
   const s = PT.createSim({ sect, random: rng(11), save: { tuVi: 500, realm: 3, flags: { field: true, stele: true, tamed: true, vein: true } } }), p = s.player, c = s.sect.pet.cast;

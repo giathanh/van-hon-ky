@@ -103,6 +103,18 @@ function talisman(c, x, y, w, h) {
 const canvas = (w, h, draw) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'); c.textAlign = 'center'; c.textBaseline = 'middle'; draw(c); return cv; };
 export const talismanCanvas = () => canvas(64, 128, (c) => { c.scale(5.6, 5.6); talisman(c, 5.7, 11.4, 11, 22.4); });
 export const sealCanvas = () => canvas(128, 128, (c) => { c.translate(64, 64); seal(c, 0, 0, 56); });
+// Bảng Phong Thần: lụa vàng, ba chữ lớn và các cột tên thần.
+export const boardCanvas = () => canvas(256, 480, (c) => {
+  const g = c.createLinearGradient(0, 0, 0, 480); g.addColorStop(0, '#ffe08c'); g.addColorStop(0.5, '#f3bd4c'); g.addColorStop(1, '#ffdc84'); c.fillStyle = g; c.fillRect(0, 0, 256, 480);
+  c.strokeStyle = '#8e2415'; c.lineWidth = 9; c.strokeRect(12, 12, 232, 456); c.lineWidth = 2.5; c.strokeRect(24, 24, 208, 432);
+  c.fillStyle = '#6d0f08'; c.font = '700 118px serif'; [...'封神榜'].forEach((k, i) => c.fillText(k, 128, 104 + i * 136));
+  c.globalAlpha = 0.55; c.font = '600 15px serif'; for (const x of [44, 212]) for (let i = 0; i < 20; i++) c.fillText((STEMS + BRANCH)[(i * 7 + x) % 22], x, 48 + i * 20);
+});
+// Vảy kỳ lân: các hàng vảy so le, lặp được.
+export const scaleCanvas = () => canvas(256, 256, (c) => {
+  c.fillStyle = '#8d8d8d'; c.fillRect(0, 0, 256, 256);
+  for (let row = 8; row >= -1; row--) for (let i = -1; i < 9; i++) { const x = i * 32 + (row & 1) * 16, y = row * 32, g = c.createRadialGradient(x, y + 4, 2, x, y + 8, 25); g.addColorStop(0, '#ffffff'); g.addColorStop(0.72, '#d2d2d2'); g.addColorStop(1, '#6a6a6a'); c.fillStyle = g; c.beginPath(); c.ellipse(x, y + 8, 18, 25, 0, 0, TAU); c.fill(); }
+});
 export const glyphCanvas = (text, color) => canvas(64, 128, (c) => { c.fillStyle = color; c.font = '700 48px serif'; [...text].forEach((g, i) => c.fillText(g, 32, 36 + i * 56)); });
 
 // Trận đồ chia hai lớp để xoay ngược chiều nhau.

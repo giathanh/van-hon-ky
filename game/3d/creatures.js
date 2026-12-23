@@ -1,6 +1,7 @@
 // Tà Linh, linh thú và hình nhân gỗ: dựng bằng hình khối, mặt hướng +Z. Muốn thay bằng GLB: sửa các hàm make*.
 import * as THREE from 'three';
 import { rimLight } from './style.js';
+import { scaleCanvas } from './textures.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2;
 const std = (color, o = {}) => rimLight(new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.75, flatShading: true }, o)), 0.7);
@@ -72,6 +73,8 @@ function gradientBody(geo, a, b, z0, z1) {
   for (let i = 0; i < p.count; i++) { q.copy(A).lerp(Bc, THREE.MathUtils.smoothstep(p.getZ(i), z0, z1)); q.toArray(c, i * 3); }
   geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); return geo;
 }
+let scaleTex;
+const scales = (x, y) => { scaleTex ??= new THREE.CanvasTexture(scaleCanvas()); const t = scaleTex.clone(); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(x, y); t.needsUpdate = true; return t; };
 export const BACK = 46; // độ cao lưng thú, để đặt người cưỡi
 export function makeBeast(sect) {
   const root = new THREE.Group(), body = new THREE.Group(), mats = [], legs = [], flames = [], tails = [], fox = sect === 'phu'; root.add(body);
@@ -80,14 +83,14 @@ export function makeBeast(sect) {
   const leg = (x, z, up, low, hoof, w) => {
     const g = new THREE.Group(), k = new THREE.Group(); g.position.set(x, 32, z); body.add(g);
     add(g, BALL, up, 0, -6, 0, 0, 0, 0, w * 1.35, 13, w * 1.7); k.position.y = -15; g.add(k);
-    add(k, new THREE.CylinderGeometry(w * 0.75, w * 0.55, 15, 9), low, 0, -6); add(k, new THREE.CylinderGeometry(w * 0.7, w * 1.05, 5, 9), hoof, 0, -14.5, 1); legs.push([g, k]);
+    add(k, new THREE.CylinderGeometry(w * 0.75, w * 0.55, 15, 9), low, 0, -6); if (fox) add(k, BALL, hoof, 0, -14.6, 1.6, 0, 0, 0, w * 0.95, 2.6, w * 1.35); else add(k, new THREE.CylinderGeometry(w * 0.7, w * 1.05, 5, 9), hoof, 0, -14.5, 1); legs.push([g, k]);
   };
   if (!fox) {
-    const ice = S('#5fb4e6', { roughness: 0.25, metalness: 0.15, emissive: '#123c66', emissiveIntensity: 0.7 }), fire = S('#c8452a', { emissive: '#6a1605', emissiveIntensity: 0.6 }), gold = S('#e8c06a', { metalness: 0.6, roughness: 0.35 });
-    const crystal = S('#cdf1ff', { roughness: 0.12, metalness: 0.1, emissive: '#2f8fd0', emissiveIntensity: 0.6, flatShading: true });
-    const skin = S('#ffffff', { vertexColors: true, roughness: 0.45 }), bodyGeo = new THREE.CapsuleGeometry(14, 40, 10, 22).rotateX(Math.PI / 2);
+    const ice = S('#3d8fc4', { roughness: 0.3, metalness: 0.25, map: scales(3, 2), emissive: '#0c2c50', emissiveIntensity: 0.6 }), fire = S('#a82a1c', { roughness: 0.4, metalness: 0.2, map: scales(3, 2), emissive: '#4a0c04', emissiveIntensity: 0.5 }), gold = S('#e8c06a', { metalness: 0.6, roughness: 0.35 });
+    const crystal = S('#cdf1ff', { roughness: 0.12, metalness: 0.1, emissive: '#1f6fb0', emissiveIntensity: 0.3, flatShading: true });
+    const skin = S('#ffffff', { vertexColors: true, roughness: 0.38, metalness: 0.2, map: scales(5, 5) }), bodyGeo = new THREE.CapsuleGeometry(14, 40, 10, 22).rotateX(Math.PI / 2);
     { const p = bodyGeo.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i); const k = 1 + 0.16 * Math.sin((z + 4) * 0.09); p.setX(i, p.getX(i) * k); p.setY(i, p.getY(i) * k); } bodyGeo.computeVertexNormals(); }
-    add(body, gradientBody(bodyGeo, '#4fa8e0', '#d2502c', -16, 16), skin, 0, 38, 0);
+    add(body, gradientBody(bodyGeo, '#3486c0', '#b02e1c', -16, 16), skin, 0, 38, 0);
     // vảy sống lưng
     for (let i = 0; i < 8; i++) add(body, CONE, crystal, 0, 50, -28 + i * 6, -0.5, 0, 0, 2.6, 11 - Math.abs(i - 3) * 1.1, 4);
     leg(-9, -20, ice, ice, crystal, 5.2); leg(9, -20, ice, ice, crystal, 5.2); leg(-9, 19, fire, fire, gold, 5.4); leg(9, 19, fire, fire, gold, 5.4);
@@ -105,8 +108,8 @@ export function makeBeast(sect) {
     const fur = S('#cfbfac', { roughness: 0.95 }), cream = S('#e6dccd', { roughness: 0.95 }), orange = S('#ef8436', { roughness: 0.9, emissive: '#7a2c05', emissiveIntensity: 0.5 }), dark = S('#4a2a22'), red = S('#c8322b', { emissive: '#5a0a06', emissiveIntensity: 0.6 });
     add(body, new THREE.CapsuleGeometry(11.5, 38, 10, 20).rotateX(Math.PI / 2), fur, 0, 37); add(body, BALL, cream, 0, 38, 22, 0, 0, 0, 12.5, 15, 12);
     leg(-7, -20, fur, fur, dark, 4.4); leg(7, -20, fur, fur, dark, 4.4); leg(-7, 19, fur, fur, dark, 4.2); leg(7, 19, fur, fur, dark, 4.2);
-    add(body, new THREE.CylinderGeometry(6.5, 10, 24, 14), fur, 0, 54, 27, 0.5);
-    head.position.set(0, 68, 35); body.add(head);
+    add(body, new THREE.CylinderGeometry(8, 10.5, 20, 16), fur, 0, 47, 27, 0.85); add(body, BALL, cream, 0, 42, 29, 0.5, 0, 0, 9.5, 12, 8);
+    head.position.set(0, 57, 38); head.scale.setScalar(1.22); body.add(head);
     add(head, BALL, fur, 0, 0, 0, 0, 0, 0, 10, 9, 10); add(head, CONE, fur, 0, -2.5, 5, Math.PI / 2, 0, 0, 6, 18, 5); add(head, BALL, dark, 0, -2.2, 22.5, 0, 0, 0, 1.7);
     for (const s of [-1, 1]) {
       add(head, CONE, fur, s * 6, 5, -3, -0.12, 0, -s * 0.28, 4.6, 18, 2.6); add(head, CONE, orange, s * 6.1, 6, -1.6, -0.1, 0, -s * 0.28, 2.7, 13, 1.7); add(head, BALL, cream, s * 6.5, -3, 3, 0, 0, 0, 5, 4.5, 6);
@@ -114,10 +117,10 @@ export function makeBeast(sect) {
     }
     add(head, BALL, red, 0, 6.4, 7.6, 0.6, 0, 0, 1.2, 2.2, 0.8);
     for (let i = 0; i < 9; i++) {
-      const g = new THREE.Group(), u = i / 8 - 0.5, L = 1 - Math.abs(u) * 0.25; g.position.set(0, 42, -28); g.rotation.set(-0.95 + (i % 2) * 0.28, 0, u * 2.6, 'ZXY'); body.add(g);
-      const pts = [V(0, 0, 0), V(0, 20 * L, 3), V(0, 42 * L, 1), V(0, 64 * L, -8)], c = new THREE.CatmullRomCurve3(pts);
+      const g = new THREE.Group(), u = i / 8 - 0.5, L = 1 - Math.abs(u) * 0.25; g.position.set(0, 42, -28); g.rotation.set(-0.72 + (i % 2) * 0.24, 0, u * 2.5, 'ZXY'); body.add(g);
+      const pts = [V(0, 0, 0), V(0, 24 * L, -5), V(0, 52 * L, -3), V(0, 84 * L, 12)], c = new THREE.CatmullRomCurve3(pts);
       const geo = new THREE.TubeGeometry(c, 14, 1, 9), p = geo.attributes.position; // ống phình giữa như đuôi cáo
-      for (let r = 0; r <= 14; r++) { const o = c.getPointAt(r / 14), k = 1.6 + 6.6 * Math.sin(Math.PI * Math.min(1, (r / 14) * 0.95 + 0.04)) ** 0.8; for (let j = 0; j < 10; j++) { const n = r * 10 + j; p.setXYZ(n, o.x + (p.getX(n) - o.x) * k, o.y + (p.getY(n) - o.y) * k, o.z + (p.getZ(n) - o.z) * k); } }
+      for (let r = 0; r <= 14; r++) { const o = c.getPointAt(r / 14), k = 1.6 * (1 - (r / 14) ** 4) + 7 * Math.sin(Math.PI * Math.min(1, (r / 14) ** 1.25 * 0.96 + 0.04)) ** 0.8; for (let j = 0; j < 10; j++) { const n = r * 10 + j; p.setXYZ(n, o.x + (p.getX(n) - o.x) * k, o.y + (p.getY(n) - o.y) * k, o.z + (p.getZ(n) - o.z) * k); } }
       const col = new Float32Array(p.count * 3), A = new THREE.Color('#cfbfac'), O = new THREE.Color('#e06a1c'), q = new THREE.Color(); for (let n = 0; n < p.count; n++) q.copy(A).lerp(O, THREE.MathUtils.smoothstep(Math.floor(n / 10) / 14, 0.6, 0.8)).toArray(col, n * 3);
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals(); add(g, geo, S('#ffffff', { vertexColors: true, roughness: 0.95 })); tails.push([g, i, 0.1, g.rotation.x, g.rotation.z]);
     }

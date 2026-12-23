@@ -111,6 +111,7 @@
     ],
     field: () => [
       ['Rìa núi', 'Sương đục tràn qua lối mòn. Những bóng đen trôi dạt không có tiếng nói, không có mắt nhìn: Tà Linh vô chủ, sinh ra từ linh khí bị vẩn đục.'],
+      ['Rìa núi', 'Phía bắc, Đài Phong Thần lơ lửng giữa tầng mây. Tấm bảng vàng trên đỉnh đài tỏa sáng, trong khi cỏ cây dưới chân núi héo úa.'],
       ['Rìa núi', 'Gần đó có một bia tuần sơn vỡ vụn. Kẽ đá ánh lên sắc vàng.'],
     ],
     stele: () => [
@@ -118,7 +119,7 @@
       ['Bia tuần sơn vỡ', 'Bạn áp tay lên đá. Linh khí đang chảy ngược lên trời, không phải chảy vào hang yêu.'],
     ],
     trucCo: (s) => [
-      [`Trưởng môn ${s.name} (truyền âm)`, 'Trúc Cơ đã thành! Mau trở về: một linh thú cổ đại vừa nổi loạn ở rìa linh mạch.'],
+      [`Trưởng môn ${s.name} (truyền âm)`, 'Trúc Cơ đã thành! Chớ vội về núi: một linh thú cổ đại vừa nổi loạn ở rìa linh mạch.'],
       [`Trưởng môn ${s.name} (truyền âm)`, `Đó là ${s.beast}, đang gào thét giữ mạch đá ở phía đông. Dụ nó vào trận pháp mà bào mòn, khi nó kiệt sức hãy dùng Thu Phục Ấn. Chớ giết nó.`],
     ],
     beast: (s) => [
@@ -145,8 +146,21 @@
     tamedMaster: (s) => [
       [`Trưởng môn ${s.name}`, `${s.beast} đã nhận con làm chủ? Tốt. Tích lũy đủ 500 Tu Vi rồi kết Kim Đan. Còn chuyện mạch đá... con chớ hỏi nhiều.`],
     ],
+    // Hỏi trưởng môn trong sân, theo từng cảnh giới.
+    masterPham: (s) => [
+      [`Trưởng môn ${s.name}`, 'Muốn cứu quê nhà thì trước hết phải tụ được khí. Linh Thạch quanh sân, hình nhân gỗ, một chỗ ngồi yên tĩnh: bấy nhiêu là đủ để nhập môn.'],
+      [`Trưởng môn ${s.name}`, 'Mảnh đá trên tay con ư? Vết vuốt yêu thú thôi. Cất đi, đừng để tâm.'],
+    ],
+    masterTrucCo: (s) => [
+      [`Trưởng môn ${s.name}`, `${s.beast} vẫn còn gào thét ở phía đông. Dụ nó vào trận pháp mà bào mòn, dưới ba phần máu thì thi triển Thu Phục Ấn. Chớ giết nó.`],
+    ],
+    masterKimDan: (s) => [
+      [`Trưởng môn ${s.name}`, 'Kim Đan đã thành, con nay là trụ cột của tông môn. Ngày được khắc danh lên Bảng Phong Thần không còn xa.'],
+      [`Trưởng môn ${s.name}`, 'Mật thất sau chính điện? Nơi đó phong ấn đã lâu, không có gì đáng xem.'],
+    ],
     kimDan: (s) => [
-      ['', 'Kim Đan ngưng tụ trong đan điền. Mảnh đá quê nhà bỗng nóng rực: quanh sơn môn còn ba điểm linh mạch khô cạn, và một mật thất bị phong ấn.'],
+      ['', 'Kim Đan ngưng tụ trong đan điền. Từ Đài Phong Thần trên tầng mây, tấm bảng vàng chợt lóe lên như đáp lời.'],
+      ['', 'Mảnh đá quê nhà bỗng nóng rực: quanh sơn môn còn ba điểm linh mạch khô cạn, và một mật thất bị phong ấn.'],
       ['', `Bí mật tông môn và Ảnh Vệ Phong Thần sẽ mở ở chương sau. Bạn vẫn có thể cùng ${s.beast} tiếp tục trừ Tà Linh.`],
     ],
     cap: () => [

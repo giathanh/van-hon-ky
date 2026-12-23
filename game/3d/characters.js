@@ -118,8 +118,8 @@ export function makeCultivator(id) {
       const sw = Math.sin(o.walk) * run, br = Math.sin(t * 2), idle = 1 - run;
       const leg = (thigh, shin, k, sg) => {
         const a = k * 0.72;
-        thigh.rotation.set(-a * (a > 0 ? 1 : 0.8) - ride * 0.75 - med * 0.32, 0, sg * (ride * 0.62 + med * 0.05));
-        shin.rotation.x = run * (0.25 + 0.75 * Math.max(0, Math.cos(o.walk) * -sg)) + ride * 0.95 + med * 0.75;
+        thigh.rotation.set(-a * (a > 0 ? 1 : 0.8) - ride * 0.75 - med * 1.32, 0, sg * (ride * 0.62 + med * 0.78));
+        shin.rotation.set(run * (0.25 + 0.75 * Math.max(0, Math.cos(o.walk) * -sg)) + ride * 0.95 + med * (sg > 0 ? 0.3 : 0.5), 0, -sg * med * 1.95); // tọa thiền: hai cẳng chân xếp chéo
       };
       leg(thighL, shinL, sw, 1); leg(thighR, shinR, -sw, -1);
       hips.position.y = m.HIP + Math.abs(Math.cos(o.walk)) * 0.014 * run + br * 0.002 * idle;
@@ -130,7 +130,7 @@ export function makeCultivator(id) {
       armL.rotation.set(-sw * 0.38 + atk * 0.3 - med * 0.12, 0, run * -0.12 - med * 0.1);
       hair.rotation.set(run * 0.35 + Math.sin(t * 2.6) * 0.04 + Math.sin(o.walk * 2) * 0.06 * run + med * 0.08, 0, Math.sin(t * 1.7) * 0.05 + sw * 0.08);
       cape.rotation.set(run * 0.32 + Math.sin(t * 2.2) * 0.035 + Math.sin(o.walk * 2) * 0.07 * run + med * 0.12, 0, Math.sin(t * 1.5) * 0.03 + sw * 0.06);
-      tilt.rotation.x = -down * 1.5; tilt.position.y = down * 9 + med * (13 + br * 3) + (o.lift || 0);
+      tilt.rotation.x = -down * 1.5; tilt.position.y = down * 9 + med * (br * 3 - 23) + (o.lift || 0);
     },
   };
 }

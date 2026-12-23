@@ -1,7 +1,7 @@
 # Kịch Bản Game Web: Phong Thần Chi Khởi
 
 ## 1. Tổng Quan Thế Giới
-* **Thể loại:** Hành động / Tu tiên 2.5D hoặc 3D trên nền Web (Three.js).
+* **Thể loại:** Hành động / Tu tiên 3D trên nền Web (Three.js).
 * **Bối cảnh:** Lấy cảm hứng từ *Phong Thần Diễn Nghĩa*. Thiên địa đảo điên, **Bảng Phong Thần** vừa khai mở trở lại. Linh mạch khắp nhân gian đột ngột suy kiệt, các đại tông môn mở sơn môn thu nạp đệ tử, còn yêu tộc ở Vạn Linh Cốc rơi vào cơn loạn lạc.
 * **Bí mật xuyên suốt:** **Bảng Phong Thần thực chất đang tự hấp thụ linh khí thiên địa để tái lập thần vị.** Mọi thần tích và cuộc chiến giữa người với yêu đều bị một ý chí ẩn sau Đài Phong Thần âm thầm thúc đẩy để thu gom linh lực lẫn tinh hồn của cả hai giới.
   * **Nhân Tu** được các trưởng môn dạy rằng yêu quái là thủ phạm phá hoại linh mạch.
@@ -22,7 +22,7 @@ Mang theo mảnh đá nứt lấy từ giếng cạn quê nhà — bên trên h�
 | :--- | :--- | :--- | :--- | :--- |
 | **Kiếm Tông** | Cận chiến / Ngự kiếm. Tốc độ cao, sát thương đơn mục tiêu mạnh. | **Vạn Kiếm Quy Tông Trận:** Vòng xanh dương phát sáng, phóng phi kiếm tấn công kẻ địch bên trong. | **Thanh Phong Hổ** | Tăng mạnh tốc độ di chuyển và khả năng lướt nhanh. |
 | **Cung Thần Điện** | Xạ thủ tầm xa. Bắn tên linh lực, giữ khoảng cách an toàn. | **Lạc Nhật Tiễn Trận:** Vòng đỏ cam trên đất, tăng tốc độ bắn và làm chậm kẻ địch bước vào. | **Kim Sí Điểu** | Bay là là trên mặt đất, giảm ảnh hưởng của vật cản địa hình. |
-| **Pháp Tông** | Pháp sư Ngũ Hành. Sát thương diện rộng, hồi linh khí nhanh. | **Bát Quái Ngũ Hành Trận:** Đồ hình Bát Quái tím, gây sát thương liên tục và tăng tốc độ hồi tu vi khi đứng trong vùng. | **Băng Hỏa Kỳ Lân** | Tăng lượng máu tối đa, giáp và khả năng kháng sát thương. |
+| **Pháp Tông** | Pháp sư Ngũ Hành. Sát thương diện rộng, hồi linh khí nhanh. | **Bát Quái Ngũ Hành Trận:** Đồ hình Bát Quái tím, gây sát thương liên tục và giúp tọa thiền tụ khí nhanh hơn khi đứng trong vùng. | **Băng Hỏa Kỳ Lân** | Tăng lượng máu tối đa, giáp và khả năng kháng sát thương. |
 | **Phù Chú Các** | Đạo sĩ khống chế. Dùng bùa chú hỗ trợ và trói chân mục tiêu. | **Thiên Can Địa Chi Trận:** Vòng vàng rực với bùa chú xoay quanh, gây choáng hoặc giữ chân yêu quái trong vùng. | **Cửu Vĩ Hồ** | Tăng hiệu quả khống chế và mở rộng phạm vi hút linh khí. |
 
 ---
@@ -61,6 +61,7 @@ Người chơi vẫn có thể giữ `E` để tọa thiền / hấp thụ tinh 
 
 ### Giai Đoạn 3: Xuống Núi Trừ Tà (100 – 250 Tu Vi)
 * **Nhiệm vụ:** Thử nghiệm Trận Pháp `Q`, đạt **250 Tu Vi** để lên **Trúc Cơ Kỳ**.
+* **Cảnh mở:** Vừa qua sơn môn, người chơi nhìn thấy Đài Phong Thần lơ lửng giữa tầng mây phía bắc, sáng rực trong khi cỏ cây dưới chân núi héo úa.
 * **Tình huống:** Rìa núi xuất hiện các đợt **Tà Linh vô chủ** (sinh ra từ linh khí bị vẩn đục, không phải yêu thú có trí tuệ). Một bia tuần sơn vỡ vụn nằm gần đó, hằn cùng **ấn ký kim sắc** như mảnh đá quê nhà.
 * **Cách thực hiện:**
   * Dụ Tà Linh vào Trận Pháp `Q` để tiêu diệt và thu hoạch Tu Vi.
@@ -93,7 +94,7 @@ Người chơi vẫn có thể giữ `E` để tọa thiền / hấp thụ tinh 
 
 ### Giai Đoạn 5: Độ Kiếp Phong Thần (1.000 Tu Vi)
 * **Điều kiện kích hoạt:** Đã sở hữu Thú Cưỡi và đạt **1.000 Tu Vi (Kim Đan viên mãn)**.
-* **Tình huống:** **Đài Phong Thần** ở trung tâm bản đồ rực sáng kim sắc, kéo từng dải linh khí từ cả nhân gian lẫn Vạn Linh Cốc tụ về đỉnh đài.
+* **Tình huống:** **Đài Phong Thần** vốn lơ lửng trên tầng mây phía bắc nay hạ xuống trung tâm bản đồ, rực sáng kim sắc, kéo từng dải linh khí từ cả nhân gian lẫn Vạn Linh Cốc tụ về đỉnh đài.
 * **Cơ chế vượt 3 đợt Thiên Kiếp theo từng môn phái:**
   * **Kiếm Tông:** Ngự kiếm lướt nhanh rời vùng cảnh báo, đặt *Vạn Kiếm Quy Tông Trận* để phi kiếm chém tan cột lôi trước khi nổ.
   * **Cung Thần Điện:** Bắn vỡ các **lôi cầu** đang hạ xuống trên không; đặt *Lạc Nhật Tiễn Trận* để tăng tốc bắn và làm chậm tốc độ rơi của lôi.
@@ -156,12 +157,31 @@ Khi chọn **Yêu Tu**, bạn chọn một trong ba huyết mạch. Mỗi huyế
 * `Q`: Bày trận pháp môn phái (Nhân Tu) hoặc thi triển yêu thuật huyết mạch (Yêu Tu).
 * `F`: Thu phục yêu quái (Nhân Tu) hoặc hợp hồn (Yêu Tu) khi mục tiêu thí luyện còn **dưới 30% máu**; đồng thời dùng để tương tác với **Bia Tái Luyện** hoặc **Bia Đá / Điểm Linh Mạch**.
 * `R`: Lên xuống thú cưỡi (Nhân Tu) hoặc chuyển đổi giữa hình người và nguyên hình sau khi hợp hồn (Yêu Tu).
+* `C`: Ra lệnh linh thú tung chiêu lớn tại vị trí trỏ (Nhân Tu, sau khi thu phục).
+* `B`: Đột phá khi đủ Tu Vi.
 * **Chuột trái:** Tấn công cơ bản theo môn phái hoặc huyết mạch.
+* **Chuột phải (kéo):** Xoay góc nhìn. **Lăn chuột:** Phóng to, thu nhỏ.
+* `M`: Bật tắt âm thanh. `Esc`: Tạm dừng.
 
 ---
 
-## 7. Quy Ước Kỹ Thuật & Đồng Bộ Với Mã Nguồn
-Để kịch bản khớp chặt với bản dựng Three.js hiện tại ([main.js](./main.js) và [prototype-3d.html](./prototype-3d.html)), cần lưu ý các điểm sau khi triển khai code:
-* **Đồng nhất hệ thống cảnh giới:** Thay danh sách `REALMS` hiện tại (`Luyện Khí Tầng 1 / Tầng 2`) thành 5 mốc khớp kịch bản: `Phàm Nhân (100)`, `Luyện Khí Kỳ (250)`, `Trúc Cơ Kỳ (500)`, `Kim Đan Kỳ (1000)`, và trạng thái `Viên Mãn – Độ Kiếp`.
-* **Tu Vi tích lũy thay vì trừ về 0:** Bỏ thao tác `state.tuVi -= current.maxTuVi` khi đột phá để người chơi dễ đối chiếu tiến độ trực tiếp với bảng mốc 0–100–250–500–1.000.
-* **Cân bằng tốc độ tọa thiền:** Ở bản thử hiện tại, giữ `E` cộng `25 Tu Vi/giây` (chỉ mất ~40 giây để đi từ 0 đến 1.000 nếu không trừ Tu Vi). Khi bổ sung chiến đấu, nhặt Linh Thạch và điều tra, nên giảm tốc độ tọa thiền (ví dụ `8–10 Tu Vi/giây`) để người chơi có động lực khám phá và giao tranh.
+## 7. Trạng Thái Bản Dựng & Quy Ước Kỹ Thuật
+Bản chơi chính là [index.html](./index.html) với mã nguồn trong `game/`. Hai file [main.js](./main.js) và [prototype-3d.html](./prototype-3d.html) là bản thử cũ, không còn dùng.
+
+| Nội dung kịch bản | Trạng thái |
+| :--- | :--- |
+| Nhân Tu, giai đoạn 1–3 và nửa đầu giai đoạn 4 (tới Kim Đan) | Chơi được |
+| Pháp Tông, Phù Chú Các | Chơi được |
+| Kiếm Tông, Cung Thần Điện | Chưa làm |
+| 3 điểm linh mạch, mật thất, Ảnh Vệ Phong Thần (500 – 1.000 Tu Vi) | Chưa làm, Tu Vi dừng ở 999 |
+| Độ Kiếp, Khắc Danh / Phản Khắc | Chưa làm |
+| Toàn bộ tuyến Yêu Tu | Chưa làm |
+
+* **Cảnh giới, Tu Vi, cân bằng:** chỉnh trong `game/data.js`. Tu Vi tích lũy, không trừ khi đột phá. Tọa thiền 8 Tu Vi/giây và cạn dần theo linh khí quanh thân.
+* **Hình ảnh:** sửa `game/view3d.js` hoặc `game/3d/*` xong phải chạy `npm run build`. Luật chơi kiểm tra bằng `npm test`.
+
+### Định Hướng Hình Ảnh Tu Tiên
+* **Đài Phong Thần luôn hiện diện:** lơ lửng trên tầng mây phía bắc, thấy được từ màn chọn phái và rìa núi. Camera ngẩng lên nhìn đài ở những đoạn thoại nhắc tới nó.
+* **Hình ảnh kể chuyện:** trước khi đọc bia tuần sơn chỉ thấy đài rực sáng; đọc xong mới nhìn ra dòng linh khí bị hút từ mạch đất lên Bảng Phong Thần.
+* **Tương phản:** trên trời là tiên cảnh (đảo bay, thác nước, tiên hạc), dưới đất là cỏ úa, cây khô, mạch nứt.
+* **Sắc vàng kim** chỉ dành cho Bảng Phong Thần, ấn ký và thứ liên quan tới thần vị.
