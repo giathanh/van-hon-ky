@@ -20,6 +20,8 @@ const PVP_REWARD_COOLDOWN_MS = 10 * 60_000; // cùng một đối thủ chỉ ch
 const DUNGEON_COOLDOWN_MS = 10 * 60_000; // tính từ lúc vào bí cảnh
 const MOB_RESPAWN_MS = 12000;
 const BOSS_RESPAWN_MS = 60_000;
+const BOSS_HONOR = 10;
+const WORLD_BOSS_HONOR = 30;
 const WORLD_BOSS_ID = 'world-boss';
 // Ghi điểm spawn (bãi) của quái phía server, không đồng bộ xuống client;
 // AI dùng để leash quái về bãi khi bị kéo quá xa.
@@ -221,13 +223,21 @@ export class WorldRoom extends Room<{ state: WorldState }> {
         target.alive = false; p.kills += 1; p.spiritStones += target.level * 8; p.cultivation += 25 + target.level * 10;
         const bone = p.kills % 3 === 0; // nguồn Thú Cốt duy nhất, dùng để luyện Cổ Thần thể
         if (bone) p.pendingItems['Thú Cốt'] = (p.pendingItems['Thú Cốt'] || 0) + 1;
-        client.send('toast', 'Hạ ' + target.name + ': +' + (target.level*8) + ' Linh Thạch' + (bone ? ', +1 Thú Cốt' : ''));
+        const bossHonor = target.boss && target.id !== WORLD_BOSS_ID ? BOSS_HONOR : 0;
+        if (bossHonor) p.honor += bossHonor;
+        client.send('toast', 'Hạ ' + target.name + ': +' + (target.level*8) + ' Linh Thạch'
+          + (bossHonor ? `, +${bossHonor} chiến công` : '') + (bone ? ', +1 Thú Cốt' : ''));
         if (target.id === WORLD_BOSS_ID) { // thưởng 600/300 chỉ dành riêng cho boss thế giới
           const perBoss = this.bossDamage.get(target.id);
           if (perBoss?.size) {
             const total = [...perBoss.values()].reduce((a,b)=>a+b,0) || 1;
             perBoss.forEach((dmgDone, sid) => { const pl = this.state.players.get(sid);
-              if (pl) { pl.spiritStones += Math.round(600 * dmgDone / total); pl.cultivation += Math.round(300 * dmgDone / total); this.levelUp(sid, pl); } });
+              if (pl) {
+                pl.spiritStones += Math.round(600 * dmgDone / total);
+                pl.cultivation += Math.round(300 * dmgDone / total);
+                pl.honor += Math.max(1, Math.round(WORLD_BOSS_HONOR * dmgDone / total));
+                this.levelUp(sid, pl);
+              } });
             this.broadcast('toast', '🏆 Boss thế giới bị hạ, thưởng chia theo sát thương!');
           }
           this.bossDamage.delete(target.id);

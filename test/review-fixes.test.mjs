@@ -26,6 +26,7 @@ test('review round 2', async (t) => {
     await waitFor(() => !one.mob('mob-8').alive, 'mob-8 killed');
     assert.equal(one.self().spiritStones, 8 * 8);
     assert.equal(one.self().cultivation, 25 + 8 * 10);
+    assert.equal(one.self().honor, 10, 'area boss gives honor for solo chapter 6 progression');
     await one.room.leave();
 
     // world-boss lv18 hp2500 at sea (800, 500)
@@ -41,6 +42,7 @@ test('review round 2', async (t) => {
     }, 'world-boss killed', 15000);
     assert.equal(two.self().spiritStones, 18 * 8 + 600);
     assert.equal(two.self().cultivation, 25 + 18 * 10 + 300);
+    assert.equal(two.self().honor, 30, 'world boss shares honor by damage');
     await two.room.leave();
   });
 
