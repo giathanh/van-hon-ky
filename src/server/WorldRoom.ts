@@ -19,6 +19,8 @@ const WORLD_BOSS_COOLDOWN_MS = 10 * 60_000;
 const PVP_REWARD_COOLDOWN_MS = 10 * 60_000; // cùng một đối thủ chỉ cho thưởng 1 lần trong khoảng này
 const DUNGEON_COOLDOWN_MS = 10 * 60_000; // tính từ lúc mở rương
 const MOB_RESPAWN_MS = 12000;
+const BOSS_RESPAWN_MS = 60_000;
+const WORLD_BOSS_ID = 'world-boss';
 // Ghi điểm spawn (bãi) của quái phía server, không đồng bộ xuống client;
 // AI dùng để leash quái về bãi khi bị kéo quá xa.
 function markSpawn(m: Monster) {
@@ -206,7 +208,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
       }
       if (!target) return; // không tới được đây: đã kiểm tra mục tiêu ở trên
       const dmg = dmgBase + p.bonus; // bonus server tự tính từ state DB, xem computeBonus
-      if (target.boss) { // ghi sát thương theo từng boss id, chỉ tính phần HP thật sự trừ được
+      if (target.id === WORLD_BOSS_ID) { // chỉ boss thế giới mới chia thưởng thêm theo sát thương
         let perBoss = this.bossDamage.get(target.id);
         if (!perBoss) { perBoss = new Map(); this.bossDamage.set(target.id, perBoss); }
         perBoss.set(client.sessionId, (perBoss.get(client.sessionId) || 0) + Math.min(dmg, Math.max(0, target.hp)));
@@ -218,23 +220,23 @@ export class WorldRoom extends Room<{ state: WorldState }> {
         const bone = p.kills % 3 === 0; // nguồn Thú Cốt duy nhất, dùng để luyện Cổ Thần thể
         if (bone) p.pendingItems['Thú Cốt'] = (p.pendingItems['Thú Cốt'] || 0) + 1;
         client.send('toast', 'Hạ ' + target.name + ': +' + (target.level*8) + ' Linh Thạch' + (bone ? ', +1 Thú Cốt' : ''));
-        if (target.boss) { // chia thưởng theo sát thương lên đúng boss này, boss khác không bị ảnh hưởng
+        if (target.id === WORLD_BOSS_ID) { // thưởng 600/300 chỉ dành riêng cho boss thế giới
           const perBoss = this.bossDamage.get(target.id);
           if (perBoss?.size) {
             const total = [...perBoss.values()].reduce((a,b)=>a+b,0) || 1;
             perBoss.forEach((dmgDone, sid) => { const pl = this.state.players.get(sid);
               if (pl) { pl.spiritStones += Math.round(600 * dmgDone / total); pl.cultivation += Math.round(300 * dmgDone / total); this.levelUp(sid, pl); } });
-            this.broadcast('toast', '🏆 Boss bị hạ, thưởng chia theo sát thương!');
+            this.broadcast('toast', '🏆 Boss thế giới bị hạ, thưởng chia theo sát thương!');
           }
-          this.bossDamage.delete(target.id); // boss hồi sinh sau 12s tính lại từ đầu
+          this.bossDamage.delete(target.id);
         }
         this.levelUp(client.sessionId, p);
         const mob = target;
-        if (mob.id === 'world-boss') this.worldBossReadyAt = now + WORLD_BOSS_COOLDOWN_MS;
+        if (mob.id === WORLD_BOSS_ID) this.worldBossReadyAt = now + WORLD_BOSS_COOLDOWN_MS;
         else if (!mob.map.startsWith('bicanh:')) this.clock.setTimeout(() => { // hồi sinh ngay tại bãi (điểm spawn)
           mob.hp = mob.maxHp; mob.alive = true; (mob as any).returning = false;
           if (typeof (mob as any).spawnX === 'number') { mob.x = (mob as any).spawnX; mob.y = (mob as any).spawnY; }
-        }, MOB_RESPAWN_MS);
+        }, mob.boss ? BOSS_RESPAWN_MS : MOB_RESPAWN_MS);
       }
     });
     this.onMessage('artifact', (client) => {
