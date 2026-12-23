@@ -3,6 +3,7 @@
 [hidden] { display: none !important; }
 body { margin: 0; height: 100vh; overflow: hidden; background: var(--ink); color: var(--text); font: 15px/1.5 "Be Vietnam Pro", system-ui, sans-serif; user-select: none; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#overlay { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 h1, h2, h3, #h-realm, #banner, .stele b { font-family: Philosopher, "Palatino Linotype", Palatino, serif; }
 button { font: inherit; font-weight: 700; color: inherit; cursor: pointer; border-radius: 6px; }
 button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
@@ -17,7 +18,7 @@ kbd { font: 700 12px "Be Vietnam Pro", system-ui, sans-serif; }
 .intro { margin: 0; max-width: 58ch; text-align: center; text-wrap: pretty; text-shadow: 0 1px 8px #0a1024; }
 #sects { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
 .stele { width: 186px; padding: 14px 12px 16px; display: flex; flex-direction: column; align-items: center; gap: 3px; background: #2b3450; border: 2px solid #55628a; border-radius: 60px 60px 6px 6px; transition: transform .18s, border-color .18s; }
-.stele canvas { width: 150px; height: 150px; }
+.stele canvas { width: 156px; height: 208px; border-radius: 48px 48px 4px 4px; }
 .stele b { font-size: 21px; color: var(--c); }
 .stele span { font-size: 13px; font-weight: 400; color: var(--soft); }
 .stele:not(:disabled):hover { transform: translateY(-4px); }
@@ -28,6 +29,8 @@ kbd { font: 700 12px "Be Vietnam Pro", system-ui, sans-serif; }
 #join p { margin: 0 0 14px; min-height: 3em; text-wrap: pretty; }
 .row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
 input { font: inherit; width: 170px; margin-left: 8px; padding: 9px 12px; color: var(--text); background: #0b1020; border: 1px solid #6a78a3; border-radius: 6px; user-select: text; }
+#gender { display: flex; gap: 14px; margin: 0; padding: 0; border: 0; } #gender legend { float: left; margin-right: 12px; padding: 0; } #gender label { cursor: pointer; } #gender input { width: 17px; height: 17px; margin: 0 4px 0 0; padding: 0; vertical-align: -3px; accent-color: var(--gold); }
+#start:disabled { opacity: .6; cursor: progress; }
 input::placeholder { color: #95a1c2; }
 
 #hud { position: fixed; inset: 0; pointer-events: none; }
@@ -82,6 +85,6 @@ input::placeholder { color: #95a1c2; }
 
 @media (max-width: 1080px), (max-height: 640px) {
   #map { display: none; } #quest { width: 230px; } #stats { width: 230px; } .skill { width: 96px; }
-  .stele { width: 150px; } .stele canvas { width: 100px; height: 100px; }
+  .stele { width: 150px; } .stele canvas { width: 108px; height: 144px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

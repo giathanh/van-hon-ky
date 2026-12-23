@@ -1,12 +1,17 @@
-// Nối luật chơi (sim.js) với hình (art.js), bàn phím, giao diện, âm thanh và lưu game.
+// Nối luật chơi (sim.js) với hình (view3d.js), bàn phím, giao diện, âm thanh và lưu game.
 (function () {
   const PT = globalThis.PT, $ = (s) => document.querySelector(s), STEP = 1 / 60;
-  const view = PT.createView($('#view')), KEY = (id) => `phongthan2d.${id}`;
-  let sim = null, picked = 'phap', keys = {}, mouse = { x: innerWidth / 2, y: innerHeight / 2, down: false }, edge = {};
+  let view;
+  try { view = PT.createView($('#view'), $('#overlay')); } catch (err) {
+    console.error(err); $('#sect-desc').textContent = 'Trình duyệt không khởi tạo được đồ họa 3D (WebGL 2). Hãy bật tăng tốc phần cứng hoặc thử trình duyệt khác.'; $('#start').disabled = true; $('#join').onsubmit = (e) => e.preventDefault(); return;
+  }
+  const KEY = (id) => `phongthan2d.${id}`;
+  // khóa lưu giữ tên cũ để không mất tiến trình từ bản 2D
+  let sim = null, picked = 'phap', gender = 'nam', orbit = false, loaded = {}, keys = {}, mouse = { x: innerWidth / 2, y: innerHeight / 2, down: false }, edge = {};
   let lines = null, onStoryEnd = null, paused = false, acc = 0, last = performance.now(), freeze = 0, saveT = 0, hudT = 0, clock = 0;
 
   const load = (id) => { try { const s = JSON.parse(localStorage.getItem(KEY(id))); return s && s.v === 1 && s.realm <= PT.LAST_REALM ? s : null; } catch { return null; } };
-  const store = () => { if (sim) try { localStorage.setItem(KEY(sim.sectId), JSON.stringify(sim.serialize())); } catch { /* trình duyệt chặn lưu trữ */ } };
+  const store = () => { if (sim) try { localStorage.setItem(KEY(sim.sectId), JSON.stringify({ ...sim.serialize(), gender })); } catch { /* trình duyệt chặn lưu trữ */ } };
 
   // ---------- Âm thanh tổng hợp ----------
   let ac = null, out, muted = false, lastS = {};
@@ -37,9 +42,9 @@
     for (const [id, s] of Object.entries(PT.SECTS)) {
       const b = document.createElement('button'), cv = document.createElement('canvas'), n = document.createElement('b'), r = document.createElement('span');
       b.type = 'button'; b.className = 'stele'; b.style.setProperty('--c', s.color); b.dataset.id = id; b.disabled = !!s.locked;
-      cv.width = cv.height = 300; n.textContent = s.name; r.textContent = s.locked ? 'Chưa khai mở' : s.role;
+      cv.width = 300; cv.height = 400; n.textContent = s.name; r.textContent = s.locked ? 'Chưa khai mở' : s.role;
       b.append(cv, n, r); b.onclick = () => pick(id); $('#sects').append(b);
-      if (s.locked) { const c = cv.getContext('2d'); c.font = '150px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#4b577c'; c.fillText(s.glyph, 150, 160); }
+      if (s.locked) { const c = cv.getContext('2d'); c.font = '150px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#4b577c'; c.fillText(s.glyph, 150, 210); }
     }
     pick(picked);
   }
@@ -48,23 +53,36 @@
     const s = PT.SECTS[id], sv = load(id);
     document.querySelectorAll('.stele').forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === id));
     $('#sect-desc').textContent = `${s.desc} Trận pháp: ${s.array}. ${s.arrayDesc}.`;
-    $('#start').textContent = sv ? `Tiếp tục (${PT.REALMS[sv.realm].name}, ${Math.floor(sv.tuVi)} Tu Vi)` : 'Bái sư';
+    if (sv && sv.gender) gender = sv.gender === 'nu' ? 'nu' : 'nam';
+    document.querySelectorAll('[name=gender]').forEach((i) => { i.checked = i.value === gender; });
+    startLabel(sv); fetchModels(id);
     $('#restart').hidden = !sv;
     $('#name').value = sv ? sv.name : $('#name').value; $('#name').disabled = !!sv;
   }
+  function startLabel(sv = load(picked)) {
+    const st = loaded[picked]; $('#start').disabled = st !== 'ok' && st !== 'fail';
+    $('#start').textContent = st === 'fail' ? 'Tải nhân vật lỗi, thử lại' : st !== 'ok' ? 'Đang tải nhân vật…' : sv ? `Tiếp tục (${PT.REALMS[sv.realm].name}, ${Math.floor(sv.tuVi)} Tu Vi)` : 'Bái sư';
+  }
+  function fetchModels(id) {
+    if (loaded[id] === 'ok' || loaded[id] === 'wait') return Promise.resolve();
+    loaded[id] = 'wait'; startLabel();
+    return view.load(id).then(() => { loaded[id] = 'ok'; }, (err) => { console.error(err); loaded[id] = 'fail'; }).then(() => startLabel());
+  }
+  document.querySelectorAll('[name=gender]').forEach((i) => { i.onchange = () => { gender = i.value; }; });
   function begin(save) {
     initAudio(); document.activeElement?.blur();
     sim = PT.createSim({ sect: picked, name: $('#name').value.trim(), save });
-    view.reset(); view.cam.x = sim.player.x; view.cam.y = sim.player.y; keys = {}; edge = {}; mouse.down = false; acc = 0;
+    view.reset(); view.gender = gender; view.cam.x = sim.player.x; view.cam.y = sim.player.y; keys = {}; edge = {}; mouse.down = false; acc = 0;
     document.body.style.setProperty('--sect', sim.sect.color);
     $('#title').hidden = true; $('#hud').hidden = false;
     $('#h-name').textContent = sim.name; $('#h-sect').textContent = sim.sect.name;
     $('#s-atk b').textContent = sim.sect.attack; $('#s-q b').textContent = sim.sect.array;
     if (!save) story('start'); hud(); store();
   }
-  $('#join').onsubmit = (e) => { e.preventDefault(); begin(load(picked)); };
+  $('#join').onsubmit = (e) => { e.preventDefault(); if (loaded[picked] === 'fail') return void fetchModels(picked); if (loaded[picked] === 'ok') begin(load(picked)); };
   let sure = 0;
   $('#restart').onclick = () => {
+    if (loaded[picked] !== 'ok') return;
     if (Date.now() - sure > 4000) { sure = Date.now(); $('#restart').textContent = 'Bấm lần nữa để xóa tiến trình'; setTimeout(() => ($('#restart').textContent = 'Tu lại từ đầu'), 4000); return; }
     sure = 0; $('#restart').textContent = 'Tu lại từ đầu'; begin(null);
   };
@@ -155,11 +173,13 @@
     keys[e.code] = true;
   });
   addEventListener('keyup', (e) => { keys[e.code] = false; });
-  addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
-  $('#view').addEventListener('mousedown', (e) => { if (e.button === 0) mouse.down = true; });
-  addEventListener('mouseup', () => { mouse.down = false; });
+  addEventListener('mousemove', (e) => { if (orbit) view.orbit(e.clientX - mouse.x, e.clientY - mouse.y); mouse.x = e.clientX; mouse.y = e.clientY; });
+  $('#view').addEventListener('mousedown', (e) => { if (e.button === 0) mouse.down = true; if (e.button === 2 && sim) orbit = true; });
+  $('#view').addEventListener('wheel', (e) => { e.preventDefault(); if (sim) view.zoomBy(clampWheel(e)); }, { passive: false });
+  const clampWheel = (e) => Math.max(-120, Math.min(120, e.deltaY * (e.deltaMode ? 30 : 1)));
+  addEventListener('mouseup', (e) => { if (e.button === 2) orbit = false; else mouse.down = false; });
   addEventListener('contextmenu', (e) => { if (sim) e.preventDefault(); });
-  addEventListener('blur', () => { keys = {}; mouse.down = false; });
+  addEventListener('blur', () => { keys = {}; mouse.down = orbit = false; });
   addEventListener('resize', view.resize);
   document.addEventListener('visibilitychange', () => { if (document.hidden && sim && !lines) setPause(true); });
   addEventListener('pagehide', store);
@@ -169,8 +189,8 @@
     requestAnimationFrame(frame);
     const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; clock += dt;
     if (!sim) {
+      view.portraits([...document.querySelectorAll('.stele:not(:disabled)')].map((b) => ({ canvas: b.firstChild, sect: b.dataset.id, gender, active: b.dataset.id === picked })), clock, dt);
       view.title(clock);
-      document.querySelectorAll('.stele:not(:disabled)').forEach((b) => { const cv = b.firstChild, c = cv.getContext('2d'); c.clearRect(0, 0, 300, 300); PT.drawCultivator(c, 145, 262, { sect: b.dataset.id, face: 1, time: clock, walk: 0, atk: 0, element: Math.floor(clock) % 5, scale: 3 }); });
       return;
     }
     if (!paused && !lines) {
@@ -179,7 +199,7 @@
       while (acc >= STEP && !lines) {
         acc -= STEP;
         const a = view.toWorld(mouse.x, mouse.y);
-        sim.step(STEP, { mx: on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'), my: on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp'), aimX: a.x, aimY: a.y + 16, attack: mouse.down, meditate: on('KeyE'), q: edge.q, f: edge.f, r: edge.r });
+        sim.step(STEP, { ...view.turn(on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'), on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp')), aimX: a.x, aimY: a.y, attack: mouse.down, meditate: on('KeyE'), q: edge.q, f: edge.f, r: edge.r });
         edge = {};
         for (const e of sim.events.splice(0)) handle(e);
       }
@@ -188,6 +208,7 @@
     view.draw(sim, paused ? 0 : dt);
     if ((hudT += dt) > 0.05) { hudT = 0; hud(); }
   }
-  buildTitle(); requestAnimationFrame(frame);
+  buildTitle(); for (const [id, s] of Object.entries(PT.SECTS)) if (!s.locked) fetchModels(id);
+  requestAnimationFrame(frame);
   PT.debug = { get sim() { return sim; }, view };
 })();

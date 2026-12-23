@@ -1,0 +1,4 @@
+node_modules/
+.DS_Store
+# Model gốc ~156MB/file, vượt giới hạn GitHub; bản nén nằm ở game/dist/models
+assets/

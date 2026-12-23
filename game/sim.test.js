@@ -1,4 +1,4 @@
-// node game-2d/sim.test.js — bot tự chơi từ Phàm Nhân, thu phục linh thú, tới Kim Đan cho từng phái.
+// node game/sim.test.js — bot tự chơi từ Phàm Nhân, thu phục linh thú, tới Kim Đan cho từng phái.
 const assert = require('node:assert');
 require('./data.js'); require('./sim.js');
 const PT = globalThis.PT, W = PT.WORLD, DT = 1 / 60;
