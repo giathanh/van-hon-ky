@@ -42,7 +42,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: public/assets
-          key: assets-v0.2.0-${{ hashFiles('scripts/fetch-assets.sh') }}
+          key: assets-v0.2.1-${{ hashFiles('scripts/fetch-assets.sh') }}
 
       - name: Restore assets
         run: |

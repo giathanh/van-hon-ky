@@ -725,8 +725,10 @@ class WorldScene extends Phaser.Scene {
     this.burst(v.tx, v.ty - 14, color, ult ? 26 : 12);
     if (v.radius) for (let i = 0; i < 3; i++) this.shockwave(v.tx, v.ty, color, v.radius, i * 110, 1); // phủ đúng vùng đỏ đã báo
     else for (let i = 0; i < (ult ? 3 : 1); i++) this.shockwave(v.tx, v.ty + 18, color, 84, i * 110);
-    const bigFx = this.lazyImg(v.tx, v.ty - 60, hitFx(v.weapon, v.skill)).setDepth(15).setScale(ult ? 0.95 : 0.6).setAlpha(0.96);
-    this.tweens.add({ targets: bigFx, alpha: 0, scale: bigFx.scale * 1.22, angle: v.weapon === 'Quạt' ? 120 : 0, duration: 720, onComplete: () => bigFx.destroy() });
+    // Quái đứng sát đánh mỗi 1,1 giây: ảnh nhỏ thôi, để còn thấy nhân vật.
+    const byMob = !ult && !v.pvp && !!this.room && [...(this.room.state as any).monsters].some((m: any) => m.name === v.from);
+    const bigFx = this.lazyImg(v.tx, v.ty - (byMob ? 4 : 60), hitFx(v.weapon, v.skill)).setDepth(15).setScale(ult ? 0.95 : byMob ? 0.14 : 0.6).setAlpha(0.96);
+    this.tweens.add({ targets: bigFx, alpha: 0, scale: bigFx.scale * 1.22, angle: v.weapon === 'Quạt' ? 120 : 0, duration: byMob ? 300 : 720, onComplete: () => bigFx.destroy() });
     // mỗi vũ khí chỉ thêm một điểm nhấn, để còn thấy mục tiêu
     if (v.weapon === 'Đao' && v.skill === 'w') {
       const pillar = this.lazyImg(v.tx, v.ty - 70, 'fx-pillar').setDepth(15).setScale(0.6).setAlpha(0.95);
