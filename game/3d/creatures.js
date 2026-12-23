@@ -125,12 +125,12 @@ export function makeBeast(sect) {
   let yaw = 0, first = true;
   return {
     root, feet: [[-9, 19], [9, 19], [-9, -20], [9, -20]], dispose: () => disposeTree(root),
-    // o: {x, z, yaw, walk, moving, time, scale, flash, tired, alpha, lift}
+    // o: {x, z, yaw, walk, moving, time, scale, flash, tired, alpha, lift, atk}; atk 0..1: chồm lên ra đòn
     update(o, dt) {
       const d = Math.atan2(Math.sin(o.yaw - yaw), Math.cos(o.yaw - yaw)); yaw += first ? d : d * (1 - Math.exp(-10 * dt)); first = false;
       root.position.set(o.x, o.lift || 0, o.z); root.rotation.y = yaw; root.scale.setScalar(o.scale); const t = o.time, mv = o.moving ? 1 : 0;
       legs.forEach(([g, k], i) => { const ph = o.walk + (i === 0 || i === 3 ? 0 : Math.PI) + (i > 1 ? 0.5 : 0); g.rotation.x = mv * Math.sin(ph) * 0.65 + (o.tired ? (i > 1 ? -0.5 : 0.35) : 0); k.rotation.x = mv * Math.max(0, Math.cos(ph)) * 0.7 + (o.tired ? 0.5 : 0); });
-      body.position.y = mv * Math.abs(Math.sin(o.walk)) * 4 + Math.sin(t * 2) * 0.8 - (o.tired ? 7 : 0); body.rotation.x = mv * Math.sin(o.walk) * 0.05;
+      body.position.y = mv * Math.abs(Math.sin(o.walk)) * 4 + Math.sin(t * 2) * 0.8 - (o.tired ? 7 : 0); body.rotation.x = mv * Math.sin(o.walk) * 0.05 - (o.atk || 0) * 0.32; if (o.atk) for (const i of [2, 3]) legs[i][0].rotation.x -= o.atk * 0.8;
       head.rotation.set((o.tired ? 0.55 : 0) + Math.sin(t * 1.6) * 0.05, Math.sin(t * 0.8) * 0.12, 0);
       for (const [m, h, i] of flames) m.scale.y = h * (0.85 + 0.3 * Math.sin(t * 9 + i * 1.7));
       for (const [g, i, a, rx = 0, rz = 0] of tails) { g.rotation.x = rx + Math.sin(t * 1.8 + i * 0.7) * a + mv * -0.25; g.rotation.z = rz + Math.sin(t * 1.4 + i) * a; }

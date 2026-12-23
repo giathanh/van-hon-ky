@@ -35,6 +35,7 @@
     arrayKillBonus: 1.5,
     steleTuVi: 15, tameTuVi: 60, veinTuVi: 20,
     tameHp: 0.3, tameRange: 210, tameTime: 1.5, arrayBeastBonus: 1.3,
+    petSense: 430, petRange: 340, // linh thú đánh kẻ địch quanh chủ trong petSense; chiêu C đặt xa nhất petRange
     pickup: 135, waveGap: 3.5, eliteEvery: 4,
   };
 
@@ -56,6 +57,12 @@
       arrayDesc: 'Gây sát thương liên tục, đứng trong trận tọa thiền nhanh hơn',
       beast: 'Băng Hỏa Kỳ Lân', rideText: 'Máu tối đa +35%, giảm 30% sát thương nhận vào',
       ride: { hp: 1.35, taken: 0.7, control: 1, pickup: 1 },
+      // Linh thú đồng hành: vuốt (claw) và auto tự ra, cast do người chơi nhấn C. mul nhân với công lực của chủ.
+      pet: {
+        speed: 270, claw: { mul: 0.75, cd: 1.1, reach: 62 }, color: '#8fdcff',
+        auto: { name: 'Băng Tức', kind: 'ice', n: 6, spread: 1, speed: 330, mul: 0.5, cd: 6, slow: 2, color: '#8fdcff' },
+        cast: { name: 'Liệt Hỏa Thiên Giáng', kind: 'fire', n: 5, r: 80, ring: 95, delay: 0.55, mul: 1.2, burn: 2.5, cd: 13, mana: 30, color: '#ff7a35' },
+      },
       cd: 0.5, mul: 0.85, speed: 430, splash: 58, manaRegen: 9,
       q: { r: 135, dur: 6, cd: 10, mana: 45, tick: 0.5, mul: 0.45, meditate: 1.6 },
     },
@@ -66,6 +73,11 @@
       arrayDesc: 'Gây choáng rồi giữ chân kẻ địch, tăng sát thương lên kẻ bị trói',
       beast: 'Cửu Vĩ Hồ', rideText: 'Khống chế lâu hơn 40%, phạm vi hút linh khí rộng gấp đôi',
       ride: { hp: 1, taken: 1, control: 1.4, pickup: 2.2 },
+      pet: {
+        speed: 290, claw: { mul: 0.6, cd: 0.9, reach: 58 }, color: '#ff9d5c',
+        auto: { name: 'Hồ Hỏa', kind: 'foxfire', n: 5, spread: 1.3, speed: 300, mul: 0.5, cd: 5.5, burn: 2, homing: true, color: '#ff9d5c' },
+        cast: { name: 'Cửu Vĩ Mê Hồn', kind: 'charm', n: 0, r: 155, delay: 0.5, mul: 1.3, stun: 2.2, cd: 13, mana: 30, color: '#ff7ac8' },
+      },
       cd: 0.4, mul: 1, speed: 540, splash: 0, manaRegen: 5.5,
       q: { r: 140, dur: 5.5, cd: 11, mana: 45, tick: 0.5, mul: 0.22, stun: 1.5, restun: 2.4 },
       stacks: 3, root: 1.6, rootBonus: 1.25,
@@ -121,6 +133,7 @@
     tamed: (s) => [
       [s.beast, `Ấn thu phục lặng lẽ tan vào trán linh thú. ${s.beast} cúi đầu quy thuận.`],
       [s.beast, 'Nó không tấn công nữa mà quay đầu nhìn về phía bắc, như muốn dẫn bạn tới một nơi. Hãy đi theo, hoặc nhấn R để cưỡi.'],
+      [s.beast, `Từ nay nó kề vai chiến đấu cùng bạn: tự vồ Tà Linh và thi triển ${s.pet.auto.name}. Nhấn C để ra lệnh dùng ${s.pet.cast.name} tại nơi bạn trỏ.`],
     ],
     vein: (s) => [
       ['Mạch Đá Cạn', 'Lòng mạch trơ đáy, không còn một tia linh khí. Dưới đáy vết nứt lại là ấn ký kim sắc ấy.'],

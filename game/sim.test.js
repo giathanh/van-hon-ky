@@ -46,7 +46,7 @@ for (const sect of ['phap', 'phu']) for (const seed of [7, 99, 1234]) {
   assert(sim.tuVi >= 500); assert.equal(sim.realm, 3); assert(sim.flags.tamed && sim.flags.vein);
   assert.deepEqual([...new Set(stories)].filter((s) => s !== 'needBeast' && s !== 'slain').sort(), ['beast', 'field', 'kimDan', 'luyenKhi', 'stele', 'tamed', 'trucCo', 'vein']);
   const again = PT.createSim({ sect, save: JSON.parse(JSON.stringify(sim.serialize())) });
-  assert.equal(again.tuVi, sim.tuVi); assert.equal(again.realm, 3); assert.equal(again.pet.mode, 'stow');
+  assert.equal(again.tuVi, sim.tuVi); assert.equal(again.realm, 3); assert.equal(again.pet.mode, 'follow');
 }
 // Tọa thiền: cạn linh khí thì chậm hẳn lại, không treo máy được.
 { const s = PT.createSim({ sect: 'phu', random: rng(3) }); for (let t = 0; t < 60; t += DT) s.step(DT, { ...idle(), meditate: true });
@@ -74,11 +74,32 @@ for (const sect of ['phap', 'phu']) {
   assert.equal(s.nearby(), 'tame'); step({ f: true }); step({}, 100);
   assert(s.flags.tamed && s.pet.mode === 'guide' && !s.beast() && s.canBreak());
   // linh thú dẫn đường tới Mạch Đá Cạn
-  for (let k = 0; k < 60 * 8; k++) { p.x = s.pet.x - 60; p.y = s.pet.y; p.invuln = 9; step(); }
+  for (let k = 0; k < 60 * 8; k++) { s.enemies = s.enemies.filter((e) => e.dummy); p.x = s.pet.x - 60; p.y = s.pet.y; p.invuln = 9; step(); }
   assert(Math.hypot(s.pet.x - W.vein.x, s.pet.y - W.vein.y) < 120, 'linh thú tới được mạch đá');
   const hp0 = s.maxHp(), k0 = p.hp / hp0; step({ r: true }); assert(s.riding());
   assert(Math.abs(s.maxHp() / hp0 - s.sect.ride.hp) < 0.01 && Math.abs(p.hp / s.maxHp() - k0) < 0.01, 'cưỡi thú không hồi máu chùa');
-  step({ r: true }); assert.equal(s.pet.mode, 'stow');
+  step({ r: true }); assert.equal(s.pet.mode, 'follow');
   assert(s.breakthrough() && s.realm === 3);
+}
+// Linh thú trợ chiến: người chơi không ra đòn, mọi sát thương đều từ linh thú.
+for (const sect of ['phap', 'phu']) {
+  const s = PT.createSim({ sect, random: rng(11), save: { tuVi: 500, realm: 3, flags: { field: true, stele: true, tamed: true, vein: true } } }), p = s.player, c = s.sect.pet.cast;
+  const seen = new Set(), step = (o = {}, n = 1) => { for (let k = 0; k < n; k++) { p.invuln = 9; s.step(DT, { ...idle(), ...o }); for (const e of s.events.splice(0)) seen.add(e.type); } };
+  const foes = () => s.enemies.filter((e) => !e.dummy && e.spawnT <= 0);
+  step({ c: true }); assert(s.pet.castCd === 0 && p.mana === 100 && seen.has('deny'), 'trong sân không thi triển được');
+  p.x = 2000; p.y = 800; step({}, 60 * 40);
+  assert(seen.has('petClaw') && seen.has('petSkill') && s.kills > 3, 'linh thú tự đánh, tự dùng chiêu');
+  const killed = s.kills;
+  // chiêu C khi đang cưỡi; cưỡi thì linh thú không tự đánh
+  step({ r: true }); assert(s.riding()); s.shots = []; seen.clear();
+  for (let k = 0; k < 60 * 20 && !foes().length; k++) step();
+  const e = foes()[0]; assert(e); e.x = 2100; e.y = 800; e.hp = e.maxHp = 9999; p.mana = 100;
+  step({ c: true, aimX: e.x, aimY: e.y }); assert(p.mana < 100 - c.mana + 1 && s.pet.castCd > c.cd - 0.1);
+  seen.clear(); step({ c: true }); assert(seen.has('deny') && !seen.has('petCast'), 'đang hồi chiêu');
+  let stun = 0; for (let k = 0; k < 80; k++) { step(); stun = Math.max(stun, e.stun); }
+  assert(e.hp < e.maxHp && !seen.has('petClaw') && !seen.has('petSkill')); assert(sect === 'phap' ? e.burn > 0 : stun > 2);
+  // chủ về sơn môn thì linh thú theo về
+  step({ r: true }); p.x = W.spawn.x; p.y = W.spawn.y; step({}, 120); assert(Math.hypot(s.pet.x - p.x, s.pet.y - p.y) < 150);
+  console.log(sect, 'linh thú tự diệt', killed, 'trong 40s');
 }
 console.log('OK');

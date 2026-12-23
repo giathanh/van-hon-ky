@@ -87,6 +87,9 @@ PT.createView = function (canvas, overlay) {
       case 'array': ring(e.x, e.y, e.r * 1.25, gold, 0.5); burst(e.x, e.y, 34, gold, 280, 12, 40, 8); bump(3); break;
       case 'bind': burst(e.x, e.y, 12, '#ffc94a', 110, 10); break;
       case 'boom': { const k = e.kind === 'charm' ? '#ff7ac8' : e.kind === 'fire' ? '#ff7a35' : '#ff5a46'; ring(e.x, e.y, e.r, k); burst(e.x, e.y, e.kind === 'fire' ? 26 : 14, k, 220, 16, 90, 8); bump(4); break; }
+      case 'petClaw': ring(e.x, e.y, 46, e.color, 0.22); burst(e.x, e.y, 9, e.color, 170, 10); break;
+      case 'petSkill': text(e.x, e.y, 96, e.name, e.color, 14); ring(e.x, e.y, 70, e.color, 0.3); burst(e.x, e.y, 14, e.color, 160, 12, 30, 40); break;
+      case 'petCast': text(e.x, e.y, 120, e.name, e.color, 20); for (let i = 0; i < 2; i++) ring(e.x, e.y, 100 + i * 80, e.color, 0.4 + i * 0.15); burst(e.x, e.y, 34, e.color, 240, 14, 90, 40); bump(4); break;
       case 'roar': for (let i = 0; i < 3; i++) ring(e.x, e.y, 160 + i * 120, bc, 0.6 + i * 0.2); bump(9); break;
       case 'blink': burst(e.x, e.y, 34, bc, 220, 14, 20, 50); break;
       case 'tamed': for (let i = 0; i < 4; i++) ring(e.x, e.y, 130 + i * 90, i % 2 ? bc : GOLD, 0.7 + i * 0.2); burst(e.x, e.y, 80, GOLD, 330, 15, 90, 40); break;
@@ -104,11 +107,12 @@ PT.createView = function (canvas, overlay) {
     hero = makeCultivator(modelId(sim.sectId, v.gender)); master = makeCultivator(modelId(sim.sectId, other)); scene.add(hero.root, master.root);
     master.root.position.set(W.master.x, 0, W.master.y); master.root.scale.setScalar(1.08); last.x = sim.player.x; last.y = sim.player.y;
   }
+  const petPose = (q) => Math.sin(Math.min(1, q.actT / 0.35) * Math.PI);
   function drawHero(sim, dt) {
     const p = sim.player, t = sim.time, phap = sim.sectId === 'phap', ride = sim.riding() && !p.down, dx = p.x - last.x, dy = p.y - last.y; last.x = p.x; last.y = p.y;
     if (p.atkAnim > 0) heroYaw = yawOf(Math.cos(p.aim), Math.sin(p.aim)); else if (p.moving && Math.hypot(dx, dy) > 0.05) heroYaw = yawOf(dx, dy);
     const up = p.breakT ? Math.sin((1 - p.breakT / 1.6) * Math.PI) * 60 : 0, hop = ride && sim.pet.moving ? Math.abs(Math.sin(sim.pet.walk)) * 4 : 0, seat = ride ? BACK * 1.15 + 9 - HEIGHT * 0.46 : 0;
-    if (ride) { if (!mount) { mount = makeBeast(sim.sectId); scene.add(mount.root); } mount.update({ x: p.x, z: p.y, yaw: heroYaw, walk: sim.pet.walk, moving: sim.pet.moving, time: t, scale: 1.15, lift: up }, dt); } else if (mount) { mount.dispose(); mount = null; }
+    if (ride) { if (!mount) { mount = makeBeast(sim.sectId); scene.add(mount.root); } mount.update({ x: p.x, z: p.y, yaw: heroYaw, walk: sim.pet.walk, moving: sim.pet.moving, time: t, scale: 1.15, lift: up, atk: petPose(sim.pet) }, dt); } else if (mount) { mount.dispose(); mount = null; }
     aura.position.set(p.x, 60 + up, p.y + 20); aura.color.set(sim.sect.color);
     fx.shade(p.x, p.y, ride ? 52 : 26, 0.5);
     if (hero) {
@@ -169,11 +173,11 @@ PT.createView = function (canvas, overlay) {
       m.x = e.x; m.y = e.y;
     }
     for (const [id, m] of mobs) if (!live.has(id)) { m.dispose(); mobs.delete(id); }
-    const q = sim.pet, show = q && q.mode !== 'stow' && q.mode !== 'ride';
+    const q = sim.pet, show = q && q.mode !== 'ride';
     if (show) {
       if (!pet) { pet = makeBeast(sim.sectId); pet.x = q.x; pet.y = q.y; pet.yaw = 0; scene.add(pet.root); }
-      if (Math.hypot(q.x - pet.x, q.y - pet.y) > 0.1) pet.yaw = yawOf(q.x - pet.x, q.y - pet.y); pet.x = q.x; pet.y = q.y;
-      pet.update({ x: q.x, z: q.y, yaw: pet.yaw, walk: q.walk, moving: q.moving, time: t, scale: 1.15 }, dt); fx.shade(q.x, q.y, 52, 0.5); beastGlow(q.x, q.y, 1.15, 1);
+      if (q.actT > 0) pet.yaw = yawOf(Math.cos(q.dir), Math.sin(q.dir)); else if (Math.hypot(q.x - pet.x, q.y - pet.y) > 0.1) pet.yaw = yawOf(q.x - pet.x, q.y - pet.y); pet.x = q.x; pet.y = q.y;
+      pet.update({ x: q.x, z: q.y, yaw: pet.yaw, walk: q.walk, moving: q.moving, time: t, scale: 1.15, atk: petPose(q) }, dt); fx.shade(q.x, q.y, 52, 0.5); beastGlow(q.x, q.y, 1.15, 1);
     } else if (pet) { pet.dispose(); pet = null; }
   }
   const crystalGeo = new THREE.OctahedronGeometry(10).scale(0.75, 1.6, 0.75), crystalMat = new THREE.MeshStandardMaterial({ color: '#1fae78', emissive: '#12a066', emissiveIntensity: 0.8, roughness: 0.35, metalness: 0.1, flatShading: true }), crystals = new THREE.InstancedMesh(crystalGeo, crystalMat, 24), q3 = new THREE.Object3D(); crystals.castShadow = true; crystals.frustumCulled = false; scene.add(crystals);
@@ -184,10 +188,10 @@ PT.createView = function (canvas, overlay) {
     for (const s of sim.shots) {
       const a = Math.atan2(s.vy, s.vx), y = s.mine ? 26 : 24;
       if (s.kind === 'phu') { fx.talisman(s.x, y, s.y, 15, 30, -a + Math.PI / 2, 1.1 + Math.sin(t * 22) * 0.2); for (let i = 0; i < 5; i++) fx.glow(s.x - Math.cos(a) * i * 10, y, s.y - Math.sin(a) * i * 10, 26 - i * 4, '#ffb938', 0.7 - i * 0.13); }
-      else { const col = s.mine ? ELEMENTS[s.el].color : s.color || '#4fd6c4'; for (let i = 7; i >= 0; i--) fx.glow(s.x - Math.cos(a) * i * 8, y + Math.sin(t * 20 + i) * i * 0.5, s.y - Math.sin(a) * i * 8, 29 - i * 3.2, col, 0.7 - i * 0.085); fx.glow(s.x, y, s.y, 11, '#ffffff', 1); }
+      else { const col = s.color || (s.mine ? ELEMENTS[s.el].color : '#4fd6c4'); for (let i = 7; i >= 0; i--) fx.glow(s.x - Math.cos(a) * i * 8, y + Math.sin(t * 20 + i) * i * 0.5, s.y - Math.sin(a) * i * 8, 29 - i * 3.2, col, 0.7 - i * 0.085); fx.glow(s.x, y, s.y, 11, '#ffffff', 1); }
     }
     for (const z of sim.hazards) {
-      const k = z.t / z.dur, col = z.kind === 'charm' ? '#ff7ac8' : z.kind === 'fire' ? '#ff7a35' : '#ff5a46'; fx.ring(z.x, z.y, z.r, col, 0.4 + k * 0.5, 3.5); fx.disc(z.x, z.y, z.r, col, 0.14); fx.disc(z.x, z.y, z.r * k, col, 0.16 + k * 0.22);
+      const k = z.t / z.dur, col = z.color || (z.kind === 'charm' ? '#ff7ac8' : z.kind === 'fire' ? '#ff7a35' : '#ff5a46'); fx.ring(z.x, z.y, z.r, col, 0.4 + k * 0.5, 3.5); fx.disc(z.x, z.y, z.r, col, 0.14); fx.disc(z.x, z.y, z.r * k, col, 0.16 + k * 0.22);
       if (z.kind === 'fire') for (let i = 0; i < 5; i++) fx.glow(z.x + i * 5 * (1 - k), (1 - k) * 420 + i * 17 + 8, z.y, 34 - i * 5, i ? '#ff7a35' : '#ffd08a', 1 - i * 0.17);
       if (z.kind === 'charm') for (let i = 0; i < 8; i++) { const a = t * 2.5 + (i / 8) * TAU; fx.glow(z.x + Math.cos(a) * z.r, 14, z.y + Math.sin(a) * z.r, 19, '#ff9ad6', 0.9); }
     }
@@ -272,7 +276,7 @@ PT.createView = function (canvas, overlay) {
     k.fillStyle = '#a9b3cc'; k.fillRect(W.wallX * s - 1, 0, 3, W.gateY0 * s); k.fillRect(W.wallX * s - 1, W.gateY1 * s, 3, m.height);
     const dot = (o, col, r) => { k.fillStyle = col; circle(k, o.x * s, o.y * s, r); k.fill(); };
     for (const o of sim.stones) dot(o, '#3fe0a0', 2.4); for (const e of sim.enemies) dot(e, e.dummy ? '#a8743f' : e.def.elite ? '#ff6a5a' : '#c78bff', e.def.elite ? 5 : 3);
-    seal2d(k, W.stele.x * s, W.stele.y * s, 6); const gl = sim.goal(); if (gl) { dot(gl, GOLD, 6.5); dot(gl, '#1b2338', 3.2); } dot(W.master, '#fff', 3.4); dot(sim.player, '#fff', 5.5); dot(sim.player, sim.sect.color, 4);
+    seal2d(k, W.stele.x * s, W.stele.y * s, 6); const gl = sim.goal(); if (gl) { dot(gl, GOLD, 6.5); dot(gl, '#1b2338', 3.2); } if (sim.pet && !sim.riding()) dot(sim.pet, sim.sect.pet.color, 4); dot(W.master, '#fff', 3.4); dot(sim.player, '#fff', 5.5); dot(sim.player, sim.sect.color, 4);
   };
   v.resize(); return v;
 };

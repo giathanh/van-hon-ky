@@ -73,7 +73,19 @@ Người chơi vẫn có thể giữ `E` để tọa thiền / hấp thụ tinh 
   * Tấn công và dụ linh thú vào **Trận Pháp (`Q`)** để bào máu và khống chế.
   * Khi máu linh thú **dưới 30%**, nhấn `F` thi triển **Thu Phục Ấn**.
   * **Xử lý nếu đánh chết thú:** Nếu lỡ hạ gục linh thú trước khi thu phục, tinh hồn của nó không tan biến mà quay về **Bia Tái Luyện** ở rìa khu vực. Người chơi tương tác với bia để triệu hồi lại thí luyện.
-  * **Kết quả:** Linh thú quy thuận thành **Thú Cưỡi** (`R` để triệu hồi hoặc cất). Sau khi quy thuận, linh thú không tấn công nữa mà dẫn đường đến một **Mạch Đá Cạn** gần đó.
+  * **Kết quả:** Linh thú quy thuận thành **Thú Cưỡi** kiêm **Chiến Hữu** (`R` để cưỡi hoặc cho xuống trận). Sau khi quy thuận, linh thú không tấn công người chơi nữa mà dẫn đường đến một **Mạch Đá Cạn** gần đó, gặp Tà Linh dọc đường thì tự xông vào đánh giúp.
+* **Linh thú trợ chiến (mở khóa ngay sau khi thu phục):**
+  * **Không cưỡi:** Linh thú chạy theo người chơi, tự vồ kẻ địch gần đó và tự thi triển chiêu thường mỗi khi hồi xong. Tà Linh không nhắm vào linh thú, linh thú không có thanh máu.
+  * **Đang cưỡi:** Linh thú ngừng tự đánh, đổi lại người chơi nhận nội tại Thú Cưỡi của phái.
+  * **Chiêu mệnh lệnh (`C`):** Người chơi trỏ vị trí và tốn 30 linh lực để linh thú tung chiêu lớn, hồi chiêu 13 giây. Dùng được cả khi cưỡi lẫn không cưỡi, chỉ dùng ngoài sơn môn.
+  * Sát thương linh thú tính theo công lực của chủ, nên tự mạnh lên theo cảnh giới. Kẻ địch bị linh thú hạ vẫn cho Tu Vi đầy đủ.
+
+  | Linh Thú | Đòn thường (tự động) | Chiêu thường (tự động) | Chiêu mệnh lệnh (`C`) |
+  | :--- | :--- | :--- | :--- |
+  | **Băng Hỏa Kỳ Lân** (Pháp Tông) | Vuốt băng | **Băng Tức:** phun 6 luồng băng hình quạt, làm chậm 2 giây. | **Liệt Hỏa Thiên Giáng:** 6 quả cầu lửa giáng xuống vùng trỏ, gây sát thương lớn và thiêu đốt. |
+  | **Cửu Vĩ Hồ** (Phù Chú Các) | Vuốt hồ ly | **Hồ Hỏa:** phóng 5 đốm lửa tự tìm mục tiêu, thiêu đốt. | **Cửu Vĩ Mê Hồn:** mê hoặc vùng rộng, gây sát thương và làm choáng 2,2 giây (tinh anh chịu một nửa). |
+
+  * *Kiếm Tông và Cung Thần Điện sẽ có bộ chiêu riêng khi hai phái được khai mở.*
 * **Nửa sau – Khám phá bí mật tông môn (500 – 1.000 Tu Vi):**
   * Người chơi đột phá **Kim Đan Kỳ**, mang theo linh thú điều tra 3 **Điểm Linh Mạch Khô Cạn** quanh sơn môn và khu mật thất bị phong ấn.
   * Từ các mảnh tàn bia và ký ức của linh thú, sự thật hé lộ: *những yêu thú bị cho là "phá hoại" thực chất đang cố bịt lại vết rò rỉ linh khí. Chính ấn ký của Bảng Phong Thần mới là thứ hút cạn sơn hà, còn các đại tông môn vì muốn tranh thần vị nên đã giữ im lặng và đẩy lỗi sang yêu tộc.*

@@ -83,7 +83,7 @@ input::placeholder { color: #95a1c2; }
 #pause dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; margin: 0 0 20px; } #pause dt { color: var(--gold); font-weight: 600; } #pause dd { margin: 0; }
 #pause button { width: 100%; margin-top: 8px; }
 
-@media (max-width: 1080px), (max-height: 640px) {
+@media (max-width: 1110px), (max-height: 640px) {
   #map { display: none; } #quest { width: 230px; } #stats { width: 230px; } .skill { width: 96px; }
   .stele { width: 150px; } .stele canvas { width: 108px; height: 144px; }
 }

@@ -28,7 +28,7 @@
       wave: save.wave || 0, waveActive: false, waveTimer: 1.5, waveQueue: [], waveTotal: 0,
       flags: Object.assign({}, save.flags),
       enemies: [], shots: [], arrays: [], stones: [], motes: [], stoneTimers: [], events: [],
-      hazards: [], pet: null,   // hazards: vùng báo trước của linh thú; pet: linh thú đã quy thuận
+      hazards: [], pet: null,   // hazards: vùng báo trước của linh thú; pet: linh thú đã quy thuận (guide: dẫn đường, follow: theo và đánh giúp, ride: đang cưỡi). hazard có mine là chiêu của pet
     };
     const p = (sim.player = {
       x: W.spawn.x, y: W.spawn.y, r: 15, face: 1, aim: 0, moving: false, walk: 0,
@@ -238,19 +238,34 @@
       const b = sim.beast();
       sim.enemies = sim.enemies.filter((e) => e !== b);
       sim.flags.tamed = true; sim.flags.beastSlain = false;
-      sim.pet = { x: b.x, y: b.y, face: b.face, mode: 'guide', walk: 0, moving: false };
+      sim.pet = newPet(b.x, b.y, 'guide');
       gain(T.tameTuVi, 'thu', b);
       emit('tamed', { x: b.x, y: b.y });
       emit('story', { id: 'tamed' });
     }
 
-    // R: lên thú cưỡi hoặc cất đi. Giữ nguyên tỉ lệ máu để không thể bật tắt mà hồi máu.
+    // R: cưỡi, hoặc xuống để linh thú tự chiến đấu bên cạnh. Giữ nguyên tỉ lệ máu để không thể bật tắt mà hồi máu.
     function toggleRide() {
       if (!sim.pet) return emit('deny', { text: `Chưa có thú cưỡi. Hãy thu phục ${sect.beast}` });
       const k = p.hp / sim.maxHp();
-      sim.pet.mode = sim.riding() ? 'stow' : 'ride';
+      sim.pet.mode = sim.riding() ? 'follow' : 'ride';
       p.hp = k * sim.maxHp();
       emit('ride', { x: p.x, y: p.y, on: sim.riding() });
+    }
+
+    // C: ra lệnh linh thú thi triển chiêu lớn tại nơi trỏ. Dùng được cả khi đang cưỡi.
+    sim.petFail = () => (!sim.pet ? `Chưa có linh thú. Hãy thu phục ${sect.beast}` : !sim.inField() ? 'Linh thú chỉ thi triển chiêu ở ngoài sơn môn'
+      : sim.pet.castCd > 0 ? `${sect.pet.cast.name} chưa hồi` : p.mana < sect.pet.cast.mana ? 'Không đủ linh lực, hãy giữ E tọa thiền' : '');
+    function petCast(ax, ay) {
+      const why = sim.petFail();
+      if (why) return emit('deny', { text: why });
+      const c = sect.pet.cast, m = sim.pet, d = Math.hypot(ax - p.x, ay - p.y), k = Math.min(d, T.petRange) / (d || 1);
+      const x = p.x + (ax - p.x) * k, y = p.y + (ay - p.y) * k;
+      const zone = (zx, zy, delay) => hazard(zx, zy, c.r, delay, c.kind, { mine: true, dmg: sim.atk() * c.mul, burn: c.burn, stun: c.stun, color: c.color });
+      p.mana -= c.mana; m.castCd = c.cd; m.actT = 0.5; m.dir = Math.atan2(y - m.y, x - m.x);
+      zone(x, y, c.delay);
+      for (let i = 0; i < c.n; i++) { const a = (i / c.n) * 6.28 + rnd() * 0.6; zone(x + Math.cos(a) * c.ring, y + Math.sin(a) * c.ring, c.delay + 0.12 * (i + 1)); }
+      emit('petCast', { x: m.x, y: m.y, name: c.name, color: c.color });
     }
 
     // Nơi cần tới của nhiệm vụ hiện tại, để vẽ mũi tên chỉ đường.
@@ -335,6 +350,7 @@
         sim.khi = Math.min(T.khiMax, sim.khi + T.khiRegen * dt);
         if (inp.attack && p.atkCd <= 0) attack();
         if (inp.q) castArray(inp.aimX, inp.aimY);
+        if (inp.c) petCast(inp.aimX, inp.aimY);
         if (inp.f) interact();
       }
       p.mana = Math.min(T.mana, p.mana + sect.manaRegen * dt);
@@ -369,6 +385,7 @@
     function stepEnemies(dt) {
       const hunting = sim.inField() && !p.down;
       for (const e of sim.enemies) {
+        if (e.dead) continue; // vừa bị chiêu linh thú hạ trong bước này
         e.flash -= dt;
         e.root = Math.max(0, e.root - dt); e.slow = Math.max(0, e.slow - dt);
         if (e.dummy) { e.wobble = Math.max(0, e.wobble - dt * 2.5); e.stun = Math.max(0, e.stun - dt); continue; }
@@ -496,17 +513,67 @@
       for (const h of sim.hazards) {
         h.t += dt;
         if (h.t < h.dur) continue;
-        emit('boom', { x: h.x, y: h.y, r: h.r, kind: h.kind });
+        emit('boom', { x: h.x, y: h.y, r: h.r, kind: h.kind, color: h.color });
+        if (h.mine) { petBlast(h); continue; }
         if (dist(h, p) < h.r + p.r * 0.5) { if (h.slow && p.invuln <= 0) p.slow = h.slow; hurtPlayer(h.dmg, h); }
       }
       sim.hazards = sim.hazards.filter((h) => h.t < h.dur);
     }
 
+    // ---------- Linh thú đồng hành ----------
+    // Không có máu và không bị nhắm tới: Tà Linh vẫn chỉ đuổi theo người chơi.
+    function newPet(x, y, mode) { return { x, y, r: 24, face: 1, mode, walk: 0, moving: false, clawCd: 0, autoCd: 2, castCd: 0, actT: 0, dir: 0 }; }
+    const burnFoe = (e, dur, dmg) => { e.burn = dur; e.burnTick = 0.5; e.burnDmg = dmg; };
+    function petBlast(h) {
+      for (const e of sim.enemies) {
+        if (e.dummy || e.dead || e.spawnT > 0 || dist(h, e) > h.r + e.r * 0.5) continue;
+        if (h.burn) burnFoe(e, h.burn, h.dmg * 0.12);
+        if (h.stun) { e.stun = Math.max(e.stun, h.stun * (e.def.elite ? 0.5 : 1) * bonus().control); e.wind = 0; emit('bind', { x: e.x, y: e.y }); }
+        hurt(e, h.dmg, { angle: Math.atan2(e.y - h.y, e.x - h.x), kb: h.stun ? 0 : 120, color: h.color });
+      }
+    }
+    function petTarget(m) {
+      if (!sim.inField() || p.down) return null;
+      let best = null, bd = Infinity;
+      for (const e of sim.enemies) {
+        if (e.dummy || e.beast || e.dead || e.spawnT > 0 || dist(e, p) > T.petSense) continue;
+        const d = dist(e, m);
+        if (d < bd) { bd = d; best = e; }
+      }
+      return best;
+    }
+    function petFight(m, e, dt) {
+      const k = sect.pet, d = dist(m, e), a = Math.atan2(e.y - m.y, e.x - m.x), reach = k.claw.reach + e.r;
+      if (m.actT <= 0) m.dir = a;
+      m.face = Math.cos(a) >= 0 ? 1 : -1;
+      if (m.autoCd <= 0 && d < 300 && m.x > W.wallX + 40) {
+        const s = k.auto;
+        m.autoCd = s.cd; m.actT = 0.35; m.dir = a;
+        for (let i = 0; i < s.n; i++) {
+          const q = a + (i / (s.n - 1) - 0.5) * s.spread;
+          sim.shots.push({ x: m.x, y: m.y, vx: Math.cos(q) * s.speed, vy: Math.sin(q) * s.speed, life: 1.3, dmg: sim.atk() * s.mul, mine: true, pet: true, kind: s.kind, color: s.color, slow: s.slow, burn: s.burn, homing: s.homing, r: 10 });
+        }
+        emit('petSkill', { x: m.x, y: m.y, name: s.name, color: s.color });
+      } else if (m.clawCd <= 0 && d < reach) {
+        m.clawCd = k.claw.cd; m.actT = 0.3; m.dir = a;
+        emit('petClaw', { x: e.x, y: e.y, color: k.color });
+        hurt(e, sim.atk() * k.claw.mul, { angle: a, kb: 110, color: k.color });
+      }
+      if (d > reach * 0.8) {
+        const sp = Math.min(k.speed * dt, d);
+        m.x += Math.cos(a) * sp; m.y += Math.sin(a) * sp; m.walk += dt * 13; m.moving = true;
+        collide(m); m.y = clamp(m.y, 190, W.h - 60);
+      }
+    }
     function stepPet(dt) {
       const m = sim.pet;
-      if (!m || m.mode === 'stow') return;
+      if (!m) return;
       m.moving = false;
+      for (const c of ['clawCd', 'autoCd', 'castCd', 'actT']) m[c] = Math.max(0, m[c] - dt);
       if (m.mode === 'ride') { m.x = p.x; m.y = p.y; m.face = p.face; m.moving = p.moving; if (p.moving) m.walk += dt * 13; return; }
+      const foe = petTarget(m);
+      if (foe) return petFight(m, foe, dt);
+      if (m.mode === 'follow' && dist(m, p) > 900) { m.x = p.x - 60; m.y = p.y; } // chủ hồi sinh ở sơn môn: theo về ngay
       const guide = m.mode === 'guide', to = guide ? { x: W.vein.x - 75, y: W.vein.y + 30 } : p, d = dist(m, to);
       if (guide ? d > 12 && dist(m, p) < 300 : d > 90) {
         const a = Math.atan2(to.y - m.y, to.x - m.x), sp = guide ? 200 : Math.min(420, 120 + d);
@@ -536,6 +603,11 @@
 
     function impact(s, e) {
       const angle = Math.atan2(s.vy, s.vx);
+      if (s.pet) {
+        if (s.slow) e.slow = Math.max(e.slow, s.slow);
+        if (s.burn) burnFoe(e, s.burn, s.dmg * 0.15);
+        return hurt(e, s.dmg, { angle, kb: 60, color: s.color });
+      }
       if (s.kind === 'phu') {
         hurt(e, s.dmg, { angle, kb: 90, color: '#ffe39a' });
         if (!e.dead && ++e.stacks >= sect.stacks) { e.stacks = 0; e.root = Math.max(e.root, sect.root * (e.def.elite ? 0.5 : 1) * bonus().control); e.wind = 0; emit('bind', { x: e.x, y: e.y }); }
@@ -558,16 +630,16 @@
     function stepShots(dt) {
       for (const s of sim.shots) {
         s.life -= dt;
-        if (s.mine && s.kind === 'phu') {
+        if (s.mine && (s.kind === 'phu' || s.homing)) {
           let best = null, bd = 190;
-          const a = Math.atan2(s.vy, s.vx);
+          const a = Math.atan2(s.vy, s.vx), v = Math.hypot(s.vx, s.vy);
           for (const e of sim.enemies) {
-            if (e.spawnT > 0) continue;
+            if (e.spawnT > 0 || (s.pet && e.dummy)) continue;
             const d = dist(s, e);
             let da = Math.atan2(e.y - s.y, e.x - s.x) - a; da = Math.atan2(Math.sin(da), Math.cos(da));
             if (d < bd && Math.abs(da) < 0.8) { bd = d; best = da; }
           }
-          if (best !== null) { const na = a + clamp(best, -5 * dt, 5 * dt); s.vx = Math.cos(na) * sect.speed; s.vy = Math.sin(na) * sect.speed; }
+          if (best !== null) { const na = a + clamp(best, -5 * dt, 5 * dt); s.vx = Math.cos(na) * v; s.vy = Math.sin(na) * v; }
         }
         const side = s.x < W.wallX;
         s.x += s.vx * dt; s.y += s.vy * dt;
@@ -615,7 +687,7 @@
       sim.enemies = sim.enemies.filter((e) => !e.dead);
       stepPickups(dt);
     };
-    if (sim.flags.tamed) sim.pet = { x: W.lair.x, y: W.lair.y, face: 1, mode: sim.flags.vein ? 'stow' : 'guide', walk: 0, moving: false };
+    if (sim.flags.tamed) sim.pet = sim.flags.vein ? newPet(p.x - 70, p.y + 30, 'follow') : newPet(W.lair.x, W.lair.y, 'guide');
     return sim;
   };
 })(globalThis);

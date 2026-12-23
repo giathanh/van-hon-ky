@@ -31,6 +31,7 @@
     bind: () => tone(1200, 600, 0.12, 'triangle', 0.15), wave: () => { tone(98, 92, 1.1, 'triangle', 0.6); tone(147, 140, 1, 'sine', 0.3, 0.05); },
     roar: () => { tone(120, 45, 1.1, 'sawtooth', 0.6); tone(180, 60, 0.9, 'square', 0.2, 0.05); }, boom: () => tone(120, 35, 0.3, 'sawtooth', 0.35), blink: () => tone(1100, 300, 0.2, 'sine', 0.3),
     tameStart: () => PENTA.forEach((f, i) => tone(f / 2, f, 0.5, 'sine', 0.25, i * 0.2)), tamed: () => PENTA.forEach((f, i) => tone(f, f, 0.9, 'triangle', 0.28, i * 0.09)), ride: () => tone(260, 620, 0.28, 'triangle', 0.35),
+    petClaw: () => tone(300, 90, 0.1, 'sawtooth', 0.14), petSkill: () => tone(700, 1300, 0.25, 'triangle', 0.2), petCast: () => { tone(160, 60, 0.6, 'sawtooth', 0.35); tone(523, 1046, 0.5, 'triangle', 0.25, 0.05); },
     break: () => { tone(80, 40, 1.4, 'sine', 0.7); PENTA.forEach((f, i) => tone(f, f * 1.01, 1, 'triangle', 0.3, i * 0.12)); },
     clear: () => [0, 2, 5].forEach((n, i) => tone(PENTA[n], PENTA[n], 0.5, 'triangle', 0.25, i * 0.1)), down: () => tone(220, 40, 1.2, 'sawtooth', 0.4),
   };
@@ -76,7 +77,7 @@
     document.body.style.setProperty('--sect', sim.sect.color);
     $('#title').hidden = true; $('#hud').hidden = false;
     $('#h-name').textContent = sim.name; $('#h-sect').textContent = sim.sect.name;
-    $('#s-atk b').textContent = sim.sect.attack; $('#s-q b').textContent = sim.sect.array;
+    $('#s-atk b').textContent = sim.sect.attack; $('#s-q b').textContent = sim.sect.array; $('#s-c b').textContent = sim.sect.pet.cast.name;
     if (!save) story('start'); hud(); store();
   }
   $('#join').onsubmit = (e) => { e.preventDefault(); if (loaded[picked] === 'fail') return void fetchModels(picked); if (loaded[picked] === 'ok') begin(load(picked)); };
@@ -114,7 +115,7 @@
     if (e.type === 'tameStart') banner('Thu Phục Ấn');
     if (e.type === 'tamed' || e.type === 'retry') store();
     if (e.type === 'retry') { banner('Thí luyện tái khởi'); toast(`${sim.sect.beast} đã trở lại bãi đá phía đông`); }
-    if (e.type === 'ride') toast(e.on ? `Cưỡi ${sim.sect.beast}: ${sim.sect.rideText}` : `Đã cất ${sim.sect.beast}`);
+    if (e.type === 'ride') toast(e.on ? `Cưỡi ${sim.sect.beast}: ${sim.sect.rideText}` : `${sim.sect.beast} xuống trận, chiến đấu bên bạn`);
     if (e.type === 'down') banner('Trọng thương');
     if (e.type === 'revive') toast('Trưởng môn đưa bạn về sơn môn. Tu Vi được giữ nguyên.');
     if (e.type === 'deny') toast(e.text);
@@ -149,6 +150,7 @@
     $('#boss').hidden = !b || !b.awake;
     if (b && b.awake) { $('#boss b').textContent = b.name; $('#boss i').style.transform = `scaleX(${Math.max(0, b.hp / b.maxHp)})`; $('#boss').classList.toggle('weak', weak); $('#boss span').textContent = weak ? 'Đã kiệt sức. Lại gần và nhấn F, đừng đánh tiếp' : ''; }
     $('#s-r').classList.toggle('locked', !sim.pet); $('#s-r').classList.toggle('active', sim.riding()); $('#s-r b').textContent = sim.pet ? sim.sect.beast : 'Thú cưỡi';
+    const pc = sim.sect.pet.cast; $('#s-c').classList.toggle('locked', !sim.pet || p.mana < pc.mana); $('#s-c i').style.transform = `scaleY(${sim.pet ? sim.pet.castCd / pc.cd : 0})`;
     const n = !lines && sim.nearby(); $('#hint').hidden = !n;
     if (n) { const t = { stele: 'Kiểm tra bia tuần sơn', master: 'Hỏi trưởng môn', tame: 'Thi triển Thu Phục Ấn', retry: 'Triệu hồi lại thí luyện', vein: 'Xem xét Mạch Đá Cạn' }[n]; if ($('#hint').dataset.t !== t) { $('#hint').dataset.t = t; $('#hint').innerHTML = `<kbd>F</kbd>${t}`; } }
     const [h, ls] = quests(), k = JSON.stringify([h, ls]);
@@ -168,6 +170,7 @@
       if (e.code === 'KeyF') edge.f = true;
       if (e.code === 'KeyB') doBreak();
       if (e.code === 'KeyR') edge.r = true;
+      if (e.code === 'KeyC') edge.c = true;
       if (e.code === 'KeyM') { muted = !muted; if (ac) out.gain.value = muted ? 0 : 0.22; toast(muted ? 'Đã tắt âm thanh' : 'Đã bật âm thanh'); }
     }
     keys[e.code] = true;
@@ -199,7 +202,7 @@
       while (acc >= STEP && !lines) {
         acc -= STEP;
         const a = view.toWorld(mouse.x, mouse.y);
-        sim.step(STEP, { ...view.turn(on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'), on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp')), aimX: a.x, aimY: a.y, attack: mouse.down, meditate: on('KeyE'), q: edge.q, f: edge.f, r: edge.r });
+        sim.step(STEP, { ...view.turn(on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'), on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp')), aimX: a.x, aimY: a.y, attack: mouse.down, meditate: on('KeyE'), q: edge.q, f: edge.f, r: edge.r, c: edge.c });
         edge = {};
         for (const e of sim.events.splice(0)) handle(e);
       }
