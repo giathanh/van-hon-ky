@@ -6,8 +6,8 @@ import { createFx } from './3d/fx.js';
 import { createPost } from './3d/post.js';
 import { FOG, SUN } from './3d/sky.js';
 import { buildWorld } from './3d/world.js';
-import { DAI, DAI_TOP } from './3d/heaven.js';
-import { makeBeast, makeDummy, makeSpirit, BACK } from './3d/creatures.js';
+import { DAI, DAI_TOP, createBolts } from './3d/heaven.js';
+import { makeBeast, makeDummy, makeGuard, makeSpirit, BACK } from './3d/creatures.js';
 import { HEIGHT, isReady, loadModel, makeCultivator, modelId } from './3d/characters.js';
 import { arrayCanvases, circle, seal as seal2d, sealCanvas, talismanCanvas } from './3d/textures.js';
 
@@ -22,15 +22,15 @@ PT.createView = function (canvas, overlay) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(FOG); scene.fog = new THREE.Fog(FOG, 950, 3300);
   { const pm = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment(); scene.environment = pm.fromScene(room, 0.04).texture; scene.environmentIntensity = 0.32; room.dispose(); pm.dispose(); }
   const camera = new THREE.PerspectiveCamera(36, 1, 20, 5000), c = overlay.getContext('2d');
-  scene.add(new THREE.HemisphereLight('#a8c4f4', '#6e5f48', 1.35));
+  const hemi = new THREE.HemisphereLight('#a8c4f4', '#6e5f48', 1.35); scene.add(hemi);
   const sun = new THREE.DirectionalLight('#ffdcaa', 3.1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 1.2;
   Object.assign(sun.shadow.camera, { left: -760, right: 760, top: 620, bottom: -620, near: 50, far: 1900 }); scene.add(sun, sun.target);
   const aura = new THREE.PointLight('#ffffff', 700, 260, 1.8); scene.add(aura);
-  const world = buildWorld(scene, renderer.capabilities.getMaxAnisotropy(), calm), fx = createFx(scene, canvasTex(talismanCanvas()), canvasTex(sealCanvas()));
+  const world = buildWorld(scene, renderer.capabilities.getMaxAnisotropy(), calm), bolts = createBolts(scene), fx = createFx(scene, canvasTex(talismanCanvas()), canvasTex(sealCanvas()));
 
   const post = createPost(renderer, scene, camera);
   const v = { cam: { x: W.spawn.x, y: W.spawn.y }, yaw: 0, pitch: 0.7, dist: 760, vista: false, shake: 0, gender: 'nam', renderer, scene, camera };
-  let parts = [], nums = [], rings = [], pillarT = -1, look = 0, w = 1, h = 1, dpr = 1, hero = null, master = null, castKey = '', mount = null, pet = null, now = 0, heroYaw = 0;
+  let parts = [], nums = [], rings = [], pillarT = -1, look = 0, down = -1, storm = 0, flash = 0, kiep = 0, w = 1, h = 1, dpr = 1, hero = null, master = null, castKey = '', mount = null, pet = null, now = 0, heroYaw = 0;
   const mobs = new Map(), tmp = new THREE.Vector3(), last = { x: 0, y: 0 };
 
   v.load = (sect) => Promise.all(['nam', 'nu'].map((g) => loadModel(modelId(sect, g))));
@@ -41,7 +41,7 @@ PT.createView = function (canvas, overlay) {
   };
   v.setQuality = (q) => { post.on = q !== 'thap'; const s = post.on ? 2048 : 1024; if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null; } v.resize(); };
   v.reset = () => {
-    parts = []; nums = []; rings = []; pillarT = -1; v.shake = 0; v.vista = false; look = 0; heroYaw = 0; castKey = '';
+    parts = []; nums = []; rings = []; pillarT = -1; v.shake = 0; v.vista = false; look = storm = flash = kiep = 0; down = -1; bolts.clear(); heroYaw = 0; castKey = '';
     for (const m of mobs.values()) m.dispose(); mobs.clear();
     for (const o of [hero, master, mount, pet]) o?.dispose(); hero = master = mount = pet = null; arrayGroup.visible = false;
   };
@@ -91,7 +91,7 @@ PT.createView = function (canvas, overlay) {
       case 'strike': ring(e.x, e.y, e.r, e.elite ? '#ff5a4a' : '#a372d8', e.elite ? 0.5 : 0.25); if (e.elite) bump(6); break;
       case 'array': ring(e.x, e.y, e.r * 1.25, gold, 0.5); burst(e.x, e.y, 34, gold, 280, 12, 40, 8); bump(3); break;
       case 'bind': burst(e.x, e.y, 12, '#ffc94a', 110, 10); break;
-      case 'boom': { const k = e.kind === 'charm' ? '#ff7ac8' : e.kind === 'fire' ? '#ff7a35' : '#ff5a46'; ring(e.x, e.y, e.r, k); burst(e.x, e.y, e.kind === 'fire' ? 26 : 14, k, 220, 16, 90, 8); bump(4); break; }
+      case 'boom': { const k = e.kind === 'an' ? e.color : e.kind === 'charm' ? '#ff7ac8' : e.kind === 'fire' ? '#ff7a35' : '#ff5a46'; ring(e.x, e.y, e.r, k); burst(e.x, e.y, e.kind === 'fire' ? 26 : 14, k, 220, 16, 90, 8); bump(4); break; }
       case 'petClaw': ring(e.x, e.y, 46, e.color, 0.22); burst(e.x, e.y, 9, e.color, 170, 10); break;
       case 'petSkill': text(e.x, e.y, 96, e.name, e.color, 14); ring(e.x, e.y, 70, e.color, 0.3); burst(e.x, e.y, 14, e.color, 160, 12, 30, 40); break;
       case 'petCast': text(e.x, e.y, 120, e.name, e.color, 20); for (let i = 0; i < 2; i++) ring(e.x, e.y, 100 + i * 80, e.color, 0.4 + i * 0.15); burst(e.x, e.y, 34, e.color, 240, 14, 90, 40); bump(4); break;
@@ -99,6 +99,13 @@ PT.createView = function (canvas, overlay) {
       case 'blink': burst(e.x, e.y, 34, bc, 220, 14, 20, 50); break;
       case 'tamed': for (let i = 0; i < 4; i++) ring(e.x, e.y, 130 + i * 90, i % 2 ? bc : GOLD, 0.7 + i * 0.2); burst(e.x, e.y, 80, GOLD, 330, 15, 90, 40); break;
       case 'ride': ring(e.x, e.y, 90, gold, 0.4); burst(e.x, e.y, 28, bc, 190, 13, 40, 20); break;
+      case 'guard': for (let i = 0; i < 3; i++) ring(e.x, e.y, 130 + i * 90, GOLD, 0.6 + i * 0.2); burst(e.x, e.y, 60, GOLD, 300, 14, 120, 20); bump(9); break;
+      case 'sealed': for (let i = 0; i < 4; i++) ring(e.x, e.y, 110 + i * 80, i % 2 ? '#7fe8c4' : GOLD, 0.7 + i * 0.2); burst(e.x, e.y, 70, '#7fe8c4', 260, 15, 160, 10); break;
+      case 'ward': text(e.x, e.y, 118, e.text, sim.sect.color, e.big ? 24 : 16); ring(e.x, e.y, e.big ? 170 : 75, sim.sect.color, 0.4); burst(e.x, e.y, e.big ? 60 : 14, sim.sect.color, 230, 13, 60, 40); break;
+      case 'tribStart': for (let i = 0; i < 4; i++) ring(e.x, e.y, 100 + i * 60, GOLD, 0.7 + i * 0.2); bump(8); break;
+      case 'bolt': bolts.strike(e.x, e.y, e.color); ring(e.x, e.y, e.r, e.color, 0.35); burst(e.x, e.y, 14, e.color, 230, 13, 90, 6); flash = Math.max(flash, 0.25); bump(3); break;
+      case 'tribBig': for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, q = i ? e.r * 0.72 : 0; bolts.strike(e.x + Math.cos(a) * q, e.y + Math.sin(a) * q, e.color, i ? 10 : 24, 0.7); } for (let i = 0; i < 3; i++) ring(e.x, e.y, e.r * (0.6 + i * 0.35), e.color, 0.6 + i * 0.15); burst(e.x, e.y, 90, e.color, 480, 17, 160, 10); flash = 1; bump(15); break;
+      case 'tribDone': case 'ending': { const o = sim.player, k = e.id === 'phan' ? '#7fe8c4' : GOLD; pillarT = 0; beamMat.uniforms.col.value.set(k); for (let i = 0; i < 4; i++) ring(o.x, o.y, 160 + i * 110, i % 2 ? gold : k, 0.8 + i * 0.25); burst(o.x, o.y, 100, k, 420, 16, 180, 30); break; }
       case 'fizzle': burst(e.x, e.y, 4, '#b9c6e6', 70, 7, 0, AIM_H); break;
       case 'break': pillarT = 0; beamMat.uniforms.col.value.set(gold); for (let i = 0; i < 3; i++) ring(e.x, e.y, 170 + i * 110, i % 2 ? gold : GOLD, 0.7 + i * 0.25); burst(e.x, e.y, 90, GOLD, 380, 15, 140, 30); bump(10); break;
     }
@@ -132,6 +139,7 @@ PT.createView = function (canvas, overlay) {
       for (let i = 0; i < n; i++) { const a = t * (med ? 2.4 : 1.3) + (i / n) * TAU, x = p.x + Math.cos(a) * R, z = p.y + Math.sin(a) * R, y = base + 46 + Math.sin(t * 2 + i * 1.3) * 7; if (phap) { const on = i === p.element; fx.glow(x, y, z, on ? 17 : 11, ELEMENTS[i].color, on ? 1 : 0.75); fx.glow(x, y, z, 4, '#ffffff', 0.9); } else { fx.talisman(x, y, z, 8, 17, -a + Math.PI / 2, 0.15); fx.glow(x, y, z, 15, '#ffc94a', 0.3); } }
       if (p.atkAnim > 0) { const col = phap ? ELEMENTS[(p.element + 4) % 5].color : '#ffc94a'; fx.glow(p.x + Math.cos(p.aim) * 24, base + 58, p.y + Math.sin(p.aim) * 24, 40, col, p.atkAnim * 4); }
     }
+    if (p.shield > 0) { const k = p.shield / sim.maxHp(); fx.glow(p.x, base + 48, p.y, 120, sim.sect.color, 0.18 + k * 0.4); for (let i = 0; i < 12; i++) { const a = t * 1.8 + (i / 12) * TAU; fx.glow(p.x + Math.cos(a) * 46, base + 48 + Math.sin(a * 2 + t) * 26, p.y + Math.sin(a) * 46, 10, '#e4ccff', 0.4 + k); } }
     if (p.meditating) {
       const col = sim.sect.color, rich = sim.khi > 1;
       for (let i = 0; i < 3; i++) { const k = (t * 0.6 + i / 3) % 1; fx.ring(p.x, p.y, 96 * (1 - k) + 14, col, k * 0.85, 3); }
@@ -155,7 +163,7 @@ PT.createView = function (canvas, overlay) {
     const p = sim.player, t = sim.time, live = new Set();
     for (const e of sim.enemies) {
       live.add(e.id); let m = mobs.get(e.id);
-      if (!m) { m = e.dummy ? makeDummy() : e.beast ? makeBeast(sim.sectId) : makeSpirit(e); m.yaw = 0; m.x = e.x; m.y = e.y; mobs.set(e.id, m); scene.add(m.root); }
+      if (!m) { m = e.dummy ? makeDummy() : e.beast ? makeBeast(sim.sectId) : e.def.guard ? makeGuard() : makeSpirit(e); m.yaw = 0; m.x = e.x; m.y = e.y; mobs.set(e.id, m); scene.add(m.root); }
       const dx = p.x - e.x, dy = p.y - e.y, dist = Math.hypot(dx, dy);
       if (e.dummy) { m.update(e, t); fx.shade(e.x, e.y, 24, 0.5); bindings(e, t, 88); continue; }
       if (e.beast) {
@@ -171,7 +179,7 @@ PT.createView = function (canvas, overlay) {
         }
       } else {
         const mx = e.x - m.x, my = e.y - m.y, to = sim.inField() && !p.down && dist < 700 ? yawOf(dx, dy) : Math.hypot(mx, my) > 0.05 ? yawOf(mx, my) : m.yaw, d = Math.atan2(Math.sin(to - m.yaw), Math.cos(to - m.yaw)); m.yaw += d * (1 - Math.exp(-9 * dt));
-        m.update(e, t, m.yaw); fx.shade(e.x, e.y, e.r * 1.4, 0.5); fx.glow(e.x, e.r * 1.3, e.y, e.r * 2.4, e.kind === 'phieu' ? '#2f8f8a' : '#6a35a8', 0.35); bindings(e, t, e.r * 3 + 14);
+        m.update(e, t, m.yaw); fx.shade(e.x, e.y, e.r * 1.4, 0.5); fx.glow(e.x, e.r * 1.3, e.y, e.r * 2.4, e.def.guard ? '#c98a24' : e.kind === 'phieu' ? '#2f8f8a' : '#6a35a8', 0.35); bindings(e, t, e.r * 3 + 14);
         if (e.wind > 0 && !e.def.ranged) { const k = 1 - e.wind / e.def.wind; fx.ring(e.x, e.y, e.def.reach, '#ff5646', 0.4 + k * 0.5, 2.5); fx.disc(e.x, e.y, e.def.reach * k, '#ff463c', 0.12 + k * 0.2); }
         if (e.wind > 0 && e.def.ranged) fx.glow(e.x + (dx / dist) * 16, 26, e.y + (dy / dist) * 16, 30 * (1 - e.wind / e.def.wind) + 6, '#4fd6c4', 1);
       }
@@ -198,6 +206,8 @@ PT.createView = function (canvas, overlay) {
     for (const z of sim.hazards) {
       const k = z.t / z.dur, col = z.color || (z.kind === 'charm' ? '#ff7ac8' : z.kind === 'fire' ? '#ff7a35' : '#ff5a46'); fx.ring(z.x, z.y, z.r, col, 0.4 + k * 0.5, 3.5); fx.disc(z.x, z.y, z.r, col, 0.14); fx.disc(z.x, z.y, z.r * k, col, 0.16 + k * 0.22);
       if (z.kind === 'fire') for (let i = 0; i < 5; i++) fx.glow(z.x + i * 5 * (1 - k), (1 - k) * 420 + i * 17 + 8, z.y, 34 - i * 5, i ? '#ff7a35' : '#ffd08a', 1 - i * 0.17);
+      if (z.kind === 'loi') for (let i = 0; i < 4; i++) fx.glow(z.x + Math.sin(t * 40 + i * 9) * 14 * k, 20 + i * 26, z.y, 10 + k * 16, col, k * 0.7);
+      if (z.kind === 'an') fx.seal(z.x, 4, z.y, z.r * 0.62, 0.35 + k * 0.6, t, true);
       if (z.kind === 'charm') for (let i = 0; i < 8; i++) { const a = t * 2.5 + (i / 8) * TAU; fx.glow(z.x + Math.cos(a) * z.r, 14, z.y + Math.sin(a) * z.r, 19, '#ff9ad6', 0.9); }
     }
     // manh mối: ấn ký kim sắc và linh khí chảy ngược lên trời
@@ -205,7 +215,19 @@ PT.createView = function (canvas, overlay) {
     fx.seal(S.x, 58, S.y + 12, 14, 0.6 + b * 0.4); fx.glow(S.x, 58, S.y + 12, sim.flags.stele ? 45 : 75, '#ffb938', b * 0.8);
     for (let i = 0; i < 9; i++) { const k = (t * 0.33 + i / 9) % 1; fx.glow(S.x + Math.sin(i * 5 + t) * 22, 80 + k * 230, S.y, 9, '#ffcf5a', (1 - k) * 0.9); const j = (t * 0.3 + i / 9) % 1; fx.glow(V.x + Math.sin(i * 4 + t) * 30, j * 240, V.y + Math.cos(i * 3) * 16, 9, '#ffcf5a', (1 - j) * 0.8); }
     // đã đọc bia tuần sơn thì nhìn ra được dòng linh khí bị hút về Bảng Phong Thần
-    if (sim.flags.stele) for (const o of sim.flags.vein ? [S, V] : [S]) for (let i = 0; i < 44; i++) { const k = (t * 0.06 + i / 44) % 1, a = t * 0.8 + k * 16; fx.glow(o.x + (DAI_TOP.x - o.x) * k + Math.cos(a) * 9, 60 + (DAI_TOP.y - 60) * k ** 0.75 + Math.sin(a) * 9, o.y + (DAI_TOP.z - o.y) * k ** 1.3, 9 + k * 13, i % 3 ? '#7fe8c4' : '#ffcf5a', Math.sin(k * Math.PI) * 0.85); }
+    const open3 = sim.realm >= 3 ? W.seams.filter((_, i) => !sim.flags['seam' + i]) : [], back = sim.flags.ending === 'phan';
+    if (sim.flags.stele) for (const o of [S, ...(sim.flags.vein ? [V] : []), ...open3]) for (let i = 0; i < 44; i++) { const q = (t * 0.06 + i / 44) % 1, k = back ? 1 - q : q, a = t * 0.8 + k * 16; // Phản Khắc: linh khí chảy ngược về mạch
+      fx.glow(o.x + (DAI_TOP.x - o.x) * k + Math.cos(a) * 9, 60 + (DAI_TOP.y - 60) * k ** 0.75 + Math.sin(a) * 9, o.y + (DAI_TOP.z - o.y) * k ** 1.3, 9 + k * 13, i % 3 ? '#7fe8c4' : '#ffcf5a', Math.sin(k * Math.PI) * 0.85); }
+    W.seams.forEach((s, i) => { // điểm linh mạch: còn ấn ký thì vàng, đã bịt thì xanh ngọc
+      const done = sim.flags['seam' + i]; if (!done && sim.realm < 3) return; const c = done ? '#5df2b4' : '#ffb938';
+      if (!done) fx.seal(s.x, 5, s.y, 36, 0.9, -t * 0.4, true); fx.glow(s.x, 10, s.y, done ? 60 : 95, c, done ? 0.35 : 0.3 + b * 0.25); for (let j = 0; j < 7; j++) { const k = (t * 0.35 + j / 7) % 1; fx.glow(s.x + Math.sin(j * 5 + t) * 26, k * (done ? 60 : 190), s.y + Math.cos(j * 3) * 20, 9, c, (1 - k) * 0.8); }
+    });
+    if (sim.realm === 3 && !sim.flags.truth) { const ok = !sim.seamsLeft(); fx.seal(560, 68, 196, ok ? 22 : 15, ok ? 0.7 + b * 0.3 : 0.45, ok ? t * 0.5 : 0); fx.glow(560, 68, 200, ok ? 110 : 40, '#ffb938', ok ? 0.5 : 0.25); }
+    if (sim.trib) {
+      const A = W.altar, T3 = PT.TRIB, k = sim.trib, c = T3.colors[k.wave];
+      fx.ring(A.x, A.y, A.r, c, 0.9, 5); for (let i = 0; i < 40; i++) { const a = i / 40 * TAU + t * 0.25; fx.glow(A.x + Math.cos(a) * A.r, 12 + (i * 37 % 60) + Math.sin(t * 3 + i) * 8, A.y + Math.sin(a) * A.r, 13, c, 0.5); }
+      if (k.phase === 'big') { const q = 1 - k.t / T3.warn, o = sim.player; fx.disc(A.x, A.y, A.r, c, 0.1 + q * 0.25); fx.ring(o.x, o.y, 34 + (A.r - 34) * (1 - q), '#ffffff', 0.5 + q * 0.5, 5, 2.4); fx.ring(o.x, o.y, 34, c, 0.9, 3, 2.4); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + t * 3; fx.glow(A.x + Math.cos(a) * 90 * (1 - q), 330 + Math.sin(t * 9 + i) * 14, A.y + Math.sin(a) * 90 * (1 - q), 40 + q * 60, c, 0.35 + q * 0.4); } }
+    } else if (sim.realm === 4 && down > 0.9 && (sim.flags.survived || !sim.flags.ending)) { fx.seal(W.altar.x, 5, W.altar.y, 60, 0.6 + b * 0.3, t * 0.3, true); fx.glow(W.altar.x, 20, W.altar.y, 130, '#ffb938', 0.3); }
     fx.glow(DAI_TOP.x, DAI_TOP.y, DAI_TOP.z - 60, 190, '#ffb938', 0.14 + b * 0.08);
     fx.seal(V.x, 5, V.y, 28, 0.9, t * 0.3, true); fx.glow(V.x, 8, V.y, 75, '#ffb938', sim.flags.vein ? 0.6 : 0.35);
     const on = !!sim.flags.beastSlain; world.props.glyph.material.color.set(on ? '#c9f2ff' : '#8397b8'); if (on) { fx.glow(R.x, 55, R.y + 10, 95, '#6fd3ff', 0.5); for (let i = 0; i < 8; i++) { const a = t * 2 + (i / 8) * TAU; fx.glow(R.x + Math.cos(a) * 44, 50 + Math.sin(t * 3 + i) * 12, R.y + Math.sin(a) * 44, 15, '#a8e8ff', 0.9); } }
@@ -246,14 +268,20 @@ PT.createView = function (canvas, overlay) {
     camera.position.set(x + tmp.x + j(), Math.max(30, lookY + tmp.y + j()), z + tmp.z + j()); camera.lookAt(x + j() * 0.5, lookY, z); camera.updateMatrixWorld();
     sun.target.position.set(x, 0, z); sun.position.set(x + SUN.x, SUN.y, z + SUN.z);
   }
+  const setStorm = (s, f) => { sun.intensity = 3.1 - s * 2.3 + f * 1.4; hemi.intensity = 1.35 - s * 0.35 + f * 0.9; renderer.toneMappingExposure = 1 - s * 0.12 + f * 0.18; };
   v.draw = (sim, dt) => {
     const p = sim.player, f = 1 - Math.exp(-7 * dt); now = sim.time; v.sect = sim.sectId;
     v.cam.x += (clamp(p.x, 260, W.w - 260) - v.cam.x) * f; v.cam.y += (clamp(p.y, 260, W.h - 130) - v.cam.y) * f; v.shake = Math.max(0, v.shake - dt * 26);
     // vista: lời thoại nhắc tới Đài Phong Thần thì camera ngẩng lên nhìn đài, hết lời thoại thì trở lại
-    look += ((v.vista ? 1 : 0) - look) * (calm ? 1 : 1 - Math.exp(-2.6 * dt)); const keep = [v.yaw, v.pitch], turn = Math.atan2(v.cam.x - DAI.x, v.cam.y - DAI.z) - v.yaw;
-    v.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * look; v.pitch += (0.02 - v.pitch) * look; placeCamera(v.cam.x, v.cam.y, 30 + 175 * look, calm || !dt ? 0 : v.shake); [v.yaw, v.pitch] = keep; ensureCast(sim);
-    world.update(now, dt || 0.016, sim.gateOpen(), camera, p.x, p.y);
-    fx.begin(camera); drawArrays(sim, now); drawThings(sim); drawMobs(sim, dt); drawHero(sim, dt); drawParticles(dt); fx.end((h * dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360)));
+    kiep += ((sim.trib ? 1 : 0) - kiep) * (calm ? 1 : 1 - Math.exp(-1.8 * dt));
+    look += ((v.vista ? 1 : 0) - look) * (calm ? 1 : 1 - Math.exp(-2.6 * dt)); const keep = [v.yaw, v.pitch, v.dist], turn = Math.atan2(v.cam.x - DAI.x, v.cam.y - DAI.z) - v.yaw;
+    v.pitch += (Math.min(v.pitch, 0.46) - v.pitch) * kiep; v.dist += (Math.max(v.dist, 900) - v.dist) * kiep; // độ kiếp: lùi ra và hạ thấp để thấy trọn đài và giông bão
+    v.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * look; v.pitch += (0.02 - v.pitch) * look; placeCamera(v.cam.x, v.cam.y, 30 + 175 * look + 45 * kiep * (1 - look), calm || !dt ? 0 : v.shake); [v.yaw, v.pitch, v.dist] = keep; ensureCast(sim);
+    // Viên mãn: đài hạ xuống, trời tối dần; đang độ kiếp thì giông bão kín trời
+    const low = sim.realm === 4 ? 1 : 0; if (down < 0) down = low; down = clamp(down + Math.sign(low - down) * dt / 5, 0, 1);
+    storm += ((sim.trib ? 1 : low && !sim.flags.ending && !sim.flags.survived ? 0.45 : 0) - storm) * (1 - Math.exp(-1.6 * dt)); flash = Math.max(0, flash - dt * 2.6); setStorm(storm, calm ? 0 : flash);
+    world.update(now, dt || 0.016, sim.gateOpen(), camera, p.x, p.y, down, storm);
+    fx.begin(camera); drawArrays(sim, now); drawThings(sim); drawMobs(sim, dt); drawHero(sim, dt); drawParticles(dt); bolts.update(dt, camera); fx.end((h * dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360)));
     renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h); post.render(); drawOverlay(sim, dt);
   };
 
@@ -275,7 +303,7 @@ PT.createView = function (canvas, overlay) {
   };
   v.title = (t) => {
     const keep = [v.yaw, v.pitch, v.dist]; v.yaw = -0.12 + Math.sin(t * 0.08) * 0.16; v.pitch = 0; v.dist = 620; placeCamera(600, 480, 195, 0); [v.yaw, v.pitch, v.dist] = keep;
-    crystals.count = 0; aura.position.set(560, 120, 640); aura.color.set(GOLD); world.update(t, 0.016, false, camera, 560, 5000);
+    setStorm(0, 0); bolts.update(1, camera); crystals.count = 0; aura.position.set(560, 120, 640); aura.color.set(GOLD); world.update(t, 0.016, false, camera, 560, 5000);
     fx.begin(camera); const X = 560, Z = 800;
     for (let i = 0; i < 90; i++) { const k = (t * 0.07 + i * 0.618) % 1, a = i * 1.71 + k * 3, q = 330 * (1 - k) ** 1.4 + 6; fx.glow(X + Math.cos(a) * q, k * 420 + 5, Z - 260 + Math.sin(a) * q, 7 + (i % 5) * 2, i % 3 ? '#7fe8c4' : GOLD, Math.sin(k * Math.PI) * 0.9); }
     fx.seal(X, 4, Z, 215, 0.35, t * 0.1, true); fx.glow(X, 330, 100, 320, '#e0a63a', 0.35); fx.glow(DAI_TOP.x, DAI_TOP.y, DAI_TOP.z - 60, 230, '#ffb938', 0.22); fx.end((h * dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360))); post.render();
@@ -285,7 +313,7 @@ PT.createView = function (canvas, overlay) {
     const k = m.getContext('2d'), s = m.width / W.w; k.clearRect(0, 0, m.width, m.height); k.fillStyle = '#34405c'; k.fillRect(0, 0, W.wallX * s, m.height); k.fillStyle = '#2c3a31'; k.fillRect(W.wallX * s, 0, m.width, m.height);
     k.fillStyle = '#a9b3cc'; k.fillRect(W.wallX * s - 1, 0, 3, W.gateY0 * s); k.fillRect(W.wallX * s - 1, W.gateY1 * s, 3, m.height);
     const dot = (o, col, r) => { k.fillStyle = col; circle(k, o.x * s, o.y * s, r); k.fill(); };
-    for (const o of sim.stones) dot(o, '#3fe0a0', 2.4); for (const e of sim.enemies) dot(e, e.dummy ? '#a8743f' : e.def.elite ? '#ff6a5a' : '#c78bff', e.def.elite ? 5 : 3);
+    for (const o of sim.stones) dot(o, '#3fe0a0', 2.4); for (const e of sim.enemies) dot(e, e.dummy ? '#a8743f' : e.def.guard ? GOLD : e.def.elite ? '#ff6a5a' : '#c78bff', e.def.elite ? 5 : 3);
     seal2d(k, W.stele.x * s, W.stele.y * s, 6); const gl = sim.goal(); if (gl) { dot(gl, GOLD, 6.5); dot(gl, '#1b2338', 3.2); } if (sim.pet && !sim.riding()) dot(sim.pet, sim.sect.pet.color, 4); dot(W.master, '#fff', 3.4); dot(sim.player, '#fff', 5.5); dot(sim.player, sim.sect.color, 4);
   };
   v.resize(); return v;

@@ -48,6 +48,43 @@ for (const sect of ['phap', 'phu']) for (const seed of [7, 99, 1234]) {
   const again = PT.createSim({ sect, save: JSON.parse(JSON.stringify(sim.serialize())) });
   assert.equal(again.tuVi, sim.tuVi); assert.equal(again.realm, 3); assert.equal(again.pet.mode, 'follow');
 }
+// Kim Đan tới Độ Kiếp: ba điểm linh mạch, mật thất, viên mãn, ba đợt Thiên Kiếp, hai kết thúc.
+for (const sect of ['phap', 'phu']) for (const seed of [3, 21, 77]) {
+  let s = PT.createSim({ sect, random: rng(seed), save: { tuVi: 500, realm: 3, flags: { field: true, stele: true, tamed: true, vein: true } } }), p = s.player, deaths = 0, tries = 0; const seen = [];
+  const go = (i, t, stop = 0) => { const d = Math.hypot(t.x - p.x, t.y - p.y) || 1; if (d > stop) { i.mx = (t.x - p.x) / d; i.my = (t.y - p.y) / d; } };
+  const travel = (i, t, stop) => { const out = t.x > W.wallX; if (out === s.inField()) go(i, t, stop); else if (Math.abs(p.y - 800) > 70 && Math.abs(p.x - W.wallX) > 60) go(i, { x: out ? 1000 : 1220, y: 800 }); else go(i, { x: out ? 1300 : 900, y: 800 }); };
+  while (!s.flags.survived && s.time < 1800) {
+    const i = idle(), foes = s.enemies.filter((e) => !e.dummy && e.spawnT <= 0), hz = s.hazards.filter((h) => !h.mine && Math.hypot(h.x - p.x, h.y - p.y) < h.r + 24).sort((a, b) => (a.dur - a.t) - (b.dur - b.t))[0], e = near(foes, p), k = s.trib;
+    if (s.canBreak()) s.breakthrough();
+    if (k) {
+      i.aimX = p.x; i.aimY = p.y; if (k.phase === 'big' && k.t < 1.3) i.q = !s.castFail(); else if (hz) go(i, { x: 2 * p.x - hz.x + (W.altar.x - p.x) * 0.5 + 1, y: 2 * p.y - hz.y + (W.altar.y - p.y) * 0.5 });
+      else i.meditate = k.phase !== 'big' || k.t > 1.5;
+    } else if (e) {
+      i.aimX = e.x; i.aimY = e.y; i.attack = true; i.q = !s.castFail(); i.c = !s.petFail(); const d = Math.hypot(e.x - p.x, e.y - p.y);
+      if (hz) go(i, { x: 2 * p.x - hz.x + 1, y: 2 * p.y - hz.y }); else if (d < 190) go(i, { x: 2 * p.x - e.x + (2000 - p.x) * 0.3, y: 2 * p.y - e.y + (800 - p.y) * 0.3 }); else if (d > 380) go(i, e);
+    } else if (p.hp < s.maxHp() * 0.7) i.meditate = true;
+    else if (s.nearby() === 'seam' || s.nearby() === 'vault') i.f = true;
+    else if (s.nearby() === 'kiep') { i.f = true; tries++; }
+    else if (s.goal()) travel(i, s.goal(), 60); else travel(i, { x: 1700, y: 800 }, 30);
+    s.step(DT, i);
+    for (const v of s.events.splice(0)) { if (v.type === 'down') deaths++; if (v.type === 'story') seen.push(v.id); }
+    if (s.realm === 3 && !s.flags.truth) assert(s.tuVi <= 999); assert(Number.isFinite(p.x + p.y + p.hp + p.shield));
+    if (s.trib) assert(Math.hypot(p.x - W.altar.x, p.y - W.altar.y) <= W.altar.r, 'không ra khỏi vòng độ kiếp');
+  }
+  console.log(sect, 'seed', seed, 'độ kiếp xong lúc', Math.round(s.time) + 's', 'lần thử', tries, 'trọng thương', deaths);
+  assert(s.flags.survived && s.realm === 4 && s.tuVi === 1000); for (const id of ['guard', 'seam0', 'seam1', 'seam2', 'seamsDone', 'vault', 'vienMan', 'judge']) assert.equal(seen.filter((x) => x === id).length, 1, id);
+  for (const id of [...new Set(seen), 'khacDanh', 'phanKhac', 'masterTruth']) assert(PT.STORY[id](s.sect, 'Bot').every(([, t]) => t && !/undefined/.test(t)), id);
+  s = PT.createSim({ sect, save: JSON.parse(JSON.stringify(s.serialize())) }); p = s.player; p.x = W.altar.x; p.y = W.altar.y; assert.equal(s.nearby(), 'choice', 'tải lại vẫn được chọn');
+  assert(s.choose('phan') && !s.choose('khac') && s.flags.ending === 'phan'); assert.equal(s.nearby(), 'kiep');
+}
+// Trận pháp hóa giải Thiên Phạt; đứng không thì trúng đòn nhưng không chết ngay từ đầy máu.
+for (const [sect, cast, want] of [['phap', 2, 'shield'], ['phu', 1, 'full'], ['phu', 3, 'half'], ['phap', 0, 'hit'], ['phu', 0, 'hit']]) {
+  const s = PT.createSim({ sect, random: rng(5), save: { tuVi: 1000, realm: 4, flags: { field: true, stele: true, tamed: true, vein: true, truth: true } } }), p = s.player; p.x = W.altar.x; p.y = W.altar.y;
+  s.step(DT, { ...idle(), f: true }); assert(s.trib); s.trib.phase = 'big'; s.trib.t = 3.1; let did = false;
+  while (s.trib.phase === 'big') { const q = !did && cast > 0 && s.trib.t <= cast; did = did || q; s.step(DT, { ...idle(), aimX: p.x, aimY: p.y, q }); }
+  const lost = 1 - p.hp / s.maxHp();
+  if (want === 'shield') assert(p.shield > 0 && lost < 0.01); if (want === 'full') assert(lost < 0.01 && s.trib.slow > 0); if (want === 'half') assert(Math.abs(lost - 0.3) < 0.03, lost); if (want === 'hit') assert(Math.abs(lost - 0.6) < 0.03, lost);
+}
 // Tọa thiền: cạn linh khí thì chậm hẳn lại, không treo máy được.
 { const s = PT.createSim({ sect: 'phu', random: rng(3) }); for (let t = 0; t < 60; t += DT) s.step(DT, { ...idle(), meditate: true });
   console.log('tọa thiền 60s:', s.tuVi.toFixed(1)); assert(s.tuVi <= 41); }

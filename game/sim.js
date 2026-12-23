@@ -1,7 +1,7 @@
 // Luật chơi thuần, không đụng DOM hay canvas. Bản 3D có thể dùng lại nguyên file này:
 // gọi step(dt, input) mỗi khung hình, đọc sim.* để vẽ và lấy sim.events để phát hiệu ứng.
 (function (g) {
-  const PT = g.PT, { WORLD: W, REALMS, TUNE: T, SECTS, ENEMIES, ELEMENTS, BEASTS, BEAST_DMG } = PT;
+  const PT = g.PT, { WORLD: W, REALMS, TUNE: T, SECTS, ENEMIES, ELEMENTS, BEASTS, BEAST_DMG, TRIB } = PT;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -13,7 +13,7 @@
     [2760, 1320, 24, 'dead'], [2300, 1420, 24, 'dead'], [1260, 1430, 28, 'rock'], [2860, 260, 28, 'rock'], [1900, 1080, 22, 'dead'],
   ].map(([x, y, r, kind]) => ({ x, y, r, kind }));
 
-  const PROPS = [W.stele, W.retry, W.vein];
+  const PROPS = [W.stele, W.retry, W.vein, W.seams[0], W.seams[1]];
 
   PT.createSim = function (opts) {
     const rnd = opts.random || Math.random;
@@ -28,12 +28,12 @@
       wave: save.wave || 0, waveActive: false, waveTimer: 1.5, waveQueue: [], waveTotal: 0,
       flags: Object.assign({}, save.flags),
       enemies: [], shots: [], arrays: [], stones: [], motes: [], stoneTimers: [], events: [],
-      hazards: [], pet: null,   // hazards: vùng báo trước của linh thú; pet: linh thú đã quy thuận (guide: dẫn đường, follow: theo và đánh giúp, ride: đang cưỡi). hazard có mine là chiêu của pet
+      trib: null, hazards: [], pet: null,   // hazards: vùng báo trước của linh thú; pet: linh thú đã quy thuận (guide: dẫn đường, follow: theo và đánh giúp, ride: đang cưỡi). hazard có mine là chiêu của pet
     };
     const p = (sim.player = {
       x: W.spawn.x, y: W.spawn.y, r: 15, face: 1, aim: 0, moving: false, walk: 0,
       hp: 1, mana: T.mana, atkCd: 0, atkAnim: 0, qCd: 0, element: 0,
-      meditating: false, medLock: 0, invuln: 0, hurtT: 0, down: 0, breakT: 0, combatT: 0, slow: 0, tameT: 0,
+      meditating: false, medLock: 0, invuln: 0, hurtT: 0, down: 0, breakT: 0, combatT: 0, slow: 0, tameT: 0, shield: 0,
     });
 
     const emit = (type, data) => sim.events.push(Object.assign({ type }, data));
@@ -58,12 +58,12 @@
 
     function gain(n, source, at) {
       const before = sim.tuVi;
-      const cap = PT.tuViCap(sim.realm);
+      const cap = PT.tuViCap(sim.realm, sim.flags);
       sim.tuVi = Math.min(cap, sim.tuVi + n);
       const got = sim.tuVi - before;
       if (got > 0 && source !== 'thien') emit('gain', { n: got, source, x: at.x, y: at.y });
       if (before < cap && sim.tuVi >= cap) {
-        if (sim.realm === 3) emit('story', { id: 'cap' });
+        if (sim.realm === 3 && !sim.flags.truth) emit('story', { id: 'cap' });
         else if (sim.realm === 2 && !sim.flags.tamed && source !== 'thu') emit('story', { id: 'needBeast' });
       }
       return got;
@@ -158,6 +158,7 @@
         return;
       }
       sim.kills++;
+      if (e.def.guard) { sealSeam(e); }
       sim.khi = Math.min(T.khiMax, sim.khi + T.khiPerKill);
       const inArray = sim.arrays.some((a) => dist(a, e) < a.r + e.r * 0.5);
       if (inArray) sim.flags.arrayKill = true;
@@ -174,10 +175,15 @@
     function hurtPlayer(dmg, from) {
       if (p.invuln > 0 || p.down > 0 || p.breakT > 0 || p.tameT > 0) return;
       dmg *= bonus().taken;
+      if (p.shield > 0) { // hộ thể từ Thiên Kiếp đỡ trước
+        const k = Math.min(p.shield, dmg); p.shield -= k; dmg -= k;
+        if (dmg < 1) { p.invuln = 0.45; return emit('ward', { x: p.x, y: p.y, text: 'Hộ thể' }); }
+      }
       p.hp -= dmg; p.invuln = 0.45; p.hurtT = 0.3; p.medLock = 1; p.combatT = 4; p.meditating = false;
       emit('hurt', { x: p.x, y: p.y, n: Math.round(dmg) });
       if (p.hp <= 0) {
-        p.hp = 0; p.down = 2.4;
+        p.hp = 0; p.down = 2.4; p.shield = 0;
+        if (sim.trib) { sim.trib = null; sim.hazards = []; emit('tribFail', {}); }
         emit('down', { x: p.x, y: p.y });
       }
     }
@@ -211,20 +217,109 @@
     sim.nearby = () => (p.down || p.tameT ? null
       : sim.canTame() ? 'tame'
       : sim.flags.beastSlain && dist(p, W.retry) < 105 ? 'retry'
+      : sim.trib ? null
+      : sim.seamHere() >= 0 ? 'seam'
+      : sim.realm === 3 && sim.seamsLeft() === 0 && !sim.flags.truth && dist(p, W.vault) < 100 ? 'vault'
+      : sim.realm === 4 && dist(p, W.altar) < 120 ? (sim.flags.survived ? 'choice' : 'kiep')
       : sim.flags.tamed && dist(p, W.vein) < 115 ? 'vein'
       : dist(p, W.stele) < 105 ? 'stele'
       : dist(p, W.master) < 95 ? 'master' : null);
+    // ---------- Kim Đan: ba điểm linh mạch, Ảnh Vệ, mật thất ----------
+    sim.guard = () => sim.enemies.find((e) => e.def.guard && !e.dead) || null;
+    sim.seamsLeft = () => W.seams.filter((_, i) => !sim.flags['seam' + i]).length;
+    sim.seamHere = () => (sim.realm !== 3 || sim.guard() ? -1 : W.seams.findIndex((s, i) => !sim.flags['seam' + i] && dist(p, s) < 115));
+    function wakeGuard(i) {
+      const s = W.seams[i], e = makeEnemy('ve', s.x, s.y + 60);
+      e.hp = e.maxHp = e.def.hps[3 - sim.seamsLeft()]; e.dmg = e.def.dmg; e.tuVi = e.def.tuVi; e.seam = i; e.sp = 2.5; e.n = 0;
+      emit('guard', { x: e.x, y: e.y });
+      if (!sim.flags.guardMet) { sim.flags.guardMet = true; emit('story', { id: 'guard' }); }
+    }
+    function sealSeam(e) {
+      sim.flags['seam' + e.seam] = true; sim.hazards = sim.hazards.filter((h) => h.owner !== e.id);
+      gain(T.seamTuVi, 'bia', W.seams[e.seam]); emit('sealed', W.seams[e.seam]); emit('story', { id: 'seam' + e.seam });
+      if (!sim.seamsLeft()) emit('story', { id: 'seamsDone' });
+    }
+    function guardSkill(e) {
+      const rage = e.hp < e.maxHp * 0.5, k = e.n++ % 2;
+      e.sp = rage ? 3 : 4.2;
+      if (k || rage) fan(e, rage ? 9 : 7, 1.7, 255, 'kiem', '#ffd36b');
+      if (!k) { const a0 = rnd() * 6.28; hazard(p.x, p.y, 66, 0.95, 'an', { owner: e.id, color: '#ffc23c' }); for (let i = 0; i < 4; i++) { const a = a0 + i * 1.57; hazard(p.x + Math.cos(a) * 125, p.y + Math.sin(a) * 125, 58, 1.15, 'an', { owner: e.id, color: '#ffc23c' }); } }
+      emit('beastAct', { act: 'an', x: e.x, y: e.y });
+    }
+
+    // ---------- Độ Kiếp ----------
+    // phase: rest (nghỉ) -> storm (mưa sét) -> big (báo trước Thiên Phạt); t đếm lùi trong từng phase.
+    function startTrib() {
+      if (sim.waveActive) { sim.wave--; sim.waveActive = false; }
+      sim.enemies = sim.enemies.filter((e) => e.dummy); sim.shots = []; sim.hazards = []; sim.waveQueue = []; sim.waveTimer = 3; sim.arrays = [];
+      sim.trib = { wave: 0, phase: 'rest', t: TRIB.rest, tick: 0, n: 0, slow: 0 };
+      p.hp = sim.maxHp(); p.mana = T.mana; p.qCd = 0; p.shield = 0;
+      emit('tribStart', { x: W.altar.x, y: W.altar.y });
+    }
+    function bolt(x, y, wait = 0) {
+      const A = W.altar, d = Math.hypot(x - A.x, y - A.y), k = d > A.r ? A.r / d : 1;
+      hazard(A.x + (x - A.x) * k, A.y + (y - A.y) * k, TRIB.r, (TRIB.fall + wait) * (sim.trib.slow > 0 ? 1.5 : 1), 'loi', { trib: true, dmg: sim.maxHp() * TRIB.bolt, color: TRIB.colors[sim.trib.wave] });
+    }
+    // Trận pháp che chở người đứng trong: Pháp Tông hóa sét thành hộ thể, Phù Chú Các chặn trọn nếu vừa bày trận. Trả về phần sát thương còn lại.
+    function ward(dmg, big) {
+      const a = sim.arrays.find((o) => dist(o, p) < o.r);
+      if (!a) return dmg;
+      if (sim.sectId === 'phap') {
+        p.shield = Math.min(sim.maxHp() * TRIB.shield, p.shield + dmg * 0.6); p.mana = Math.min(T.mana, p.mana + (big ? 40 : 8));
+        emit('ward', { x: p.x, y: p.y, text: 'Hóa lôi hộ thể', big }); return 0;
+      }
+      if (a.t < TRIB.fresh) { sim.trib.slow = TRIB.slow; emit('ward', { x: p.x, y: p.y, text: 'Kết giới', big }); return 0; }
+      emit('ward', { x: p.x, y: p.y, text: 'Đỡ một nửa' }); return dmg * 0.5;
+    }
+    function boltLand(h) {
+      emit('bolt', { x: h.x, y: h.y, r: h.r, color: h.color });
+      if (p.down || dist(h, p) > h.r + p.r * 0.5) return;
+      const d = ward(h.dmg); if (d) hurtPlayer(d, h);
+    }
+    function stepTrib(dt) {
+      const k = sim.trib; if (!k || p.down) return;
+      k.t -= dt; k.slow = Math.max(0, k.slow - dt);
+      if (k.phase === 'rest') {
+        p.hp = Math.min(sim.maxHp(), p.hp + sim.maxHp() * 0.06 * dt);
+        if (k.t <= 0) { k.phase = 'storm'; k.t = TRIB.storm; k.tick = 0; emit('tribWave', { n: k.wave }); }
+      } else if (k.phase === 'storm') {
+        k.tick -= dt;
+        if (k.tick <= 0) {
+          k.tick = TRIB.tick[k.wave] * (k.slow > 0 ? 1.4 : 1); k.n++;
+          const A = W.altar, any = () => { const a = rnd() * 6.28, d = Math.sqrt(rnd()) * A.r; bolt(A.x + Math.cos(a) * d, A.y + Math.sin(a) * d, rnd() * 0.3); };
+          if (k.wave === 0) { bolt(p.x, p.y); any(); any(); }
+          else if (k.wave === 1) { if (k.n % 3) { bolt(p.x, p.y); any(); any(); any(); } else for (let i = 0; i < 7; i++) { const a = k.n + (i / 7) * 6.28, d = k.n % 2 ? 80 : 175; bolt(A.x + Math.cos(a) * d, A.y + Math.sin(a) * d); } }
+          else if (k.n % 2) { const a = rnd() * 3.14; for (let i = -2; i <= 2; i++) bolt(p.x + Math.cos(a) * i * 105, p.y + Math.sin(a) * i * 105, Math.abs(i) * 0.12); }
+          else { bolt(p.x, p.y); any(); any(); any(); }
+        }
+        if (k.t <= 0) { k.phase = 'big'; k.t = TRIB.warn; emit('tribWarn', { n: k.wave }); }
+      } else if (k.t <= 0) {
+        emit('tribBig', { x: W.altar.x, y: W.altar.y, r: W.altar.r, color: TRIB.colors[k.wave] });
+        const d = ward(sim.maxHp() * TRIB.big, true); if (d) { p.invuln = 0; hurtPlayer(d); }
+        if (p.down) return;
+        if (++k.wave < 3) { k.phase = 'rest'; k.t = TRIB.rest; return; }
+        sim.trib = null; sim.hazards = []; p.shield = 0; sim.flags.survived = true; sim.waveTimer = 8;
+        emit('tribDone', { x: p.x, y: p.y }); emit('story', { id: 'judge' });
+      }
+    }
+    // Khắc Danh ('khac') hoặc Phản Khắc ('phan'). Chọn xong vẫn có thể độ kiếp lại để xem kết còn lại.
+    sim.choose = (id) => { if (!sim.flags.survived) return false; sim.flags.survived = false; sim.flags.ending = id; emit('ending', { id }); return true; };
+
     function interact() {
       const what = sim.nearby();
       if (what === 'stele') {
         if (!sim.flags.stele) { sim.flags.stele = true; gain(T.steleTuVi, 'bia', W.stele); }
         emit('story', { id: 'stele' });
-      } else if (what === 'master') emit('story', { id: sim.realm === 2 && sim.flags.tamed ? 'tamedMaster' : ['masterPham', 'luyenKhi', 'masterTrucCo', 'masterKimDan'][sim.realm] });
+      } else if (what === 'master') emit('story', { id: sim.realm === 2 && sim.flags.tamed ? 'tamedMaster' : sim.flags.truth ? 'masterTruth' : ['masterPham', 'luyenKhi', 'masterTrucCo', 'masterKimDan'][sim.realm] });
       else if (what === 'tame') {
         p.tameT = T.tameTime; p.meditating = false; p.moving = false; sim.hazards = []; sim.shots = [];
         const b = sim.beast(); b.act = null; b.alpha = 1; b.moving = false; b.vx = b.vy = b.burn = b.flash = 0;
         emit('tameStart', { x: b.x, y: b.y });
       } else if (what === 'retry') { sim.flags.beastSlain = false; summonBeast(); emit('retry', { x: W.lair.x, y: W.lair.y }); }
+      else if (what === 'seam') wakeGuard(sim.seamHere());
+      else if (what === 'vault') { sim.flags.truth = true; gain(T.vaultTuVi, 'bia', W.vault); emit('story', { id: 'vault' }); }
+      else if (what === 'kiep') startTrib();
+      else if (what === 'choice') emit('story', { id: 'judge' });
       else if (what === 'vein') {
         if (!sim.flags.vein) { sim.flags.vein = true; gain(T.veinTuVi, 'bia', W.vein); if (sim.pet.mode === 'guide') sim.pet.mode = 'follow'; }
         emit('story', { id: 'vein' });
@@ -273,7 +368,9 @@
       : sim.realm < 2 ? null
       : sim.flags.beastSlain ? W.retry
       : !sim.flags.tamed ? sim.beast() || W.lair
-      : !sim.flags.vein ? W.vein : null);
+      : !sim.flags.vein ? W.vein
+      : sim.realm === 3 ? (sim.guard() || (sim.seamsLeft() ? W.seams.filter((_, i) => !sim.flags['seam' + i]).sort((a, b) => dist(a, p) - dist(b, p))[0] : sim.flags.truth ? null : W.vault))
+      : sim.trib || (sim.flags.ending && !sim.flags.survived) ? null : W.altar);
 
     sim.breakthrough = function () {
       if (!sim.canBreak()) return false;
@@ -314,7 +411,7 @@
         }
         return;
       }
-      if (p.breakT > 0) { p.breakT = Math.max(0, p.breakT - dt); p.moving = false; if (!p.breakT) emit('story', { id: ['', 'luyenKhi', 'trucCo', 'kimDan'][sim.realm] }); return; }
+      if (p.breakT > 0) { p.breakT = Math.max(0, p.breakT - dt); p.moving = false; if (!p.breakT) emit('story', { id: ['', 'luyenKhi', 'trucCo', 'kimDan', 'vienMan'][sim.realm] }); return; }
       if (p.tameT > 0) { p.tameT = Math.max(0, p.tameT - dt); if (!p.tameT) finishTame(); return; }
       if (inp.r) toggleRide();
 
@@ -329,6 +426,7 @@
         p.walk += dt * 10;
         collide(p);
         p.x = clamp(p.x, 60, W.w - 60); p.y = clamp(p.y, 190, W.h - 70);
+        if (sim.trib) { const A = W.altar, d = dist(p, A), m = A.r - p.r; if (d > m) { p.x = A.x + (p.x - A.x) * m / d; p.y = A.y + (p.y - A.y) * m / d; } }
         // Tường sơn môn chỉ đi qua được ở cổng, và cổng chỉ mở từ Luyện Khí.
         const inGate = p.y > W.gateY0 + 12 && p.y < W.gateY1 - 12 && sim.gateOpen();
         if (!inGate && Math.abs(p.x - W.wallX) < 34) {
@@ -360,7 +458,7 @@
     }
 
     function stepWaves(dt) {
-      if (!sim.inField() || p.down) return;
+      if (!sim.inField() || p.down || sim.trib || sim.guard()) return;
       if (sim.beast() && dist(p, W.lair) < 600) return; // không gọi thêm Tà Linh khi đang thí luyện
       if (!sim.waveActive) {
         sim.waveTimer -= dt;
@@ -403,6 +501,7 @@
           const d = dist(e, p), a = Math.atan2(p.y - e.y, p.x - e.x), def = e.def;
           e.cd -= dt;
           if (hunting) e.face = p.x >= e.x ? 1 : -1;
+          if (def.guard && hunting && d < 640) { e.sp -= dt; if (e.sp <= 0 && e.wind <= 0) guardSkill(e); }
           if (e.wind > 0) {
             e.wind -= dt;
             if (e.wind <= 0) {
@@ -513,6 +612,7 @@
       for (const h of sim.hazards) {
         h.t += dt;
         if (h.t < h.dur) continue;
+        if (h.trib) { boltLand(h); continue; }
         emit('boom', { x: h.x, y: h.y, r: h.r, kind: h.kind, color: h.color });
         if (h.mine) { petBlast(h); continue; }
         if (dist(h, p) < h.r + p.r * 0.5) { if (h.slow && p.invuln <= 0) p.slow = h.slow; hurtPlayer(h.dmg, h); }
@@ -683,7 +783,7 @@
       if (sim.realm >= 2 && !sim.flags.tamed && !sim.flags.beastSlain && !sim.beast()) summonBeast();
       stepPet(dt);
       if (p.tameT > 0) return; // cả chiến trường ngưng lại khi thi triển Thu Phục Ấn
-      stepHazards(dt); stepWaves(dt); stepEnemies(dt); stepArrays(dt); stepShots(dt);
+      stepTrib(dt); stepHazards(dt); stepWaves(dt); stepEnemies(dt); stepArrays(dt); stepShots(dt);
       sim.enemies = sim.enemies.filter((e) => !e.dead);
       stepPickups(dt);
     };

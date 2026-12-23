@@ -110,6 +110,13 @@ export const boardCanvas = () => canvas(256, 480, (c) => {
   c.fillStyle = '#6d0f08'; c.font = '700 118px serif'; [...'封神榜'].forEach((k, i) => c.fillText(k, 128, 104 + i * 136));
   c.globalAlpha = 0.55; c.font = '600 15px serif'; for (const x of [44, 212]) for (let i = 0; i < 20; i++) c.fillText((STEMS + BRANCH)[(i * 7 + x) % 22], x, 48 + i * 20);
 });
+// Vòng độ kiếp: bát quái vàng trên nền ngọc tối.
+export const altarCanvas = () => canvas(1024, 1024, (c) => {
+  c.translate(512, 512); const g = c.createRadialGradient(0, 0, 60, 0, 0, 500); g.addColorStop(0, 'rgba(58,66,84,.95)'); g.addColorStop(0.9, 'rgba(34,40,58,.92)'); g.addColorStop(1, 'rgba(34,40,58,0)'); c.fillStyle = g; circle(c, 0, 0, 510); c.fill();
+  c.strokeStyle = '#e0b04c'; for (const [q, w] of [[482, 9], [458, 3], [330, 4], [190, 4]]) { c.lineWidth = w; circle(c, 0, 0, q); c.stroke(); }
+  c.fillStyle = '#e8c06a'; for (let i = 0; i < 8; i++) { c.save(); c.rotate(i / 8 * TAU); c.translate(0, -394); trigram(c, i, 130, 20); c.restore(); }
+  c.font = '600 44px serif'; for (let i = 0; i < 12; i++) { c.save(); c.rotate(i / 12 * TAU); c.fillText(BRANCH[i], 0, -260); c.restore(); } seal(c, 0, 0, 130);
+});
 // Vảy kỳ lân: các hàng vảy so le, lặp được.
 export const scaleCanvas = () => canvas(256, 256, (c) => {
   c.fillStyle = '#8d8d8d'; c.fillRect(0, 0, 256, 256);

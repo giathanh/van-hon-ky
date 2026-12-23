@@ -6,7 +6,8 @@ import { FOG } from './sky.js';
 import { boardCanvas, seeded } from './textures.js';
 
 const TAU = Math.PI * 2;
-export const DAI = new THREE.Vector3(1350, 400, -260);   // tâm mặt đài
+// Tâm mặt đài. Vị trí thay đổi: khi viên mãn, đài rời tầng mây hạ xuống phía bắc vòng độ kiếp.
+export const HIGH = new THREE.Vector3(1350, 400, -260), LOW = new THREE.Vector3(1960, 335, 480), DAI = HIGH.clone();
 export const DAI_TOP = new THREE.Vector3(DAI.x, DAI.y + 118, DAI.z + 6); // tâm Bảng Phong Thần, nơi linh khí tụ về
 const std = (color, o, look) => surface(new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.9 }, o)), Object.assign({ contact: 0 }, look));
 const add = (p, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); p.add(m); return m; };
@@ -29,7 +30,7 @@ export function buildHeaven(scene, calm) {
   const bob = [], falls = [];
 
   // ---- Đài Phong Thần ----
-  const dai = new THREE.Group(); dai.position.copy(DAI); scene.add(dai); bob.push([dai, DAI.y, 0]);
+  const dai = new THREE.Group(); dai.position.copy(DAI); scene.add(dai);
   add(dai, islandGeo(165, 210, 2), rock, 0, -2, 0);
   for (let i = 0; i < 3; i++) { add(dai, new THREE.CylinderGeometry(118 - i * 28, 124 - i * 28, 15, 8), jade, 0, 6 + i * 15, 0); add(dai, new THREE.CylinderGeometry(119.5 - i * 28, 119.5 - i * 28, 2.5, 8), gold, 0, 13 + i * 15, 0); }
   for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * TAU; add(dai, new THREE.CylinderGeometry(4.5, 5.5, 62, 10), jade, Math.cos(a) * 104, 42, Math.sin(a) * 104); add(dai, new THREE.OctahedronGeometry(6.5), gold, Math.cos(a) * 104, 80, Math.sin(a) * 104); }
@@ -71,5 +72,28 @@ export function buildHeaven(scene, calm) {
     fragmentShader: 'uniform vec3 fogC; varying float k, d; void main(){ gl_FragColor = vec4(mix(vec3(k), fogC, smoothstep(950., 3300., d)), 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
   })); cranes.frustumCulled = false; scene.add(cranes);
 
-  return { update(time) { t.value = calm ? 0 : time; for (const [g, y, s] of bob) g.position.y = y + (calm ? 0 : Math.sin(time * 0.45 + s) * 7); if (!calm) { halo[0].rotation.z = time * 0.1; board.rotation.y = Math.sin(time * 0.3) * 0.22; } } };
+  return { update(time, down = 0) {
+    const k = THREE.MathUtils.smootherstep(down, 0, 1); DAI.lerpVectors(HIGH, LOW, k); DAI_TOP.set(DAI.x, DAI.y + 118, DAI.z + 6); dai.position.set(DAI.x, DAI.y + (calm ? 0 : Math.sin(time * 0.45) * 7 * (1 - k * 0.6)), DAI.z);
+    t.value = calm ? 0 : time; for (const [g, y, s] of bob) g.position.y = y + (calm ? 0 : Math.sin(time * 0.45 + s) * 7); if (!calm) { halo[0].rotation.z = time * 0.1; board.rotation.y = Math.sin(time * 0.3) * 0.22; } } };
+}
+
+// Tia sét: dải gấp khúc từ trời xuống đất, luôn quay mặt về camera. strike() rồi gọi update() mỗi khung hình.
+export function createBolts(scene) {
+  const MAX = 14, SEG = 15, pos = new Float32Array(MAX * SEG * 18), col = new Float32Array(MAX * SEG * 18), g = new THREE.BufferGeometry(), live = [], c = new THREE.Color();
+  for (const [k, a] of [['position', pos], ['color', col]]) g.setAttribute(k, new THREE.BufferAttribute(a, 3).setUsage(THREE.DynamicDrawUsage));
+  const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); mesh.frustumCulled = false; mesh.renderOrder = 6; scene.add(mesh);
+  return {
+    clear() { live.length = 0; },
+    strike(x, z, color, w = 7, life = 0.32) {
+      if (live.length >= MAX) live.shift(); const pts = []; let dx = (Math.random() - 0.5) * 160, dz = (Math.random() - 0.5) * 90;
+      for (let i = 0; i <= SEG; i++) { const k = 1 - i / SEG; pts.push([x + dx * k + (i && i < SEG ? (Math.random() - 0.5) * 46 : 0), k * 760, z + dz * k + (i && i < SEG ? (Math.random() - 0.5) * 30 : 0)]); } live.push({ pts, color, w, life, t: 0 });
+    },
+    update(dt, camera) {
+      let n = 0; const e = camera.matrixWorld.elements, rx = e[0], rz = e[2];
+      for (const b of live) { b.t += dt; const k = Math.max(0, 1 - b.t / b.life); c.set(b.color).lerp(new THREE.Color('#fff'), 0.45).multiplyScalar(k * 2.4);
+        for (let i = 0; i < SEG; i++) { const [p, q] = [b.pts[i], b.pts[i + 1]], w = b.w * (0.35 + 0.65 * i / SEG) * (0.4 + k); for (const [o, s] of [[p, -1], [p, 1], [q, 1], [p, -1], [q, 1], [q, -1]]) { pos.set([o[0] + rx * w * s * 0.5, o[1], o[2] + rz * w * s * 0.5], n * 3); col.set([c.r, c.g, c.b], n * 3); n++; } } }
+      for (let i = live.length - 1; i >= 0; i--) if (live[i].t >= live[i].life) live.splice(i, 1);
+      g.setDrawRange(0, n); mesh.visible = n > 0; g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true;
+    },
+  };
 }

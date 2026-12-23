@@ -1,10 +1,10 @@
 // Cảnh tĩnh: mặt đất, núi, chính điện, tường và cổng sơn môn, cây đá, bia. Tọa độ (x, y) của luật chơi = (x, z) trong 3D.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildGround, glyphCanvas, leafCanvas, seeded, tileCanvas } from './textures.js';
+import { altarCanvas, buildGround, glyphCanvas, leafCanvas, seeded, tileCanvas } from './textures.js';
 import { buildSky } from './sky.js';
 import { surface } from './style.js';
-import { DAI, buildHeaven } from './heaven.js';
+import { HIGH, buildHeaven } from './heaven.js';
 
 const PT = globalThis.PT, W = PT.WORLD, TAU = Math.PI * 2;
 // look: tham số vân bề mặt, xem style.js
@@ -62,7 +62,7 @@ function leafGeo(blobs, r, size, per) {
 }
 
 export function buildWorld(scene, maxAniso, calm) {
-  const r = seeded(97), anim = [], faders = [], sky = buildSky(scene, calm), heaven = buildHeaven(scene, calm), wind = { value: 0 }; anim.push((t) => (wind.value = calm ? 0 : t));
+  const r = seeded(97), anim = [], faders = [], sky = buildSky(scene, calm), heaven = buildHeaven(scene, calm), wind = { value: 0 }, clear = { value: 0 }; anim.push((t) => (wind.value = calm ? 0 : t));
   const canvasMap = (cv) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; return t; };
   // ---- Mặt đất ----
   const tex = new THREE.CanvasTexture(buildGround()); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
@@ -79,7 +79,7 @@ export function buildWorld(scene, maxAniso, calm) {
     }
     g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.translate(x, -12, z); g.computeVertexNormals(); peaks.push(g);
   };
-  for (let x = -500; x < W.w + 600; x += 190) { peak(x + r() * 80, 20 - r() * 40 - (Math.abs(x - 560) < 420 ? 190 : 0), 110 + r() * 40, 90 + r() * 110); peak(x + r() * 120, -330 - r() * 140, 120 + r() * 70, (300 + r() * 330) * (Math.abs(x + 60 - DAI.x) < 330 ? 0.34 : 1)); peak(x, -800 - r() * 200, 150 + r() * 110, 420 + r() * 560); }
+  for (let x = -500; x < W.w + 600; x += 190) { peak(x + r() * 80, 20 - r() * 40 - (Math.abs(x - 560) < 420 ? 190 : 0), 110 + r() * 40, 90 + r() * 110); peak(x + r() * 120, -330 - r() * 140, 120 + r() * 70, (300 + r() * 330) * (Math.abs(x + 60 - HIGH.x) < 330 ? 0.34 : 1)); peak(x, -800 - r() * 200, 150 + r() * 110, 420 + r() * 560); }
   for (let z = 150; z < W.h + 500; z += 230) for (const s of [-1, 1]) { const X = s < 0 ? -170 : W.w + 170; peak(X + s * r() * 70, z, 150 + r() * 30, 190 + r() * 160); peak(X + s * 330, z + 90, 150 + r() * 80, 320 + r() * 320); }
   const range = new THREE.Mesh(mergeGeometries(peaks), std('#ffffff', { vertexColors: true, roughness: 1 }, { grain: 0.55, scale: 0.012, bump: 0.45, moss: 0.95, mossColor: '#4d6b35', contact: 0.2 })); range.receiveShadow = true; scene.add(range);
   const stoneRock = std('#8d9088', {}, { grain: 0.5, scale: 0.04, bump: 0.8, moss: 0.7 });
@@ -92,7 +92,7 @@ export function buildWorld(scene, maxAniso, calm) {
   // gốc cỏ tối, ngọn sáng; pháp tuyến luôn hướng lên để cỏ hòa vào mặt đất
   const upright = (f) => f.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
   grassMat.onBeforeCompile = (s) => {
-    s.uniforms.uT = wind; s.vertexShader = 'uniform float uT; varying float vH;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vec3 gp = instanceMatrix[3].xyz; vH = position.y / 13.; transformed.x += (sin(uT * 1.8 + gp.x * .02 + gp.z * .03) + .4 * sin(uT * 4.1 + gp.x * .11)) * position.y * .2;');
+    s.uniforms.uT = wind; s.uniforms.uAltar = clear; s.vertexShader = 'uniform float uT, uAltar; varying float vH;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vec3 gp = instanceMatrix[3].xyz; vH = position.y / 13.; transformed.x += (sin(uT * 1.8 + gp.x * .02 + gp.z * .03) + .4 * sin(uT * 4.1 + gp.x * .11)) * position.y * .2; if (distance(gp.xz, vec2(${W.altar.x}., ${W.altar.y}.)) < ${W.altar.r + 8}.) transformed *= 1. - uAltar;`);
     s.fragmentShader = 'varying float vH;\n' + upright(s.fragmentShader).replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= .5 + vH * .85;');
   };
   const N = 13000, grass = new THREE.InstancedMesh(blade, grassMat, N), o = new THREE.Object3D(), c = new THREE.Color(), tones = ['#75814a', '#5a7746', '#968c55', '#4a6844', '#66804c'];
@@ -161,14 +161,17 @@ export function buildWorld(scene, maxAniso, calm) {
   { const g = (props.retry = new THREE.Group()); g.position.set(W.retry.x, 0, W.retry.y); scene.add(g); add(g, box(66, 13, 42), std('#3b4a66'), 0, 6.5);
     const s = new THREE.Shape(); s.moveTo(-22, 0); s.lineTo(-23, 74); s.quadraticCurveTo(0, 100, 23, 74); s.lineTo(22, 0); add(g, new THREE.ExtrudeGeometry(s, { depth: 12, bevelEnabled: true, bevelSize: 1.5, bevelThickness: 1.5, bevelSegments: 1 }), std('#526a92'), 0, 13, -6);
     const t = new THREE.CanvasTexture(glyphCanvas('再煉', '#ffffff')); t.colorSpace = THREE.SRGBColorSpace; props.glyph = add(g, new THREE.PlaneGeometry(34, 68), new THREE.MeshBasicMaterial({ map: t, transparent: true, color: '#8397b8' }), 0, 53, 8.2); props.glyph.castShadow = false; }
-  { const g = new THREE.Group(); g.position.set(W.vein.x, 0, W.vein.y); scene.add(g); const pit = new THREE.Mesh(new THREE.CircleGeometry(46, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#070b10' })); pit.position.y = 1.2; g.add(pit); for (let i = 0; i < 13; i++) { const a = (i / 13) * TAU; if (Math.sin(a) > 0.75) continue; add(g, rockGeo(11 + (i % 4) * 5, i * 2), slab, Math.cos(a) * 52, 3, Math.sin(a) * 46); } }
+  for (const at of [W.vein, W.seams[0], W.seams[1]]) { const g = new THREE.Group(); g.position.set(at.x, 0, at.y); scene.add(g); const pit = new THREE.Mesh(new THREE.CircleGeometry(46, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#070b10' })); pit.position.y = 1.2; g.add(pit); for (let i = 0; i < 13; i++) { const a = (i / 13) * TAU; if (Math.sin(a) > 0.75) continue; add(g, rockGeo(11 + (i % 4) * 5, i * 2), slab, Math.cos(a) * 52, 3, Math.sin(a) * 46); } }
+
+  // vòng độ kiếp, chỉ hiện khi Đài Phong Thần đã hạ xuống
+  const altar = new THREE.Mesh(new THREE.CircleGeometry(W.altar.r + 12, 72).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: canvasMap(altarCanvas()), transparent: true, depthWrite: false, opacity: 0 })); altar.position.set(W.altar.x, 1.1, W.altar.y); altar.renderOrder = 1; scene.add(altar);
 
   const ray = new THREE.Vector3();
   return {
     props,
-    update(t, dt, open, camera, px, pz) {
+    update(t, dt, open, camera, px, pz, down = 0, storm = 0) {
       for (const f of anim) f(t);
-      heaven.update(t); sky.update(t, camera, px, pz > W.h ? 700 : pz);
+      heaven.update(t, down); altar.visible = down > 0.02; clear.value = down; altar.material.opacity = down * 0.92; sky.storm(storm); sky.update(t, camera, px, pz > W.h ? 700 : pz);
       veil.material.uniforms.t.value = t; veil.material.uniforms.a.value = open ? 0.12 : 0.62;
       // cây đứng giữa camera và người chơi thì mờ đi
       const reach = Math.hypot(camera.position.x - px, camera.position.z - pz) / Math.max(1, camera.position.y);

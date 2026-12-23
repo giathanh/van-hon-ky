@@ -8,7 +8,7 @@
   const KEY = (id) => `phongthan2d.${id}`;
   // khóa lưu giữ tên cũ để không mất tiến trình từ bản 2D
   let sim = null, picked = 'phap', gender = 'nam', orbit = false, loaded = {}, keys = {}, mouse = { x: innerWidth / 2, y: innerHeight / 2, down: false }, edge = {};
-  let lines = null, onStoryEnd = null, paused = false, acc = 0, last = performance.now(), freeze = 0, saveT = 0, hudT = 0, clock = 0;
+  let lines = null, onStoryEnd = null, paused = false, choosing = false, acc = 0, last = performance.now(), freeze = 0, saveT = 0, hudT = 0, clock = 0;
 
   const load = (id) => { try { const s = JSON.parse(localStorage.getItem(KEY(id))); return s && s.v === 1 && s.realm <= PT.LAST_REALM ? s : null; } catch { return null; } };
   const store = () => { if (sim) try { localStorage.setItem(KEY(sim.sectId), JSON.stringify({ ...sim.serialize(), gender })); } catch { /* trình duyệt chặn lưu trữ */ } };
@@ -40,6 +40,8 @@
     tameStart: () => PENTA.forEach((f, i) => tone(f / 2, f, 0.5, 'sine', 0.25, i * 0.2)), tamed: () => PENTA.forEach((f, i) => tone(f, f, 0.9, 'triangle', 0.28, i * 0.09)), ride: () => tone(260, 620, 0.28, 'triangle', 0.35),
     petClaw: () => tone(300, 90, 0.1, 'sawtooth', 0.14), petSkill: () => tone(700, 1300, 0.25, 'triangle', 0.2), petCast: () => { tone(160, 60, 0.6, 'sawtooth', 0.35); tone(523, 1046, 0.5, 'triangle', 0.25, 0.05); },
     break: () => { tone(80, 40, 1.4, 'sine', 0.7); PENTA.forEach((f, i) => tone(f, f * 1.01, 1, 'triangle', 0.3, i * 0.12)); },
+    guard: () => { tone(70, 40, 1.2, 'sawtooth', 0.5); tone(392, 784, 0.8, 'triangle', 0.25, 0.1); }, sealed: () => PENTA.forEach((f, i) => tone(f, f, 0.8, 'triangle', 0.25, i * 0.09)), ward: () => tone(500, 1200, 0.3, 'sine', 0.35),
+    bolt: () => { tone(1800, 60, 0.16, 'square', 0.14); tone(95, 30, 0.5, 'sawtooth', 0.4); }, tribBig: () => { tone(2200, 40, 0.4, 'square', 0.25); tone(70, 24, 1.8, 'sawtooth', 0.8); }, tribWarn: () => { tone(98, 196, 2.4, 'sawtooth', 0.35); tone(147, 294, 2.4, 'triangle', 0.3); }, tribStart: () => tone(60, 40, 2, 'sawtooth', 0.6), tribDone: () => PENTA.forEach((f, i) => tone(f, f, 1.4, 'triangle', 0.3, i * 0.13)),
     clear: () => [0, 2, 5].forEach((n, i) => tone(PENTA[n], PENTA[n], 0.5, 'triangle', 0.25, i * 0.1)), down: () => tone(220, 40, 1.2, 'sawtooth', 0.4),
   };
   function play(type) { const n = performance.now(); if (!sfx[type] || n - (lastS[type] || 0) < 50) return; lastS[type] = n; sfx[type](); }
@@ -96,26 +98,46 @@
   };
 
   // ---------- Lời thoại, thông báo ----------
-  const VISTA = new Set(['field', 'kimDan', 'cap']); // các đoạn nhắc tới Đài Phong Thần
-  function story(id, then) { view.vista = VISTA.has(id); lines = PT.STORY[id](sim.sect).slice(); onStoryEnd = then; mouse.down = false; nextLine(); }
+  const VISTA = new Set(['field', 'kimDan', 'cap', 'vienMan', 'judge', 'khacDanh', 'phanKhac']); // các đoạn nhắc tới Đài Phong Thần
+  const queue = []; // hai đoạn thoại tới cùng lúc thì nối tiếp nhau
+  function story(id, then) { if (lines) return void queue.push([id, then]); view.vista = VISTA.has(id); lines = PT.STORY[id](sim.sect, sim.name).slice(); onStoryEnd = then; mouse.down = false; nextLine(); }
   function nextLine() {
     const l = lines && lines.shift();
-    if (!l) { lines = null; view.vista = false; $('#story').hidden = true; const f = onStoryEnd; onStoryEnd = null; if (f) f(); return; }
+    if (!l) { lines = null; view.vista = false; $('#story').hidden = true; const f = onStoryEnd; onStoryEnd = null; if (f) f(); if (queue.length && !lines) story(...queue.shift()); return; }
     $('#story').hidden = false; $('#story h3').textContent = l[0]; $('#story p').textContent = l[1];
   }
   $('#story').onclick = nextLine;
+  // ---------- Khắc Danh hay Phản Khắc ----------
+  const END = {
+    khac: { story: 'khacDanh', title: 'Khắc Danh', text: () => `Bảng Phong Thần khắc danh: ${sim.name} – Đệ tử ${sim.sect.name}. Ánh kim sắc vẫn tiếp tục rút đi từng tia linh khí.` },
+    phan: { story: 'phanKhac', title: 'Phản Khắc', text: () => `Linh khí trở về sơn hà. ${sim.name} không có tên trên bảng nào, nhưng ngôi làng dưới chân núi lại có nước. Nửa còn lại của sự thật đang chờ ở Vạn Linh Cốc.` },
+  };
+  function dialog(title, text, buttons) {
+    choosing = true; keys = {}; mouse.down = false; $('#choice h2').textContent = title; $('#choice p').textContent = text;
+    $('#choice .row').replaceChildren(...buttons.map(([label, note, cls, fn]) => { const b = document.createElement('button'), n = document.createElement('small'); b.type = 'button'; b.className = cls; b.textContent = label; if (note) { n.textContent = note; b.append(n); } b.onclick = () => { choosing = false; view.vista = false; $('#choice').hidden = true; fn(); }; return b; }));
+    $('#choice').hidden = false; view.vista = true; $('#choice h2').focus(); // không đặt sẵn vào nút, kẻo nhấn Space qua thoại lại chọn nhầm
+  }
+  const pickEnding = (id) => { sim.choose(id); for (const e of sim.events.splice(0)) handle(e); store(); story(END[id].story, () => dialog(END[id].title, END[id].text(), [['Tiếp tục tu luyện', '', 'gold', () => toast('Trở lại vòng độ kiếp nếu muốn chọn con đường còn lại')], ['Về màn chọn phái', '', 'plain', leave]])); };
+  const openChoice = () => dialog('Bảng Phong Thần chờ bạn', 'Lựa chọn này quyết định kết cục của linh mạch.', [['Khắc Danh', 'Nhận thần vị, để Bảng tiếp tục hút linh khí', 'gold', () => pickEnding('khac')], ['Phản Khắc', 'Dùng mảnh đá quê nhà trả linh khí về linh mạch', 'jade', () => pickEnding('phan')]]);
   let bT, tT;
   function banner(s) { $('#banner').textContent = s; $('#banner').classList.add('on'); clearTimeout(bT); bT = setTimeout(() => $('#banner').classList.remove('on'), 1900); }
   function toast(s) { $('#toast').textContent = s; $('#toast').classList.add('on'); clearTimeout(tT); tT = setTimeout(() => $('#toast').classList.remove('on'), 1800); }
   function setPause(v) { paused = v; $('#pause').hidden = !v; mouse.down = false; keys = {}; if (v) { store(); $('#resume').focus(); } }
   $('#resume').onclick = () => setPause(false);
-  $('#quit').onclick = () => { setPause(false); sim = null; $('#hud').hidden = true; $('#title').hidden = false; buildTitle(); };
+  const leave = () => { setPause(false); store(); sim = null; queue.length = 0; view.vista = false; $('#hud').hidden = true; $('#title').hidden = false; buildTitle(); };
+  $('#quit').onclick = leave;
   const doBreak = () => { if (sim && !paused && !lines && sim.breakthrough()) { hud(); store(); } };
   $('#break').onclick = (e) => { doBreak(); e.target.blur(); };
 
   function handle(e) {
     view.event(e, sim); play(e.type);
-    if (e.type === 'story') { store(); story(e.id); }
+    if (e.type === 'story') { store(); story(e.id, e.id === 'judge' ? openChoice : undefined); }
+    if (e.type === 'guard') banner('Ảnh Vệ Phong Thần');
+    if (e.type === 'sealed') { banner('Linh mạch đã bịt'); store(); }
+    if (e.type === 'tribStart') banner('Thiên Kiếp giáng lâm');
+    if (e.type === 'tribWave') banner(`Đợt ${e.n + 1}: ${PT.TRIB.names[e.n]}`);
+    if (e.type === 'tribWarn') banner('Thiên Phạt sắp giáng');
+    if (e.type === 'tribBig') freeze = 0.08;
     if (e.type === 'wave') banner(e.elite ? `Đợt ${e.n}: Đại Tà Linh giáng thế` : `Đợt ${e.n}: Tà Linh kéo tới`);
     if (e.type === 'clear') { banner('Tà khí tan'); store(); }
     if (e.type === 'break') banner(PT.REALMS[e.realm].name);
@@ -125,7 +147,7 @@
     if (e.type === 'retry') { banner('Thí luyện tái khởi'); toast(`${sim.sect.beast} đã trở lại bãi đá phía đông`); }
     if (e.type === 'ride') toast(e.on ? `Cưỡi ${sim.sect.beast}: ${sim.sect.rideText}` : `${sim.sect.beast} xuống trận, chiến đấu bên bạn`);
     if (e.type === 'down') banner('Trọng thương');
-    if (e.type === 'revive') toast('Trưởng môn đưa bạn về sơn môn. Tu Vi được giữ nguyên.');
+    if (e.type === 'revive') toast(sim.realm === 4 ? 'Độ kiếp chưa thành. Trở lại Đài Phong Thần để thử lại.' : 'Trưởng môn đưa bạn về sơn môn. Tu Vi được giữ nguyên.');
     if (e.type === 'deny') toast(e.text);
     if (e.type === 'kill' && e.elite) freeze = 0.09;
   }
@@ -136,7 +158,8 @@
     if (s.canBreak()) { const l = [[`Nhấn B để đột phá ${PT.REALMS[s.realm + 1].name}`]]; if (s.flags.tamed && !s.flags.vein) l.push(['Theo linh thú tới Mạch Đá Cạn']); return ['Bình cảnh đã tới', l]; }
     if (s.realm === 0) return ['Tu luyện nhập môn', [[`Đạt 100 Tu Vi (${tv}/100)`], ['Nhặt Linh Thạch quanh sân'], [`Tập đòn lên hình nhân gỗ (${s.dummyTuVi}/${PT.TUNE.dummyMax})`, s.dummyTuVi >= PT.TUNE.dummyMax], ['Giữ E để tọa thiền tụ khí']]];
     if (s.realm === 1) return ['Xuống núi trừ tà', [['Qua sơn môn phía đông', s.flags.field], ['Kiểm tra bia tuần sơn vỡ', s.flags.stele], ['Diệt Tà Linh trong trận pháp Q', s.flags.arrayKill], [`Đạt 250 Tu Vi (${tv}/250)`]]];
-    if (s.realm === 3) { const l = [['Cùng linh thú tiếp tục trừ Tà Linh'], ['Điều tra 3 điểm linh mạch khô cạn (chương sau)']]; if (!s.flags.vein) l.unshift(['Theo linh thú tới Mạch Đá Cạn']); return ['Bí mật tông môn', l]; }
+    if (s.realm === 4) return s.trib ? ['Thiên Kiếp', [['Né vùng sét giáng'], [s.sect.kiepTip], [`Vượt đợt ${s.trib.wave + 1}/3`]]] : s.flags.survived ? ['Bảng Phong Thần', [['Tới giữa đài và đưa ra lựa chọn']]] : s.flags.ending ? ['Đường tu còn dài', [[END[s.flags.ending].title, true], ['Độ kiếp lại để chọn con đường khác']]] : ['Độ Kiếp Phong Thần', [['Tới vòng độ kiếp dưới Đài Phong Thần'], ['Nhấn F để nghênh đón Thiên Kiếp']]];
+    if (s.realm === 3) { const n = 3 - s.seamsLeft(), l = [[`Bịt điểm linh mạch khô cạn (${n}/3)`, n === 3]]; if (s.guard()) l.push(['Hạ Ảnh Vệ Phong Thần']); if (n === 3) l.push(['Mở mật thất ở chính điện', s.flags.truth]); if (s.flags.truth) l.push([`Trừ Tà Linh, tọa thiền tới viên mãn (${tv}/1000)`]); if (!s.flags.vein) l.unshift(['Theo linh thú tới Mạch Đá Cạn']); return ['Bí mật tông môn', l]; }
     const b = s.beast(), q = [];
     if (!s.flags.stele) q.push(['Kiểm tra bia tuần sơn vỡ']);
     if (s.flags.tamed) q.push([`Thu phục ${s.sect.beast}`, true], ['Theo linh thú tới Mạch Đá Cạn', s.flags.vein]);
@@ -150,17 +173,21 @@
   function hud() {
     const p = sim.player, r = PT.REALMS[sim.realm], q = sim.sect.q;
     $('#h-realm').textContent = r.name;
-    bar('.hp', p.hp / sim.maxHp(), `Máu ${Math.ceil(p.hp)} / ${sim.maxHp()}`); bar('.mp', p.mana / 100, `Linh lực ${Math.floor(p.mana)} / 100`); bar('.tv', sim.progress(), `Tu Vi ${Math.floor(sim.tuVi)} / ${r.max}`);
+    bar('.hp', p.hp / sim.maxHp(), `Máu ${Math.ceil(p.hp)} / ${sim.maxHp()}${p.shield >= 1 ? ` (+${Math.round(p.shield)} hộ thể)` : ''}`); bar('.mp', p.mana / 100, `Linh lực ${Math.floor(p.mana)} / 100`); bar('.tv', sim.progress(), `Tu Vi ${Math.floor(sim.tuVi)} / ${r.max}`);
     $('.khi i').style.transform = `scaleX(${sim.khi / PT.TUNE.khiMax})`;
     $('#break').hidden = !sim.canBreak() || !!lines;
     $('#s-q').classList.toggle('locked', sim.realm < 1 || p.mana < q.mana); $('#s-q i').style.transform = `scaleY(${p.qCd / q.cd})`; $('#s-e').classList.toggle('active', p.meditating);
     const b = sim.beast(), weak = b && b.hp < b.maxHp * PT.TUNE.tameHp;
-    $('#boss').hidden = !b || !b.awake;
-    if (b && b.awake) { $('#boss b').textContent = b.name; $('#boss i').style.transform = `scaleX(${Math.max(0, b.hp / b.maxHp)})`; $('#boss').classList.toggle('weak', weak); $('#boss span').textContent = weak ? 'Đã kiệt sức. Lại gần và nhấn F, đừng đánh tiếp' : ''; }
+    const gd = sim.guard(), tk = sim.trib; $('#boss').hidden = !(b && b.awake) && !(gd && Math.hypot(gd.x - p.x, gd.y - p.y) < 900) && !tk; $('#boss u').hidden = !b || !!tk || !!gd;
+    if (tk) { // thanh trên cùng đếm lùi tới Thiên Phạt
+      const T = PT.TRIB, big = tk.phase === 'big', k = tk.phase === 'rest' ? 1 : (big ? tk.t : tk.t + T.warn) / (T.storm + T.warn); $('#boss b').textContent = `${T.names[tk.wave]} – đợt ${tk.wave + 1}/3`; $('#boss i').style.transform = `scaleX(${Math.max(0, k)})`; $('#boss').classList.toggle('weak', !big);
+      $('#boss span').textContent = big ? sim.sect.kiepTip : tk.phase === 'rest' ? 'Điều tức, chuẩn bị đón sét' : 'Còn lại trước Thiên Phạt';
+    } else if (gd) { $('#boss b').textContent = gd.name; $('#boss i').style.transform = `scaleX(${Math.max(0, gd.hp / gd.maxHp)})`; $('#boss').classList.remove('weak'); $('#boss span').textContent = ''; }
+    else if (b && b.awake) { $('#boss b').textContent = b.name; $('#boss i').style.transform = `scaleX(${Math.max(0, b.hp / b.maxHp)})`; $('#boss').classList.toggle('weak', weak); $('#boss span').textContent = weak ? 'Đã kiệt sức. Lại gần và nhấn F, đừng đánh tiếp' : ''; }
     $('#s-r').classList.toggle('locked', !sim.pet); $('#s-r').classList.toggle('active', sim.riding()); $('#s-r b').textContent = sim.pet ? sim.sect.beast : 'Thú cưỡi';
     const pc = sim.sect.pet.cast; $('#s-c').classList.toggle('locked', !sim.pet || p.mana < pc.mana); $('#s-c i').style.transform = `scaleY(${sim.pet ? sim.pet.castCd / pc.cd : 0})`;
     const n = !lines && sim.nearby(); $('#hint').hidden = !n;
-    if (n) { const t = { stele: 'Kiểm tra bia tuần sơn', master: 'Hỏi trưởng môn', tame: 'Thi triển Thu Phục Ấn', retry: 'Triệu hồi lại thí luyện', vein: 'Xem xét Mạch Đá Cạn' }[n]; if ($('#hint').dataset.t !== t) { $('#hint').dataset.t = t; $('#hint').innerHTML = `<kbd>F</kbd>${t}`; } }
+    if (n) { const t = { stele: 'Kiểm tra bia tuần sơn', master: 'Hỏi trưởng môn', tame: 'Thi triển Thu Phục Ấn', retry: 'Triệu hồi lại thí luyện', vein: 'Xem xét Mạch Đá Cạn', seam: 'Chạm vào ấn ký', vault: 'Mở mật thất', kiep: 'Nghênh đón Thiên Kiếp', choice: 'Đối diện Bảng Phong Thần' }[n]; if ($('#hint').dataset.t !== t) { $('#hint').dataset.t = t; $('#hint').innerHTML = `<kbd>F</kbd>${t}`; } }
     const [h, ls] = quests(), k = JSON.stringify([h, ls]);
     if (k !== qKey) { qKey = k; $('#quest h2').textContent = h; $('#quest ul').replaceChildren(...ls.map(([t, d]) => { const li = document.createElement('li'); li.textContent = t; if (d) li.className = 'done'; return li; })); }
     view.minimap($('#map'), sim);
@@ -168,7 +195,7 @@
 
   // ---------- Điều khiển ----------
   addEventListener('keydown', (e) => {
-    if (!sim) return;
+    if (!sim || choosing) return;
     if (e.code === 'Escape' && !e.repeat) { if (!lines) setPause(!paused); return; }
     if (paused) return;
     if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
@@ -192,7 +219,7 @@
   addEventListener('contextmenu', (e) => { if (sim) e.preventDefault(); });
   addEventListener('blur', () => { keys = {}; mouse.down = orbit = false; });
   addEventListener('resize', view.resize);
-  document.addEventListener('visibilitychange', () => { if (document.hidden && sim && !lines) setPause(true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && sim && !lines && !choosing) setPause(true); });
   addEventListener('pagehide', store);
 
   const on = (...c) => c.some((k) => keys[k]);
@@ -204,10 +231,10 @@
       view.title(clock);
       return;
     }
-    if (!paused && !lines) {
+    if (!paused && !lines && !choosing) {
       freeze -= dt;
       if (freeze <= 0) acc += dt;
-      while (acc >= STEP && !lines) {
+      while (acc >= STEP && !lines && !choosing) {
         acc -= STEP;
         const a = view.toWorld(mouse.x, mouse.y);
         sim.step(STEP, { ...view.turn(on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'), on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp')), aimX: a.x, aimY: a.y, attack: mouse.down, meditate: on('KeyE'), q: edge.q, f: edge.f, r: edge.r, c: edge.c });

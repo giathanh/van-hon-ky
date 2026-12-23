@@ -12,6 +12,10 @@
     lair: { x: 2640, y: 1060, r: 330 },  // nơi linh thú giữ mạch đá
     retry: { x: 2290, y: 1200 },         // Bia Tái Luyện
     vein: { x: 2860, y: 560 },           // Mạch Đá Cạn
+    // ba điểm linh mạch khô cạn; điểm cuối là bãi đá linh thú từng trấn giữ
+    seams: [{ x: 1600, y: 1400 }, { x: 2100, y: 300 }, { x: 2640, y: 1060 }],
+    vault: { x: 560, y: 310 },           // cửa mật thất, bậc thềm chính điện
+    altar: { x: 1960, y: 830, r: 235 },  // nơi Đài Phong Thần hạ xuống, cũng là vòng độ kiếp
   };
 
   // Kịch bản mục 3: Tu Vi tích lũy, không trừ về 0 khi đột phá.
@@ -22,9 +26,9 @@
     { name: 'Kim Đan Kỳ', from: 500, max: 1000, power: 3.2, hp: 320 },
     { name: 'Viên Mãn – Độ Kiếp', from: 1000, max: 1000, power: 4.5, hp: 450 },
   ];
-  PT.LAST_REALM = 3;
-  // Trúc Cơ kẹt ở 500 tới khi có linh thú; Kim Đan dừng ở 999 vì mốc 1.000 cần hạ Ảnh Vệ Phong Thần (chương sau).
-  PT.tuViCap = (realm) => (realm < 3 ? 500 : 999);
+  PT.LAST_REALM = 4;
+  // Trúc Cơ kẹt ở 500 tới khi có linh thú; Kim Đan dừng ở 999 tới khi biết sự thật trong mật thất.
+  PT.tuViCap = (realm, flags = {}) => (realm < 3 ? 500 : realm === 3 && !flags.truth ? 999 : 1000);
 
   PT.TUNE = {
     atk: 10, speed: 215, mana: 100,
@@ -33,7 +37,7 @@
     meditateRate: 8,           // kịch bản mục 7: 8–10 Tu Vi/giây
     khiMax: 40, khiRegen: 0.8, khiPerKill: 3, // linh khí quanh thân: tọa thiền rút cạn, diệt Tà Linh trả lại
     arrayKillBonus: 1.5,
-    steleTuVi: 15, tameTuVi: 60, veinTuVi: 20,
+    steleTuVi: 15, tameTuVi: 60, veinTuVi: 20, seamTuVi: 50, vaultTuVi: 70,
     tameHp: 0.3, tameRange: 210, tameTime: 1.5, arrayBeastBonus: 1.3,
     petSense: 430, petRange: 340, // linh thú đánh kẻ địch quanh chủ trong petSense; chiêu C đặt xa nhất petRange
     pickup: 135, waveGap: 3.5, eliteEvery: 4,
@@ -55,7 +59,8 @@
       desc: 'Sát thương diện rộng, hồi linh lực nhanh. Mỗi đòn luân chuyển Kim, Mộc, Thủy, Hỏa, Thổ.',
       attack: 'Ngũ Hành Đạn', array: 'Bát Quái Ngũ Hành Trận',
       arrayDesc: 'Gây sát thương liên tục, đứng trong trận tọa thiền nhanh hơn',
-      beast: 'Băng Hỏa Kỳ Lân', rideText: 'Máu tối đa +35%, giảm 30% sát thương nhận vào',
+      beast: 'Băng Hỏa Kỳ Lân', kiepHint: 'Khi Thiên Phạt sắp giáng, hãy đứng trong Bát Quái Ngũ Hành Trận: sét đánh vào trận sẽ hóa thành linh lực hộ thể.',
+      kiepTip: 'Đứng trong trận Q để hóa sét thành hộ thể', rideText: 'Máu tối đa +35%, giảm 30% sát thương nhận vào',
       ride: { hp: 1.35, taken: 0.7, control: 1, pickup: 1 },
       // Linh thú đồng hành: vuốt (claw) và auto tự ra, cast do người chơi nhấn C. mul nhân với công lực của chủ.
       pet: {
@@ -71,7 +76,8 @@
       desc: 'Ném bùa tự tìm mục tiêu. Đủ ba lá bùa dính trên một mục tiêu thì trói chân nó.',
       attack: 'Trấn Tà Phù', array: 'Thiên Can Địa Chi Trận',
       arrayDesc: 'Gây choáng rồi giữ chân kẻ địch, tăng sát thương lên kẻ bị trói',
-      beast: 'Cửu Vĩ Hồ', rideText: 'Khống chế lâu hơn 40%, phạm vi hút linh khí rộng gấp đôi',
+      beast: 'Cửu Vĩ Hồ', kiepHint: 'Chờ vòng sét khép gần tới chân rồi mới bày Thiên Can Địa Chi Trận: đúng nhịp thì kết giới chặn trọn đòn và làm chậm sét, sớm quá thì chỉ đỡ được một nửa.',
+      kiepTip: 'Vòng sét khép lại thì bày trận Q ngay dưới chân', rideText: 'Khống chế lâu hơn 40%, phạm vi hút linh khí rộng gấp đôi',
       ride: { hp: 1, taken: 1, control: 1.4, pickup: 2.2 },
       pet: {
         speed: 290, claw: { mul: 0.6, cd: 0.9, reach: 58 }, color: '#ff9d5c',
@@ -92,12 +98,22 @@
     dai: { name: 'Đại Tà Linh', hp: 340, speed: 56, dmg: 22, tuVi: 14, r: 42, reach: 105, wind: 0.85, cd: 2.2, heavy: 0.12, elite: true },
   };
 
+  // Ảnh Vệ Phong Thần canh giữ ấn ký ở ba điểm linh mạch. hp theo thứ tự lần chạm trán, không nhân theo đợt.
+  PT.ENEMIES.ve = { name: 'Ảnh Vệ Phong Thần', hps: [1300, 1700, 2200], speed: 92, dmg: 22, tuVi: 60, r: 30, reach: 100, wind: 0.6, cd: 1.7, heavy: 0.08, elite: true, guard: true };
+
+  // Thiên Kiếp: mỗi đợt là một trận mưa sét, kết bằng Thiên Phạt phủ kín đài phải hóa giải bằng trận pháp.
+  // bolt, big: phần máu tối đa mất khi trúng; tick: nhịp sét; fresh: Phù Chú Các phải bày trận trong từng này giây trước khi sét giáng.
+  PT.TRIB = {
+    rest: 3.2, storm: 17, warn: 3.2, bolt: 0.17, big: 0.6, tick: [1.35, 1.2, 1.05], fall: 1.05, r: 68, shield: 0.4, fresh: 1.8, slow: 5,
+    names: ['Thanh Lôi', 'Tử Lôi', 'Xích Lôi'], colors: ['#7fd0ff', '#c08cff', '#ff7048'],
+  };
+
   // Linh thú thí luyện. moves: chuỗi chiêu lặp lại, dưới 50% máu thì ra chiêu dồn dập hơn.
   PT.BEASTS = {
     phap: { name: 'Băng Hỏa Kỳ Lân', hp: 1700, speed: 120, r: 38, reach: 100, heavy: 0.05, elite: true, gap: 1.1, moves: ['charge', 'fire', 'ice'] },
     phu: { name: 'Cửu Vĩ Hồ', hp: 1700, speed: 135, r: 34, reach: 95, heavy: 0.05, elite: true, gap: 1.0, moves: ['foxfire', 'blink', 'charm'] },
   };
-  PT.BEAST_DMG = { claw: 22, charge: 32, fire: 26, ice: 15, foxfire: 15, charm: 20 };
+  PT.BEAST_DMG = { claw: 22, charge: 32, fire: 26, ice: 15, foxfire: 15, charm: 20, an: 24, kiem: 18 };
 
   PT.STORY = {
     start: (s) => [
@@ -161,10 +177,60 @@
     kimDan: (s) => [
       ['', 'Kim Đan ngưng tụ trong đan điền. Từ Đài Phong Thần trên tầng mây, tấm bảng vàng chợt lóe lên như đáp lời.'],
       ['', 'Mảnh đá quê nhà bỗng nóng rực: quanh sơn môn còn ba điểm linh mạch khô cạn, và một mật thất bị phong ấn.'],
-      ['', `Bí mật tông môn và Ảnh Vệ Phong Thần sẽ mở ở chương sau. Bạn vẫn có thể cùng ${s.beast} tiếp tục trừ Tà Linh.`],
+      ['', `${s.beast} gầm khẽ, quay đầu nhìn về ba hướng. Nó biết linh khí đang rò ở đâu.`],
     ],
     cap: () => [
-      ['', '999 Tu Vi. Bước cuối tới viên mãn phải vượt qua Ảnh Vệ Phong Thần ở chương sau. Hết phần chơi của bản này.'],
+      ['', '999 Tu Vi. Kim Đan rung lên nhưng không viên mãn được: đạo tâm còn vướng một câu hỏi chưa có lời đáp. Hãy tìm sự thật về linh mạch.'],
+    ],
+    // Ba điểm linh mạch: gặp Ảnh Vệ, rồi mỗi điểm hé một mảnh sự thật.
+    guard: () => [
+      ['Linh mạch khô cạn', 'Tay bạn vừa chạm vào vết nứt, ấn ký kim sắc bừng sáng. Một bóng người khoác giáp vàng bước ra từ trong ấn, dưới mũ giáp không có khuôn mặt.'],
+      ['Ảnh Vệ Phong Thần', 'Linh khí nơi này đã thuộc về Bảng. Kẻ phàm, lui xuống.'],
+    ],
+    seam0: (s) => [
+      ['Tàn bia thứ nhất', 'Bóng giáp tan thành bụi vàng. Dưới đáy mạch lộ ra một mảnh bia: "Ngày Bảng mở, linh khí sơn hà đều quy về Bảng, để đúc lại thần vị."'],
+      [s.beast, 'Linh thú áp trán xuống vết nứt. Ấn ký tắt dần, một tia nước mỏng rỉ ra từ lòng đá.'],
+    ],
+    seam1: (s) => [
+      ['Tàn bia thứ hai', '"Yêu thú trong núi lấy thân bịt mạch, chết không rời chỗ. Bốn tông đều biết." Nét chữ phía sau đã bị ai đó đục bỏ.'],
+      [s.beast, `Trong mắt ${s.beast} thoáng qua ký ức: những đồng loại nằm phủ lên khe đá, và những đạo sĩ áo dài vây quanh.`],
+    ],
+    seam2: (s) => [
+      ['Bãi đá thí luyện', `Vết nứt nơi ${s.beast} từng trấn giữ nay há rộng gấp đôi. Nó chưa bao giờ nổi loạn. Nó đang giữ mạch, và chính bạn đã dắt nó đi.`],
+      [s.beast, 'Linh thú tách một nửa tinh hồn thả xuống lòng đá. Vết nứt khép lại. Nó bước về bên bạn, chậm hơn trước, nhưng không oán trách.'],
+    ],
+    seamsDone: () => [
+      ['', 'Ba điểm linh mạch đã được bịt lại. Mọi tàn bia đều nhắc tới một nơi: mật thất bị phong ấn sau cửa chính điện.'],
+    ],
+    vault: (s) => [
+      ['Mật thất', 'Ba mảnh tàn bia khớp vào ổ khóa đá. Bên trong là bốn chiếc ghế và một bản minh ước đóng dấu cả bốn tông môn.'],
+      ['Minh ước Tứ Tông', '"Giữ kín chuyện Bảng rút linh mạch. Đổ tội cho yêu tộc. Đổi lại, mỗi tông được một thần vị."'],
+      [`Trưởng môn ${s.name}`, 'Con đã đọc rồi. Năm ấy ta nghĩ: linh mạch rồi cũng cạn, chi bằng đổi lấy một người thành thần để che chở cho kẻ còn lại.'],
+      [`Trưởng môn ${s.name}`, 'Ta không cản con nữa. Khi con viên mãn, Đài Phong Thần sẽ hạ xuống tìm con. Lúc đó, hãy chọn điều mà ta đã không dám chọn.'],
+    ],
+    masterTruth: (s) => [
+      [`Trưởng môn ${s.name}`, s.kiepHint],
+      [`Trưởng môn ${s.name}`, 'Đi đi. Lần này ta sẽ không nói dối con về thứ đang chờ trên đó.'],
+    ],
+    vienMan: (s) => [
+      ['', 'Kim Đan viên mãn. Trời đang quang bỗng tối sầm, Đài Phong Thần rời tầng mây, chậm rãi hạ xuống giữa rìa núi.'],
+      [`Trưởng môn ${s.name} (truyền âm)`, `Thiên Kiếp có ba đợt, cuối mỗi đợt là Thiên Phạt không thể né. ${s.kiepHint}`],
+    ],
+    judge: () => [
+      ['Bảng Phong Thần', 'Đợt sét cuối tan đi. Cuộn bảng vàng mở ra trước mặt bạn, chừa sẵn một khoảng trống vừa đúng một cái tên.'],
+      ['Bảng Phong Thần', 'Kẻ vượt kiếp, hãy khắc danh. Ngươi sẽ bất tử, và không bao giờ khát nữa.'],
+      ['', 'Mảnh đá quê nhà trong tay bạn nóng lên. Vết ấn trên đó là ấn ngược: thứ có thể khắc lên, cũng có thể xóa đi.'],
+    ],
+    khacDanh: (s, name) => [
+      ['', 'Bạn đặt bút. Nét chữ sáng rực, thân thể nhẹ bẫng như mây.'],
+      ['Bảng Phong Thần', `${name}, đệ tử ${s.name}. Thần vị đã định.`],
+      ['', 'Từ trên cao nhìn xuống, bạn thấy một giếng nước nhỏ dưới chân núi vừa tắt thêm một tia sáng cuối cùng.'],
+    ],
+    phanKhac: (s, name) => [
+      ['', `Bạn áp mảnh đá quê nhà lên mặt bảng. ${s.beast} đặt trán cạnh tay bạn, ấn thu phục trên trán nó cũng sáng lên rồi vỡ tan.`],
+      ['Bảng Phong Thần', `${name}... ngươi trả lại tất cả sao?`],
+      ['', 'Linh khí đổ ngược về lòng đất như mưa. Dưới chân núi, nước dâng lên trong một chiếc giếng cạn.'],
+      ['', `Ấn thu phục không còn, nhưng ${s.beast} vẫn ở lại. Xa xa phía Vạn Linh Cốc, có ai đó đang cúi xuống mặt hồ và gọi tên một người.`],
     ],
   };
 })(globalThis);

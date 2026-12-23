@@ -88,21 +88,25 @@ Người chơi vẫn có thể giữ `E` để tọa thiền / hấp thụ tinh 
 
   * *Kiếm Tông và Cung Thần Điện sẽ có bộ chiêu riêng khi hai phái được khai mở.*
 * **Nửa sau – Khám phá bí mật tông môn (500 – 1.000 Tu Vi):**
-  * Người chơi đột phá **Kim Đan Kỳ**, mang theo linh thú điều tra 3 **Điểm Linh Mạch Khô Cạn** quanh sơn môn và khu mật thất bị phong ấn.
+  * Người chơi đột phá **Kim Đan Kỳ**, mang theo linh thú điều tra 3 **Điểm Linh Mạch Khô Cạn** ở rìa núi. Chạm vào ấn ký ở mỗi điểm sẽ gọi ra một **Ảnh Vệ Phong Thần**, mỗi lần một mạnh hơn. Hạ được nó thì linh thú bịt mạch và lộ ra một mảnh tàn bia.
+  * **Ai giữ mạch khi linh thú đi theo người chơi?** Một trong ba điểm chính là bãi đá thí luyện. Từ ngày linh thú bị dắt đi, vết nứt ở đó há rộng gấp đôi: người chơi nhận ra chính mình đã góp phần vào tai họa. Linh thú để lại một nửa tinh hồn để bịt mạch.
+  * Đủ ba mảnh tàn bia thì mở được **Mật Thất** ở chính điện, nơi cất **Minh Ước Tứ Tông**: bốn tông nhận mỗi bên một thần vị để giữ kín chuyện và đổ tội cho yêu tộc. Trưởng môn thừa nhận, không cản người chơi nữa.
   * Từ các mảnh tàn bia và ký ức của linh thú, sự thật hé lộ: *những yêu thú bị cho là "phá hoại" thực chất đang cố bịt lại vết rò rỉ linh khí. Chính ấn ký của Bảng Phong Thần mới là thứ hút cạn sơn hà, còn các đại tông môn vì muốn tranh thần vị nên đã giữ im lặng và đẩy lỗi sang yêu tộc.*
-  * Vượt qua các trận đấu với **Ảnh Vệ Phong Thần** canh giữ ấn ký để chạm mốc **1.000 Tu Vi**.
+  * Chưa biết sự thật trong mật thất thì Tu Vi dừng ở 999; biết rồi mới viên mãn được **1.000 Tu Vi**.
 
 ### Giai Đoạn 5: Độ Kiếp Phong Thần (1.000 Tu Vi)
 * **Điều kiện kích hoạt:** Đã sở hữu Thú Cưỡi và đạt **1.000 Tu Vi (Kim Đan viên mãn)**.
 * **Tình huống:** **Đài Phong Thần** vốn lơ lửng trên tầng mây phía bắc nay hạ xuống trung tâm bản đồ, rực sáng kim sắc, kéo từng dải linh khí từ cả nhân gian lẫn Vạn Linh Cốc tụ về đỉnh đài.
+* **Diễn biến mỗi đợt (Thanh Lôi, Tử Lôi, Xích Lôi):** 17 giây mưa sét phải né, rồi **Thiên Phạt** phủ kín đài, không thể né mà phải hóa giải bằng trận pháp. Không hóa giải thì mất 60% máu tối đa. Ngã xuống thì về sơn môn và được thử lại, không mất Tu Vi.
 * **Cơ chế vượt 3 đợt Thiên Kiếp theo từng môn phái:**
   * **Kiếm Tông:** Ngự kiếm lướt nhanh rời vùng cảnh báo, đặt *Vạn Kiếm Quy Tông Trận* để phi kiếm chém tan cột lôi trước khi nổ.
   * **Cung Thần Điện:** Bắn vỡ các **lôi cầu** đang hạ xuống trên không; đặt *Lạc Nhật Tiễn Trận* để tăng tốc bắn và làm chậm tốc độ rơi của lôi.
   * **Pháp Tông:** Đứng trong *Bát Quái Ngũ Hành Trận* để **chuyển hóa tia sét giáng vào trận thành linh lực hộ thể**, thay vì chỉ chạy né.
-  * **Phù Chú Các:** Kích hoạt *Thiên Can Địa Chi Trận* đúng nhịp để dựng **kết giới hộ thân** chặn đòn sát thương diện rộng và làm chậm sét đánh tiếp theo.
+  * **Phù Chú Các:** Kích hoạt *Thiên Can Địa Chi Trận* đúng nhịp để dựng **kết giới hộ thân** chặn đòn sát thương diện rộng và làm chậm sét đánh tiếp theo. Bày trận trong 1,8 giây cuối thì chặn trọn, sớm hơn chỉ đỡ được một nửa.
 * **Kết thúc:** Vượt qua 3 đợt lôi kiếp, người chơi đối diện trực tiếp với Bảng Phong Thần và đưa ra quyết định:
   * **Khắc Danh:** Chấp nhận thần vị, màn hình hiện: *"Bảng Phong Thần khắc danh: [Tên Nhân Vật] – Đệ tử [Tên Môn Phái]"*, nhưng ánh kim sắc lại tiếp tục rút cạn một tia linh khí.
-  * **Phản Khắc (Mở rộng sự thật):** Dùng ấn linh thú và mảnh đá quê nhà khắc ngược lại lên bảng để trả linh khí về linh mạch, mở ra lời dẫn sang tuyến **Yêu Tu** để xem câu chuyện ở phía bên kia.
+  * **Phản Khắc (Mở rộng sự thật):** Dùng ấn linh thú và mảnh đá quê nhà khắc ngược lại lên bảng để trả linh khí về linh mạch, mở ra lời dẫn sang tuyến **Yêu Tu** để xem câu chuyện ở phía bên kia. Ấn thu phục cũng vỡ, linh thú được tự do nhưng chọn ở lại.
+  * Chọn xong có thể độ kiếp lại để xem kết thúc còn lại.
 
 ---
 
@@ -170,11 +174,9 @@ Bản chơi chính là [index.html](./index.html) với mã nguồn trong `game/
 
 | Nội dung kịch bản | Trạng thái |
 | :--- | :--- |
-| Nhân Tu, giai đoạn 1–3 và nửa đầu giai đoạn 4 (tới Kim Đan) | Chơi được |
+| Nhân Tu, trọn 5 giai đoạn và hai kết thúc | Chơi được |
 | Pháp Tông, Phù Chú Các | Chơi được |
 | Kiếm Tông, Cung Thần Điện | Chưa làm |
-| 3 điểm linh mạch, mật thất, Ảnh Vệ Phong Thần (500 – 1.000 Tu Vi) | Chưa làm, Tu Vi dừng ở 999 |
-| Độ Kiếp, Khắc Danh / Phản Khắc | Chưa làm |
 | Toàn bộ tuyến Yêu Tu | Chưa làm |
 
 * **Cảnh giới, Tu Vi, cân bằng:** chỉnh trong `game/data.js`. Tu Vi tích lũy, không trừ khi đột phá. Tọa thiền 8 Tu Vi/giây và cạn dần theo linh khí quanh thân.

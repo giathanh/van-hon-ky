@@ -56,6 +56,31 @@ export function makeSpirit(e) {
   };
 }
 
+// ---------- Ảnh Vệ Phong Thần ----------
+// Giáp vàng rỗng không mặt, áo choàng bóng tối, hai thanh kiếm bay quanh thân.
+export function makeGuard() {
+  const root = new THREE.Group(), body = new THREE.Group(), SM = { flatShading: false }; root.add(body);
+  const gold = std('#d9a441', { ...SM, metalness: 0.75, roughness: 0.32, emissive: '#6b3d05', emissiveIntensity: 0.5 }), dark = std('#1b1830', { ...SM, roughness: 0.85, side: THREE.DoubleSide, emissive: '#2a1650', emissiveIntensity: 0.4 }), glow = lit('#ffd36b', 2), swords = [];
+  const lathe = (pts, mat, y) => add(body, new THREE.LatheGeometry(pts.map(([x, h]) => new THREE.Vector2(x, h)), 28), mat, 0, y);
+  lathe([[25, 0], [21, 10], [15, 32], [11, 52]], dark, 8); lathe([[11.5, 0], [16, 10], [18, 24], [11, 31], [5, 34]], gold, 56); lathe([[17, 0], [15, 6], [12.5, 12]], gold, 45);
+  for (const s of [-1, 1]) { add(body, BALL, gold, s * 21, 84, 0, 0, 0, s * -0.35, 9, 6.5, 9.5); add(body, CONE, gold, s * 24, 86, 0, 0, 0, -s * 0.75, 3, 17, 3); add(body, new THREE.CylinderGeometry(4, 8, 30, 12, 1, true), dark, s * 24, 66, 4, -0.25, 0, s * 0.2); add(body, BALL, gold, s * 27, 50, 8, 0, 0, 0, 4.2); }
+  add(body, BALL, dark, 0, 99, 0, 0, 0, 0, 8, 10, 8); add(body, new THREE.SphereGeometry(10, 20, 12, 0, TAU, 0, 1.75), gold, 0, 100, -0.5);
+  for (const s of [-1, 0, 1]) add(body, CONE, gold, s * 6, 107, 1, 0, 0, -s * 0.3, 2, s ? 13 : 20, 2);
+  const eye = add(body, BALL, glow, 0, 98, 7.6, 0, 0, 0, 5.5, 0.9, 1.2); eye.castShadow = false;
+  const halo = add(body, new THREE.TorusGeometry(27, 1.1, 6, 48), glow.clone(), 0, 96, -11); halo.castShadow = false; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; add(halo, CONE, halo.material, Math.cos(a) * 28, Math.sin(a) * 28, 0, 0, 0, a - Math.PI / 2, 1.6, 9, 1.6).castShadow = false; }
+  for (let i = 0; i < 2; i++) { const g = new THREE.Group(); root.add(g); add(g, new THREE.BoxGeometry(4.5, 48, 1.2), lit('#ffe39a', 1.5), 0, -6); add(g, CONE, lit('#ffe39a', 1.5), 0, -30, 0, Math.PI, 0, 0, 2.3, 10, 0.7); add(g, new THREE.BoxGeometry(15, 3, 3), gold, 0, 19); add(g, new THREE.CylinderGeometry(1.4, 1.4, 12, 8), dark, 0, 26); swords.push(g); }
+  const base = eye.material.color.clone(), red = new THREE.Color('#ff3a28').multiplyScalar(2.4);
+  return {
+    root, dispose: () => disposeTree(root),
+    update(e, t, yaw) {
+      const sp = e.spawnT > 0 ? 1 - e.spawnT / 0.8 : 1, k = e.wind > 0 ? 1 - e.wind / e.def.wind : 0;
+      root.position.set(e.x + (e.stun > 0 ? Math.sin(t * 50) * 1.2 : 0), 0, e.y); root.rotation.y = yaw; root.scale.set(sp, Math.max(0.01, sp), sp); body.position.y = 5 + Math.sin(t * 2.2) * 3; body.rotation.x = k * -0.2 + (e.wind <= 0 && e.cd > e.def.cd - 0.25 ? 0.3 : 0); halo.rotation.z = t * 0.6;
+      gold.emissive.set(e.flash > 0 ? '#c9b48a' : '#6b3d05'); eye.material.color.copy(k ? red : base);
+      swords.forEach((g, i) => { const a = t * 1.5 + i * Math.PI, r = 46 - k * 8; g.position.set(Math.cos(a) * r, 66 + Math.sin(t * 2.6 + i) * 5 + k * 26, Math.sin(a) * r); g.rotation.set(k * -0.9, -a, 0.18); });
+    },
+  };
+}
+
 // ---------- Hình nhân gỗ ----------
 export function makeDummy() {
   const root = new THREE.Group(), g = new THREE.Group(), SM = { flatShading: false }, wood = std('#b98a55', SM), darkWood = std('#6b4a30', SM), red = std('#c0392b', SM); root.add(g);
