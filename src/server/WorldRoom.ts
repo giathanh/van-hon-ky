@@ -262,7 +262,11 @@ export class WorldRoom extends Room<{ state: WorldState }> {
     });
     this.onMessage('equipArtifact', (client, name: string) => {
       const p = this.state.players.get(client.sessionId); if (!p) return;
-      if (['Nghịch Mệnh Châu','Phá Hồn Tiên','Phong Tiên Ấn'].includes(name)) p.artifact = name;
+      if (['Nghịch Mệnh Châu','Phá Hồn Tiên','Phong Tiên Ấn'].includes(name)) {
+        p.artifact = name;
+        void this.savePlayer(client.sessionId);
+        client.send('toast', 'Đã trang bị pháp bảo: ' + name);
+      }
     });
     this.onMessage('pvp', (client) => {
       const p = this.state.players.get(client.sessionId); if (!p) return;

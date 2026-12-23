@@ -37,6 +37,7 @@ const SECTS = ['Cửu Tiêu Tông', 'Huyền Đạo Tông', 'Vân Thiên Tông',
 const YI_JING = ['Sinh Tử', 'Nhân Quả', 'Chân Giả', 'Luân Hồi', 'Sát Lục', 'Cấm Chế', 'Thời Gian', 'Không Gian'];
 const ORIGINS = ['Kim', 'Mộc', 'Thủy', 'Hỏa', 'Thổ', 'Lôi', 'Sinh Tử', 'Nhân Quả', 'Thái Sơ'];
 const HOA_PHAM = ['Làm thợ điêu khắc', 'Mở quán trà', 'Dạy học sơn thôn', 'Ngắm tuyết hóa phàm'];
+const ARTIFACTS = ['Nghịch Mệnh Châu', 'Phá Hồn Tiên', 'Phong Tiên Ấn'];
 
 const TABS: Record<string, () => Promise<Row[]>> = {
   'Hằng ngày': async () => {
@@ -61,8 +62,10 @@ const TABS: Record<string, () => Promise<Row[]>> = {
   'Tu luyện': async () => {
     const [c, story] = await Promise.all([me(), get('/progression/story')]);
     const origins: string[] = c.state.origins ?? [];
+    const artifact = c.state.artifact || ARTIFACTS[0];
     return [
       { text: `Cảnh giới: ${c.realm} tầng ${c.layer} · tu vi ${c.cultivation}`, actions: [{ label: 'Độ thiên kiếp', path: '/progression/tribulation' }] },
+      { text: `Pháp bảo (G): ${artifact}`, actions: ARTIFACTS.filter(n => n !== artifact).map(name => ({ label: `Đeo ${name}`, act: ['equipArtifact', name] })) },
       { text: `Chính tuyến ${Math.min(story.chapter, story.total)}/${story.total}: ${story.current}`, actions: [{ label: 'Nhận thưởng chương', path: '/progression/story/claim' }] },
       { text: `Cổ Thần thể: ${c.state.bodyStar || 0}/9 sao (cần 2 Thú Cốt)`, actions: [{ label: 'Luyện thể', path: '/extras/cultivation/body' }] },
       { text: `Cầu Đạp Thiên: ${c.state.bridge || 0}/9`, actions: [{ label: 'Vượt cầu', path: '/extras/cultivation/bridge' }] },
@@ -233,7 +236,14 @@ export function mountPanel(stones: () => number) {
   };
   const actionButton = (a: Action) => {
     const b = el('button', a.label, 'lam'); b.type = 'button';
-    b.onclick = () => a.act ? window.dispatchEvent(new CustomEvent('cuutieu-act', { detail: a.act })) : run(a.label, a.path, a.body ?? {}, b);
+    b.onclick = () => {
+      if (a.act) {
+        window.dispatchEvent(new CustomEvent('cuutieu-act', { detail: a.act }));
+        if (a.act[0] === 'equipArtifact') setTimeout(() => void load(), 250);
+      } else {
+        void run(a.label, a.path, a.body ?? {}, b);
+      }
+    };
     return b;
   };
   const picture = (name: string) => { const img = el('img'); img.src = hudIcon(name); img.alt = ''; return img; };

@@ -79,4 +79,13 @@ test('review round 2', async (t) => {
     assert.ok(highIdx >= 0 && lowIdx >= 0, `both should appear: ${names.join(', ')}`);
     assert.ok(highIdx < lowIdx, `expected ${high.name} (Thiên Tôn) before ${low.name} (Ngưng Khí)`);
   });
+
+  await t.test('artifact equip: switches artifact and persists to DB', async () => {
+    const a = await player();
+    const one = await enter(a.token);
+    one.room.send('equipArtifact', 'Phá Hồn Tiên');
+    await waitFor(() => one.self().artifact === 'Phá Hồn Tiên', 'artifact updated in room');
+    await waitFor(async () => (await a.me()).state.artifact === 'Phá Hồn Tiên', 'artifact saved to DB');
+    await one.room.leave();
+  });
 });
