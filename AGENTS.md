@@ -93,3 +93,13 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 - Với sửa lỗi gameplay/kinh tế/bảo mật: bổ sung test hồi quy vào `test/review-fixes.test.mjs` (hoặc file test tương ứng).
 - Trước khi hoàn tất: chạy `pnpm run typecheck && pnpm run build` và `pnpm test` (thêm `node test/load.mjs` nếu chạm `WorldRoom.ts`, khóa DB hoặc giao dịch đồng thời).
 - Không tự commit/push khi chưa được yêu cầu; khi làm theo PR thì tách nhánh riêng theo từng mục thay đổi.
+
+## Agent skills
+
+### Issue tracker
+
+Issue và spec nằm trong GitHub Issues của `giathanh/tu-tien-web` (dùng `gh`). Xem `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: một `GLOSSARY.md` và `docs/adr/` ở gốc repo, chỉ tạo khi cần. Xem `docs/agents/domain.md`.
