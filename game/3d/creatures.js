@@ -1,8 +1,9 @@
 // Tà Linh, linh thú và hình nhân gỗ: dựng bằng hình khối, mặt hướng +Z. Muốn thay bằng GLB: sửa các hàm make*.
 import * as THREE from 'three';
+import { rimLight } from './style.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2;
-const std = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.75, flatShading: true }, o));
+const std = (color, o = {}) => rimLight(new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.75, flatShading: true }, o)), 0.7);
 const lit = (color, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) });
 function add(parent, geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
   const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.scale.set(sx, sy, sz); m.castShadow = true; parent.add(m); return m;
@@ -22,7 +23,7 @@ export function makeSpirit(e) {
     transparent: true,
     uniforms: { t: { value: 0 }, flash: { value: 0 }, alpha: { value: 1 }, core: { value: new THREE.Color(core) }, rim: { value: new THREE.Color(rim) } },
     vertexShader: 'uniform float t; varying vec3 vN, vP; varying float vY; void main(){ vec3 p = position; float w = sin(p.x*5.+t*4.)*sin(p.y*6.-t*5.)*sin(p.z*5.+t*3.); float low = smoothstep(.2,-1.1,p.y); p += normal*w*(.09+low*.16); p.x += sin(t*3.+p.y*4.)*.16*low; vY = position.y; vec4 m = modelViewMatrix*vec4(p,1.); vN = normalMatrix*normal; vP = m.xyz; gl_Position = projectionMatrix*m; }',
-    fragmentShader: 'uniform vec3 core, rim; uniform float flash, alpha, t; varying vec3 vN, vP; varying float vY; void main(){ vec3 n = normalize(vN); float f = pow(1.-abs(dot(n,normalize(-vP))),1.8); float band = .5+.5*sin(vY*14.-t*5.); vec3 c = core*(.55+.5*max(0.,n.y)) + rim*(f*1.15+band*f*.3); c = mix(c, vec3(1.), flash); gl_FragColor = vec4(c, alpha*mix(1.,.35,smoothstep(-.5,-1.15,vY)));\n#include <colorspace_fragment>\n}',
+    fragmentShader: 'uniform vec3 core, rim; uniform float flash, alpha, t; varying vec3 vN, vP; varying float vY; void main(){ vec3 n = normalize(vN); float f = pow(max(0.,1.-abs(dot(n,normalize(-vP)))),1.8); float band = .5+.5*sin(vY*14.-t*5.); vec3 c = core*(.55+.5*max(0.,n.y)) + rim*(f*1.15+band*f*.3); c = mix(c, vec3(1.), flash); gl_FragColor = vec4(c, alpha*mix(1.,.35,smoothstep(-.5,-1.15,vY)));\n#include <colorspace_fragment>\n}',
   });
   const blob = new THREE.Mesh(WISP, mat); blob.castShadow = true; body.add(blob); blob.scale.setScalar(r);
   const dark = std(core, { emissive: rim, emissiveIntensity: 0.12 }), eyes = [];
@@ -56,11 +57,11 @@ export function makeSpirit(e) {
 
 // ---------- Hình nhân gỗ ----------
 export function makeDummy() {
-  const root = new THREE.Group(), g = new THREE.Group(), wood = std('#a8743f'), darkWood = std('#6b4421'), red = std('#c0392b'); root.add(g);
-  add(g, new THREE.CylinderGeometry(4, 5, 20, 8), darkWood, 0, 10); add(g, new THREE.CylinderGeometry(13, 11, 40, 10), wood, 0, 40);
-  add(g, new THREE.CylinderGeometry(3.5, 3.5, 58, 8), darkWood, 0, 50, 0, 0, 0, Math.PI / 2); add(g, new THREE.SphereGeometry(11, 12, 9), wood, 0, 71);
+  const root = new THREE.Group(), g = new THREE.Group(), SM = { flatShading: false }, wood = std('#b98a55', SM), darkWood = std('#6b4a30', SM), red = std('#c0392b', SM); root.add(g);
+  add(g, new THREE.CylinderGeometry(4, 5, 20, 14), darkWood, 0, 10); add(g, new THREE.CylinderGeometry(13, 11, 40, 24), wood, 0, 40);
+  add(g, new THREE.CylinderGeometry(3.5, 3.5, 58, 8), darkWood, 0, 50, 0, 0, 0, Math.PI / 2); add(g, new THREE.SphereGeometry(11, 24, 18), wood, 0, 71);
   for (const q of [8, 3]) add(g, new THREE.TorusGeometry(q, 1.2, 6, 20), red, 0, 42, 12.5);
-  for (const y of [28, 56]) add(g, new THREE.TorusGeometry(12.6, 1.3, 6, 16), darkWood, 0, y, 0, Math.PI / 2);
+  for (const y of [28, 56]) add(g, new THREE.TorusGeometry(12.6, 1.3, 8, 28), darkWood, 0, y, 0, Math.PI / 2);
   return { root, dispose: () => disposeTree(root), update(e, t) { root.position.set(e.x, 0, e.y); root.rotation.y = 0.7; g.rotation.z = Math.sin(t * 28) * 0.16 * e.wobble; wood.emissive.setScalar(e.flash > 0 ? 0.35 : 0); } };
 }
 

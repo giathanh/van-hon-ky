@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { rimLight } from './style.js';
 
 export const HEIGHT = 98;
 const SECT_FILE = { phap: 'phap-tong', phu: 'phu-chu-cac' };
@@ -102,7 +103,7 @@ export function makeCultivator(id) {
   const thighR = bone('thighR', hips, -m.hipX, m.HIP, 0), thighL = bone('thighL', hips, m.hipX, m.HIP, 0);
   const [kR, kL] = m.knee, shinR = bone('shinR', thighR, kR[0], m.KNEE, kR[1]), shinL = bone('shinL', thighL, kL[0], m.KNEE, kL[1]);
   const cape = bone('cape', hips, 0, m.HIP, -0.03);
-  const mat = m.mat.clone(), mesh = new THREE.SkinnedMesh(m.geo, mat); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
+  const mat = rimLight(m.mat.clone(), 1.1), mesh = new THREE.SkinnedMesh(m.geo, mat); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
   mesh.add(hips); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(bones));
   const root = new THREE.Group(), tilt = new THREE.Group(); tilt.add(mesh); root.add(tilt); mesh.scale.setScalar(HEIGHT);
   const s = { run: 0, med: 0, ride: 0, down: 0, atk: 0, yaw: 0 };

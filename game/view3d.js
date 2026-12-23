@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createFx } from './3d/fx.js';
+import { createPost } from './3d/post.js';
+import { FOG, SUN } from './3d/sky.js';
 import { buildWorld } from './3d/world.js';
 import { makeBeast, makeDummy, makeSpirit, BACK } from './3d/creatures.js';
 import { HEIGHT, isReady, loadModel, makeCultivator, modelId } from './3d/characters.js';
@@ -15,26 +17,28 @@ const canvasTex = (cv) => { const t = new THREE.CanvasTexture(cv); t.colorSpace 
 
 PT.createView = function (canvas, overlay) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#141c30'); scene.fog = new THREE.Fog('#1a2540', 1150, 3000);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(FOG); scene.fog = new THREE.Fog(FOG, 950, 3300);
   { const pm = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment(); scene.environment = pm.fromScene(room, 0.04).texture; scene.environmentIntensity = 0.32; room.dispose(); pm.dispose(); }
   const camera = new THREE.PerspectiveCamera(36, 1, 20, 5000), c = overlay.getContext('2d');
-  scene.add(new THREE.HemisphereLight('#a9bdf0', '#3a3a34', 1.5));
-  const moon = new THREE.DirectionalLight('#ffe9c8', 2.7); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); moon.shadow.bias = -0.0006; moon.shadow.normalBias = 1.2;
-  Object.assign(moon.shadow.camera, { left: -760, right: 760, top: 620, bottom: -620, near: 50, far: 1900 }); scene.add(moon, moon.target);
-  const aura = new THREE.PointLight('#ffffff', 1500, 260, 1.8); scene.add(aura);
-  const world = buildWorld(scene, renderer.capabilities.getMaxAnisotropy()), fx = createFx(scene, canvasTex(talismanCanvas()), canvasTex(sealCanvas()));
+  scene.add(new THREE.HemisphereLight('#a8c4f4', '#6e5f48', 1.35));
+  const sun = new THREE.DirectionalLight('#ffdcaa', 3.1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 1.2;
+  Object.assign(sun.shadow.camera, { left: -760, right: 760, top: 620, bottom: -620, near: 50, far: 1900 }); scene.add(sun, sun.target);
+  const aura = new THREE.PointLight('#ffffff', 700, 260, 1.8); scene.add(aura);
+  const world = buildWorld(scene, renderer.capabilities.getMaxAnisotropy(), calm), fx = createFx(scene, canvasTex(talismanCanvas()), canvasTex(sealCanvas()));
 
+  const post = createPost(renderer, scene, camera);
   const v = { cam: { x: W.spawn.x, y: W.spawn.y }, yaw: 0, pitch: 0.86, dist: 760, shake: 0, gender: 'nam', renderer, scene, camera };
   let parts = [], nums = [], rings = [], pillarT = -1, w = 1, h = 1, dpr = 1, hero = null, master = null, castKey = '', mount = null, pet = null, now = 0, heroYaw = 0;
   const mobs = new Map(), tmp = new THREE.Vector3(), last = { x: 0, y: 0 };
 
   v.load = (sect) => Promise.all(['nam', 'nu'].map((g) => loadModel(modelId(sect, g))));
   v.resize = () => {
-    w = innerWidth; h = innerHeight; dpr = Math.min(1.5, devicePixelRatio || 1);
+    w = innerWidth; h = innerHeight; dpr = Math.min(post.on ? 1.5 : 1, devicePixelRatio || 1);
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
-    overlay.width = w * dpr; overlay.height = h * dpr;
+    overlay.width = w * dpr; overlay.height = h * dpr; if (post.on) post.resize(w, h, dpr);
   };
+  v.setQuality = (q) => { post.on = q !== 'thap'; const s = post.on ? 2048 : 1024; if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null; } v.resize(); };
   v.reset = () => {
     parts = []; nums = []; rings = []; pillarT = -1; v.shake = 0; heroYaw = 0; castKey = '';
     for (const m of mobs.values()) m.dispose(); mobs.clear();
@@ -54,7 +58,7 @@ PT.createView = function (canvas, overlay) {
   // ---------- Trận pháp ----------
   const arrayGroup = new THREE.Group(), arrayMats = {}; arrayGroup.visible = false; scene.add(arrayGroup);
   const layers = [0, 1].map((i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)); m.position.y = 2 + i * 0.7; m.renderOrder = 3; arrayGroup.add(m); return m; });
-  const wallMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { col: { value: new THREE.Color() }, a: { value: 1 }, t: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform vec3 col; uniform float a,t; varying vec2 u; void main(){ float k = pow(1.-u.y,2.2)*(.6+.4*sin(u.x*75.4+t*2.+sin(u.y*8.-t*4.))); gl_FragColor = vec4(col, k*a*.6);\n#include <colorspace_fragment>\n}' });
+  const wallMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { col: { value: new THREE.Color() }, a: { value: 1 }, t: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform vec3 col; uniform float a,t; varying vec2 u; void main(){ float k = pow(max(0., 1. - u.y),2.2)*(.6+.4*sin(u.x*75.4+t*2.+sin(u.y*8.-t*4.))); gl_FragColor = vec4(col, k*a*.6);\n#include <colorspace_fragment>\n}' });
   const shell = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 60, 48, 1, true), wallMat); shell.position.y = 31; shell.renderOrder = 3; arrayGroup.add(shell);
   const beamMat = wallMat.clone(); beamMat.fragmentShader = 'uniform vec3 col; uniform float a,t; varying vec2 u; void main(){ float k = .7+.3*sin(u.y*40.-t*18.); gl_FragColor = vec4(mix(col,vec3(1.,.93,.7),.6), k*a*(1.-u.y*.7)*.5); }';
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1000, 32, 1, true), beamMat); beam.visible = false; beam.renderOrder = 4; scene.add(beam);
@@ -218,7 +222,7 @@ PT.createView = function (canvas, overlay) {
   const screenAngle = (dx, dy) => { const q = v.turn(1, 0), f = v.turn(0, 1); return Math.atan2((dx * f.mx + dy * f.my) * Math.sin(v.pitch), dx * q.mx + dy * q.my); };
   function drawOverlay(sim, dt) {
     const p = sim.player, t = sim.time; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-    const low = p.hp / sim.maxHp(), g = c.createRadialGradient(w / 2, h / 2, h * 0.4, w / 2, h / 2, w * 0.7); g.addColorStop(0, 'rgba(6,9,20,0)'); g.addColorStop(1, low < 0.35 && !p.down ? `rgba(150,20,20,${0.45 + (0.35 - low)})` : 'rgba(6,9,20,.5)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    const low = p.hp / sim.maxHp(), g = c.createRadialGradient(w / 2, h / 2, h * 0.4, w / 2, h / 2, w * 0.7); g.addColorStop(0, 'rgba(6,9,20,0)'); g.addColorStop(1, low < 0.35 && !p.down ? `rgba(150,20,20,${0.45 + (0.35 - low)})` : 'rgba(6,9,20,.22)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
     for (const e of sim.enemies) {
       if (e.dummy || e.beast) continue; const el = e.def.elite, s = project(e.x, e.r * 3 + 6, e.y);
       if (s.on) { if (e.hp < e.maxHp || el) { const bw = el ? 96 : 40; c.fillStyle = 'rgba(8,10,18,.8)'; c.fillRect(s.x - bw / 2 - 1, s.y - 1, bw + 2, 7); c.fillStyle = el ? '#ff6a5a' : '#c78bff'; c.fillRect(s.x - bw / 2, s.y, (bw * Math.max(0, e.hp)) / e.maxHp, 5); } }
@@ -236,7 +240,7 @@ PT.createView = function (canvas, overlay) {
   function placeCamera(x, z, lookY, shake) {
     const j = () => (Math.random() - 0.5) * shake; tmp.set(Math.sin(v.yaw) * Math.cos(v.pitch), Math.sin(v.pitch), Math.cos(v.yaw) * Math.cos(v.pitch)).multiplyScalar(v.dist);
     camera.position.set(x + tmp.x + j(), Math.max(30, lookY + tmp.y + j()), z + tmp.z + j()); camera.lookAt(x + j() * 0.5, lookY, z); camera.updateMatrixWorld();
-    moon.target.position.set(x, 0, z); moon.position.set(x - 420, 860, z + 330);
+    sun.target.position.set(x, 0, z); sun.position.set(x + SUN.x, SUN.y, z + SUN.z);
   }
   v.draw = (sim, dt) => {
     const p = sim.player, f = 1 - Math.exp(-7 * dt); now = sim.time; v.sect = sim.sectId;
@@ -244,7 +248,7 @@ PT.createView = function (canvas, overlay) {
     placeCamera(v.cam.x, v.cam.y, 30, calm || !dt ? 0 : v.shake); ensureCast(sim);
     world.update(now, dt || 0.016, sim.gateOpen(), camera, p.x, p.y);
     fx.begin(camera); drawArrays(sim, now); drawThings(sim); drawMobs(sim, dt); drawHero(sim, dt); drawParticles(dt); fx.end((h * dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360)));
-    renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h); renderer.render(scene, camera); drawOverlay(sim, dt);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h); post.render(); drawOverlay(sim, dt);
   };
 
   // ---------- Màn chọn phái ----------
@@ -268,7 +272,7 @@ PT.createView = function (canvas, overlay) {
     crystals.count = 0; aura.position.set(560, 120, 640); aura.color.set(GOLD); world.update(t, 0.016, false, camera, 560, 5000);
     fx.begin(camera); const X = 560, Z = 800;
     for (let i = 0; i < 90; i++) { const k = (t * 0.07 + i * 0.618) % 1, a = i * 1.71 + k * 3, q = 330 * (1 - k) ** 1.4 + 6; fx.glow(X + Math.cos(a) * q, k * 420 + 5, Z - 260 + Math.sin(a) * q, 7 + (i % 5) * 2, i % 3 ? '#7fe8c4' : GOLD, Math.sin(k * Math.PI) * 0.9); }
-    fx.seal(X, 4, Z, 215, 0.35, t * 0.1, true); fx.glow(X, 330, 100, 320, '#e0a63a', 0.35); fx.end((h * dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360))); renderer.render(scene, camera);
+    fx.seal(X, 4, Z, 215, 0.35, t * 0.1, true); fx.glow(X, 330, 100, 320, '#e0a63a', 0.35); fx.end((h * dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360))); post.render();
   };
 
   v.minimap = (m, sim) => {

@@ -13,6 +13,13 @@
   const load = (id) => { try { const s = JSON.parse(localStorage.getItem(KEY(id))); return s && s.v === 1 && s.realm <= PT.LAST_REALM ? s : null; } catch { return null; } };
   const store = () => { if (sim) try { localStorage.setItem(KEY(sim.sectId), JSON.stringify({ ...sim.serialize(), gender })); } catch { /* trình duyệt chặn lưu trữ */ } };
 
+  // ---------- Chất lượng đồ họa ----------
+  // Chưa chọn tay thì tự hạ xuống "thap" khi máy không giữ nổi khoảng 30 khung hình/giây.
+  let gfx = 'cao', gfxAuto = true, slowT = 0, slowN = 0;
+  function setGfx(q, save) { gfx = q; view.setQuality(q); $('#gfx').textContent = `Đồ họa: ${q === 'cao' ? 'Cao' : 'Thấp'}`; if (save) { gfxAuto = false; try { localStorage.setItem(KEY('gfx'), q); } catch { /* trình duyệt chặn lưu trữ */ } } }
+  function watchFps(dt) { if (!gfxAuto || gfx !== 'cao' || clock < 5) return; slowT += dt; if (++slowN < 120) return; if (slowT / slowN > 0.034) { setGfx('thap'); toast('Đã giảm đồ họa cho mượt. Đổi lại trong màn Tạm dừng.'); } slowT = slowN = 0; }
+  $('#gfx').onclick = () => setGfx(gfx === 'cao' ? 'thap' : 'cao', true);
+
   // ---------- Âm thanh tổng hợp ----------
   let ac = null, out, muted = false, lastS = {};
   function initAudio() { if (ac) return; try { ac = new AudioContext(); out = ac.createGain(); out.gain.value = muted ? 0 : 0.22; out.connect(ac.destination); } catch { ac = null; } }
@@ -208,9 +215,10 @@
       }
       if ((saveT += dt) > 5) { saveT = 0; store(); }
     } else acc = 0;
-    view.draw(sim, paused ? 0 : dt);
+    view.draw(sim, paused ? 0 : dt); if (!paused) watchFps(dt);
     if ((hudT += dt) > 0.05) { hudT = 0; hud(); }
   }
+  { let q = null; try { q = localStorage.getItem(KEY('gfx')); } catch { /* trình duyệt chặn lưu trữ */ } if (q === 'cao' || q === 'thap') { gfxAuto = false; setGfx(q); } }
   buildTitle(); for (const [id, s] of Object.entries(PT.SECTS)) if (!s.locked) fetchModels(id);
   requestAnimationFrame(frame);
   PT.debug = { get sim() { return sim; }, view };
