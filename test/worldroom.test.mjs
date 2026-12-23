@@ -175,6 +175,12 @@ await check('chat thường: người khác nhận đúng nội dung + người 
   assert.equal(got.from, NAME);
 });
 
+await check('chat emoji: bộ lọc từ cấm giữ nguyên emoji', async () => {
+  const text = 'chúc mừng 🎉⚔️❤️';
+  room.send('chat', text);
+  await waitFor(() => chats.find((c) => c.text === text), 'nhận chat emoji');
+});
+
 await check('chat dài bị cắt còn 200 ký tự', async () => {
   room.send('chat', 'A'.repeat(300));
   const got = await waitFor(() => chats.find((c) => c.text.startsWith('AAA')), 'nhận chat dài');
