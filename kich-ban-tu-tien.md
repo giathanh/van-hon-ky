@@ -149,7 +149,7 @@ Khi chọn **Yêu Tu**, bạn chọn một trong ba huyết mạch. Mỗi huyế
 ---
 
 ## 7. Quy Ước Kỹ Thuật & Đồng Bộ Với Mã Nguồn
-Để kịch bản khớp chặt với bản dựng Three.js hiện tại ([main.js](./main.js) và [index.html](./index.html)), cần lưu ý các điểm sau khi triển khai code:
+Để kịch bản khớp chặt với bản dựng Three.js hiện tại ([main.js](./main.js) và [prototype-3d.html](./prototype-3d.html)), cần lưu ý các điểm sau khi triển khai code:
 * **Đồng nhất hệ thống cảnh giới:** Thay danh sách `REALMS` hiện tại (`Luyện Khí Tầng 1 / Tầng 2`) thành 5 mốc khớp kịch bản: `Phàm Nhân (100)`, `Luyện Khí Kỳ (250)`, `Trúc Cơ Kỳ (500)`, `Kim Đan Kỳ (1000)`, và trạng thái `Viên Mãn – Độ Kiếp`.
 * **Tu Vi tích lũy thay vì trừ về 0:** Bỏ thao tác `state.tuVi -= current.maxTuVi` khi đột phá để người chơi dễ đối chiếu tiến độ trực tiếp với bảng mốc 0–100–250–500–1.000.
 * **Cân bằng tốc độ tọa thiền:** Ở bản thử hiện tại, giữ `E` cộng `25 Tu Vi/giây` (chỉ mất ~40 giây để đi từ 0 đến 1.000 nếu không trừ Tu Vi). Khi bổ sung chiến đấu, nhặt Linh Thạch và điều tra, nên giảm tốc độ tọa thiền (ví dụ `8–10 Tu Vi/giây`) để người chơi có động lực khám phá và giao tranh.

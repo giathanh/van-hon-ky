@@ -1,40 +1,75 @@
 <!DOCTYPE html>
 <html lang="vi">
-  <head>
-    <meta charset="UTF-8" />
-    <title>Tu Tiên Web 2.5D</title>
-    <style>
-      body { margin: 0; overflow: hidden; background: #0f172a; font-family: sans-serif; color: #fff; }
-      #hud {
-        position: fixed; top: 16px; left: 16px; z-index: 10;
-        background: rgba(15, 23, 42, 0.8); padding: 14px 18px;
-        border-radius: 8px; border: 1px solid #38bdf8; min-width: 220px;
-      }
-      .bar-bg { width: 100%; height: 10px; background: #334155; border-radius: 5px; margin: 8px 0; overflow: hidden; }
-      #tuvi-bar { width: 0%; height: 100%; background: linear-gradient(90deg, #38bdf8, #a855f7); transition: width 0.2s; }
-      button {
-        margin-top: 8px; padding: 6px 12px; cursor: pointer;
-        background: #0284c7; color: #fff; border: none; border-radius: 4px; font-weight: bold;
-      }
-      button:disabled { background: #475569; cursor: not-allowed; }
-      #log {
-        position: fixed; bottom: 16px; left: 16px; z-index: 10;
-        font-size: 13px; color: #cbd5e1;
-      }
-    </style>
-  </head>
-  <body>
-    <div id="hud">
-      <div><strong>Cảnh giới:</strong> <span id="realm-name">Phàm Nhân</span></div>
-      <div><strong>Tu vi:</strong> <span id="tuvi-text">0 / 100</span></div>
-      <div class="bar-bg"><div id="tuvi-bar"></div></div>
-      <button id="btn-breakthrough" disabled>Đột Phá</button>
-      <div style="margin-top: 8px; font-size: 12px; color: #94a3b8;">
-        WASD: Di chuyển | Giữ phím E: Tọa thiền tụ khí
-      </div>
-    </div>
-    <div id="log"></div>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Phong Thần Chi Khởi</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Philosopher:wght@700&display=swap" />
+  <link rel="stylesheet" href="game-2d/style.css" />
+</head>
+<body>
+  <canvas id="view"></canvas>
 
-    <script src="main.js"></script>
-  </body>
+  <main id="title">
+    <h1>Phong Thần Chi Khởi</h1>
+    <p class="intro">Đêm Bảng Phong Thần khai mở, linh mạch dưới chân núi tắt lịm. Mang theo mảnh đá nứt hằn ấn kim sắc, bạn bước tới trước bốn tấm bia đá.</p>
+    <div id="sects" role="group" aria-label="Chọn môn phái"></div>
+    <form id="join">
+      <p id="sect-desc"></p>
+      <div class="row">
+        <label>Đạo danh <input id="name" maxlength="16" placeholder="Vô Danh" autocomplete="off" /></label>
+        <button type="submit" id="start" class="gold">Bái sư</button>
+        <button type="button" id="restart" class="plain" hidden>Tu lại từ đầu</button>
+      </div>
+    </form>
+  </main>
+
+  <div id="hud" hidden>
+    <section id="stats">
+      <div class="who"><strong id="h-name"></strong><span id="h-sect"></span></div>
+      <div id="h-realm"></div>
+      <div class="bar hp"><i></i><span></span></div>
+      <div class="bar mp"><i></i><span></span></div>
+      <div class="bar tv"><i></i><span></span></div>
+      <div class="khi"><span>Linh khí quanh thân</span><div><i></i></div></div>
+    </section>
+    <section id="quest"><h2></h2><ul></ul></section>
+    <div id="banner" role="status"></div>
+    <button id="break" class="gold" hidden>Đột phá <kbd>B</kbd></button>
+    <div id="hint" hidden></div>
+    <div id="toast" role="status"></div>
+    <div id="skills">
+      <div class="skill" id="s-atk"><kbd>Chuột trái</kbd><b></b></div>
+      <div class="skill" id="s-q"><kbd>Q</kbd><b></b><i></i></div>
+      <div class="skill" id="s-e"><kbd>E</kbd><b>Tọa thiền</b></div>
+      <div class="skill locked"><kbd>R</kbd><b>Thú cưỡi</b></div>
+    </div>
+    <canvas id="map" width="300" height="160"></canvas>
+  </div>
+
+  <div id="story" hidden><div><h3></h3><p></p><small>Nhấn chuột hoặc phím Space để tiếp</small></div></div>
+
+  <div id="pause" hidden>
+    <div role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <h2 id="pause-title">Tạm dừng</h2>
+      <dl>
+        <dt>W A S D</dt><dd>Di chuyển</dd>
+        <dt>Chuột trái (giữ)</dt><dd>Tấn công theo hướng trỏ</dd>
+        <dt>Q</dt><dd>Bày trận pháp tại vị trí trỏ</dd>
+        <dt>E (giữ)</dt><dd>Tọa thiền, hồi máu và linh lực</dd>
+        <dt>F</dt><dd>Tương tác với bia đá, trưởng môn</dd>
+        <dt>B</dt><dd>Đột phá</dd>
+        <dt>M</dt><dd>Bật tắt âm thanh</dd>
+      </dl>
+      <button id="resume" class="gold">Chơi tiếp</button>
+      <button id="quit" class="plain">Lưu và về màn chọn phái</button>
+    </div>
+  </div>
+
+  <script src="game-2d/data.js"></script>
+  <script src="game-2d/sim.js"></script>
+  <script src="game-2d/art.js"></script>
+  <script src="game-2d/main.js"></script>
+</body>
 </html>
