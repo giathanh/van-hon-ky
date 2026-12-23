@@ -1,7 +1,7 @@
 // "Hệ thống" panel: plain lists and buttons over the REST API.
 // Every value goes through textContent, because names, mails and listings are typed by other players.
 
-import { hudIcon, weaponIcons } from './hud';
+import { hudIcon, KEYS, weaponIcons } from './hud';
 
 /** `act` sends a room message instead of calling the API. */
 type Action = { label: string; body?: Record<string, unknown> } & ({ path: string; act?: undefined } | { path?: undefined; act: [string, string?] });
@@ -9,6 +9,7 @@ type Field = { name: string; label: string; type?: 'number' | 'email' | 'passwor
 type Item = { name: string; icon: string; badge?: string; text: string; empty?: boolean; actions?: Action[] };
 type Row =
   | { bag: Record<string, Item[]> }
+  | { keys: typeof KEYS }
   | { text: string; actions?: Action[] }
   | { form: string; path: string; fields: Field[]; submit: string };
 
@@ -40,16 +41,24 @@ const HOA_PHAM = ['Làm thợ điêu khắc', 'Mở quán trà', 'Dạy học s�
 const ARTIFACTS = ['Nghịch Mệnh Châu', 'Phá Hồn Tiên', 'Phong Tiên Ấn'];
 
 const TABS: Record<string, () => Promise<Row[]>> = {
-  'Hằng ngày': async () => {
-    const [q, c] = await Promise.all([get('/extras/quests'), me()]);
+  'Nhiệm vụ': async () => {
+    const [q, story, c] = await Promise.all([get('/extras/quests'), get('/progression/story'), me()]);
     const quest = (label: string, kind: 'daily' | 'weekly'): Row => ({
       text: `${label}: ${Math.min(q[kind].doneKills, q[kind].kills)}/${q[kind].kills} quái, ${Math.min(q[kind].doneHerbs, q[kind].herbs)}/${q[kind].herbs} Linh Thảo`
         + (q[kind].claimed ? ' (đã nhận)' : ''),
       actions: q[kind].claimed ? [] : [{ label: 'Nhận thưởng', path: '/extras/quests/claim', body: { kind } }],
     });
     return [
+      { text: `Chính tuyến ${Math.min(story.chapter, story.total)}/${story.total}: ${story.current}`, actions: [{ label: 'Nhận thưởng chương', path: '/progression/story/claim' }] },
       quest('Nhiệm vụ ngày', 'daily'), quest('Nhiệm vụ tuần', 'weekly'),
-      { text: 'Điểm danh', actions: [{ label: 'Điểm danh', path: '/extras/checkin' }] },
+      { text: 'Điểm danh mỗi ngày', actions: [{ label: 'Điểm danh', path: '/extras/checkin' }] },
+      c.state.sect ? { text: `Nhiệm vụ tông môn: nộp 2 Linh Thảo cho ${c.state.sect}`, actions: [{ label: 'Nộp', path: '/social/sect/task' }] }
+        : { text: 'Nhiệm vụ tông môn: bái nhập tông môn ở tab Tông & bang để mở' },
+    ];
+  },
+  'Hằng ngày': async () => {
+    const c = await me();
+    return [
       { text: 'Thu thập (chờ 5 giây mỗi lần)', actions: [
         { label: 'Câu cá', path: '/extras/gather/fish' }, { label: 'Hái linh thảo', path: '/extras/gather/herb' }] },
       { text: 'Kỳ ngộ (chờ 60 giây)', actions: [{ label: 'Tìm kỳ ngộ', path: '/extras/cultivation/encounter' }] },
@@ -60,13 +69,12 @@ const TABS: Record<string, () => Promise<Row[]>> = {
     ];
   },
   'Tu luyện': async () => {
-    const [c, story] = await Promise.all([me(), get('/progression/story')]);
+    const c = await me();
     const origins: string[] = c.state.origins ?? [];
     const artifact = c.state.artifact || ARTIFACTS[0];
     return [
       { text: `Cảnh giới: ${c.realm} tầng ${c.layer} · tu vi ${c.cultivation}`, actions: [{ label: 'Độ thiên kiếp', path: '/progression/tribulation' }] },
       { text: `Pháp bảo (G): ${artifact}`, actions: ARTIFACTS.filter(n => n !== artifact).map(name => ({ label: `Đeo ${name}`, act: ['equipArtifact', name] })) },
-      { text: `Chính tuyến ${Math.min(story.chapter, story.total)}/${story.total}: ${story.current}`, actions: [{ label: 'Nhận thưởng chương', path: '/progression/story/claim' }] },
       { text: `Cổ Thần thể: ${c.state.bodyStar || 0}/9 sao (cần 2 Thú Cốt)`, actions: [{ label: 'Luyện thể', path: '/extras/cultivation/body' }] },
       { text: `Cầu Đạp Thiên: ${c.state.bridge || 0}/9`, actions: [{ label: 'Vượt cầu', path: '/extras/cultivation/bridge' }] },
       { text: `Ý Cảnh: ${c.state.yiJing || 'chưa chọn'}`, actions: YI_JING.filter(n => n !== c.state.yiJing).map(name => ({ label: name, path: '/extras/cultivation/yijing', body: { name } })) },
@@ -174,7 +182,7 @@ const TABS: Record<string, () => Promise<Row[]>> = {
   'Tông & bang': async () => {
     const [g, p, c] = await Promise.all([get('/social/guilds'), get('/social/parties'), me()]);
     return [
-      c.state.sect ? { text: `Tông môn: ${c.state.sect}`, actions: [{ label: 'Nhiệm vụ tông môn', path: '/social/sect/task' }] }
+      c.state.sect ? { text: `Tông môn: ${c.state.sect}` }
         : { text: 'Chưa có tông môn', actions: SECTS.map(sect => ({ label: sect, path: '/social/sect/join', body: { sect } })) },
       { text: 'Bang hội (+5% Linh Thạch/tu vi mỗi cấp trên cấp 1)', actions: [{ label: 'Góp 20 LT', path: '/social/guild/contribute' }, { label: 'Rời bang', path: '/social/guild/leave' }] },
       { form: '', path: '/social/guild/create', submit: 'Lập bang', fields: [{ name: 'name', label: 'Tên bang' }] },
@@ -185,6 +193,7 @@ const TABS: Record<string, () => Promise<Row[]>> = {
   },
   'Xếp hạng': async () => (await get('/extras/leaderboard')).leaderboard.map((x: any, i: number): Row => ({
     text: `${i + 1}. ${x.name} · ${x.realm} tầng ${x.layer} · tu vi ${x.cultivation} · cầu ${x.bridge}/9 · chiến công ${x.honor}` })),
+  'Phím tắt': async () => [{ keys: KEYS }],
   'Tài khoản': async () => !(await get('/auth/character')).guest ? [{ text: 'Tài khoản đã gắn email. Đăng nhập được trên thiết bị khác.' }] : [
     { text: 'Tài khoản khách chỉ nằm trên trình duyệt này. Gắn email để không mất nhân vật.' },
     { form: 'Gắn email cho tài khoản khách', path: '/auth/upgrade', submit: 'Gắn email', fields: [
@@ -220,10 +229,10 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', cls = '') 
   return node;
 };
 
-/** Builds the panel and returns a function that opens it on a given tab. `stones` reads the live Linh Thạch, the API only knows the last save. */
-export function mountPanel(stones: () => number) {
+/** Builds the panel and returns a function that opens it on a given tab. `stones` reads the live Linh Thạch, the API only knows the last save; `press` runs a HUD action. */
+export function mountPanel(stones: () => number, press: (action: string) => void) {
   const root = document.getElementById('system')!, tabs = document.getElementById('systabs')!, list = document.getElementById('sysrows')!;
-  let current = 'Hằng ngày', loadId = 0, shelf = 'Vật phẩm', picked = 0; // shelf and picked keep the bag where it was after an action
+  let current = 'Nhiệm vụ', loadId = 0, shelf = 'Vật phẩm', picked = 0; // shelf and picked keep the bag where it was after an action
 
   const load = async () => {
     const id = ++loadId;
@@ -277,8 +286,18 @@ export function mountPanel(stones: () => number) {
     draw(); box.append(shelves, grid, detail);
     return box;
   };
+  const renderKeys = (keys: typeof KEYS): Node => {
+    const box = el('div'), grid = el('div', '', 'phim');
+    for (const [key, action, text] of keys) {
+      const b = el('button'); b.type = 'button'; b.onclick = () => press(action);
+      b.append(el('kbd', key), el('span', text)); grid.append(b);
+    }
+    box.append(el('p', 'W A S D để đi. Bấm vào từng dòng cũng dùng được.'), grid);
+    return box;
+  };
   const renderRow = (row: Row): Node => {
     if ('bag' in row) return renderBag(row.bag);
+    if ('keys' in row) return renderKeys(row.keys);
     if (!('form' in row)) {
       const div = el('div', '', 'row1');
       div.append(el('span', row.text));

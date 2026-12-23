@@ -80,7 +80,7 @@ Test dùng PostgreSQL thật vì khóa hàng và transaction là phần dễ sai
 | F | Nói chuyện, đóng hội thoại, qua cổng |
 | T, X | Treo máy, thiền |
 | V | Đổi tạo hình Đạo Ảnh |
-| C, J | Bảng nhân vật, danh sách phím |
+| C, L, J | Bảng nhân vật, nhiệm vụ, danh sách phím |
 | I / E, K | Túi đồ, Tu luyện trong bảng Hệ thống |
 | M | Nhạc |
 | Esc | Đóng hội thoại, bảng nhân vật hoặc phím, bảng Hệ thống |

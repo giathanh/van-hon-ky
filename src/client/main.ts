@@ -20,7 +20,7 @@ const DAO_ANH_FORMS = [
 ];
 // mục tiêu chính tuyến khớp CHAPTERS phía server (progression.ts), chỉ để hiển thị tracker
 const CHAPTER_OBJECTIVES = [
-  'Gặp người trong thôn (đứng gần, bấm F), rồi mở Tu luyện để nhận thưởng',
+  'Gặp người trong thôn (đứng gần, bấm F), rồi mở Nhiệm vụ để nhận thưởng',
   'Bái nhập Cửu Tiêu Tông (Hệ thống > Tông & bang)',
   'Hạ 5 quái trên đường tu luyện',
   'Đạt Ngưng Khí tầng 3 hoặc đột phá Trúc Cơ',
@@ -36,7 +36,7 @@ const MAX_VIEW_W = 1600;
 const viewWidth = () => Math.round(Phaser.Math.Clamp(800 * window.innerWidth / window.innerHeight, 1280, MAX_VIEW_W));
 const VILLAGERS: Record<string, string> = { 'npc-truong': 'npc3-sect-10', 'npc-ly': 'npc3-sect-12', 'npc-thuong': 'npc3-town-10', 'npc-vuong': 'donghua-nu-9' };
 const KEY_ACTIONS: Record<string, string> = { SPACE: 'normal', ONE: 'q', TWO: 'w', THREE: 'e', FOUR: 'r', G: 'artifact', H: 'pill', F: 'interact', V: 'outfit', X: 'meditate',
-  T: 'farm', P: 'pvp', B: 'boss', C: 'char', J: 'keys', I: 'bag', E: 'bag', K: 'cultivate', M: 'music', ESC: 'escape' };
+  T: 'farm', P: 'pvp', B: 'boss', C: 'char', J: 'keys', I: 'bag', E: 'bag', K: 'cultivate', L: 'quest', M: 'music', ESC: 'escape' };
 const TYPE = { fontFamily: '"Alegreya Sans"', fontStyle: '500' };
 class WorldScene extends Phaser.Scene {
   room?: Room;
@@ -152,7 +152,7 @@ class WorldScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#183826'); this.cameras.main.setBounds(0,0,1600,1100); this.cameras.main.setZoom(1);
     this.keys = this.input.keyboard!.addKeys('W,A,S,D') as Record<string, Phaser.Input.Keyboard.Key>;
     this.hud = mountHud(action => this.act(action));
-    this.openTab = mountPanel(() => (this.room?.state as any)?.players.get(this.room!.sessionId)?.spiritStones ?? 0);
+    this.openTab = mountPanel(() => (this.room?.state as any)?.players.get(this.room!.sessionId)?.spiritStones ?? 0, action => this.act(action));
     for (const [key, action] of Object.entries(KEY_ACTIONS)) // holding a key repeats attacks only, never a toggle or a pill
       this.input.keyboard!.on('keydown-' + key, (e: KeyboardEvent) => { if (!e.repeat || action in COOLDOWN_MS) this.act(action); });
     this.updateQuestTracker();
@@ -187,7 +187,9 @@ class WorldScene extends Phaser.Scene {
         (window as any).__chatLog?.('Hệ thống', this.autoFarm ? 'Bật treo máy đánh quái (T)' : 'Tắt treo máy'); break;
       case 'pvp': this.room.send('pvp'); break;
       case 'boss': this.room.send('worldBoss'); break;
-      case 'char': case 'keys': this.hud.sheet(action, me); break;
+      case 'char': this.hud.toggleSheet(me); break;
+      case 'quest': this.openTab('Nhiệm vụ'); break;
+      case 'keys': this.openTab('Phím tắt'); break;
       case 'bag': this.openTab('Túi đồ'); break;
       case 'cultivate': this.openTab('Tu luyện'); break;
       case 'music': this.toggleMusic(); break;
