@@ -25,7 +25,7 @@ pnpm run build          # vite build && pnpm run build:server
 pnpm test               # build server rồi chạy test/*.test.mjs trên PostgreSQL thật
 node test/load.mjs      # load test 20 client (LOAD_CLIENTS=N để đổi số lượng)
 
-# Khôi phục public/assets (bị gitignore, phân phối qua GitHub Release v0.2.0-assets)
+# Khôi phục public/assets (bị gitignore, phân phối qua GitHub Release v0.2.1-assets)
 FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 ```
 
@@ -78,6 +78,7 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 
 ### 5. Bản đồ, HUD & Asset
 - `public/assets/` bị gitignore và tải qua `scripts/fetch-assets.sh` (POSIX `sh`, ưu tiên `curl`/`wget`). Giữ bước tải/cache trong cả `Dockerfile` và `.github/workflows/ci.yml`.
+- Khung `anim-*`/`cast-*` cắt từ `src/client/assets-raw` bằng `design/cat-sprite.py`: mọi khung của một bộ chung một cỡ canvas, chân ở mép dưới. Sửa ảnh xong phải phát hành tag asset mới và đổi `TAG` trong `scripts/fetch-assets.sh`.
 - Không để vật trang trí trên bản đồ che spawn, cổng, NPC hoặc quái:
   - Sơn Thôn (`village.json`) được kiểm tra tự động bởi `test/village.test.mjs` (và không dùng tên từ nguyên tác).
   - Các bản đồ ngoài làng trong `renderScatter` phải dùng đúng đạo cụ/hạt theo theme (không đặt tre/hoa đào/liễu ở Huyết Hải, Tuyết Vực, Hỏa Phượng, map vũ trụ/bí cảnh) và đi qua kiểm tra vùng thoáng `isClear`.

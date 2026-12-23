@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 
-TAG="${1:-v0.2.0-assets}"
+TAG="${1:-v0.2.1-assets}"
 ARCHIVE="assets-${TAG}.tar.gz"
 REPO="${ASSET_REPO:-ntrhieu98/mmorpg2d-tu-tien}"
 URL="https://github.com/${REPO}/releases/download/${TAG}/${ARCHIVE}"
