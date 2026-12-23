@@ -1,4 +1,22 @@
 node_modules/
+dist/
+dist-server/
+.env
+.env.*
+!.env.example
 .DS_Store
-# Model gốc ~156MB/file, vượt giới hạn GitHub; bản nén nằm ở game/dist/models
-assets/
+__pycache__/
+*.pyc
+*.tar.gz
+
+# Heavy assets (distributed via GitHub Release tag v0.2.0-assets)
+public/assets/
+src/client/assets-raw/
+assets-unused/
+portal/thumbs/
+design/anh/
+design/duyet-buoc-1/
+design/duyet-buoc-2/
+
+# Model 3D gốc của nhánh game-3d, chỉ có trên máy
+/assets/
