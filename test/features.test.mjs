@@ -159,15 +159,24 @@ test('features', async (t) => {
     await two.room.leave();
   });
 
-  await t.test('room: PvP rewards one win per opponent, guests are not saved', async () => {
-    const [a, guest] = [await player({ realm: 'Không Kiếp', x: 800, y: 620 }), await enter()];
-    const { room, self } = await enter(a.token);
-    room.send('pvp', true); guest.room.send('pvp', true);
-    await waitFor(() => self().pvp && guest.self().pvp, 'both in PvP');
-    const wins = () => guest.toasts.filter((m) => m.includes('thắng luận kiếm')).length;
-    for (let i = 1; i <= 2; i++) while (wins() < i) { room.send('skill', 'normal'); await sleep(100); }
+  await t.test('room: PvP rewards one win per real opponent, guests give no honor', async () => {
+    const [a, b] = [
+      await player({ realm: 'Không Kiếp', x: 800, y: 620, spirit_stones: 0 }),
+      await player({ x: 800, y: 620 }),
+    ];
+    const [{ room, self }, other, guest] = [await enter(a.token), await enter(b.token), await enter()];
+    room.send('pvp', true); other.room.send('pvp', true);
+    await waitFor(() => self().pvp && other.self().pvp, 'both real players in PvP');
+    const winsAgainst = (target, name) => target.toasts.filter((m) => m.includes('thắng luận kiếm ' + name)).length;
+    for (let i = 1; i <= 2; i++) while (winsAgainst(other, b.name) < i) { room.send('skill', 'normal'); await sleep(100); }
     assert.equal(self().honor, 20);
+    assert.equal(self().spiritStones, 30);
+    other.room.send('pvp', true); guest.room.send('pvp', true);
+    await waitFor(() => !other.self().pvp && guest.self().pvp, 'guest enters PvP');
+    while (winsAgainst(guest, guest.self().name) < 1) { room.send('skill', 'normal'); await sleep(100); }
+    assert.equal(self().honor, 20, 'defeating a guest must not award honor');
+    assert.equal(self().spiritStones, 30, 'defeating a guest must not award stones');
     assert.match(guest.self().name, /^Khách /);
-    await room.leave(); await guest.room.leave();
+    await room.leave(); await other.room.leave(); await guest.room.leave();
   });
 });
