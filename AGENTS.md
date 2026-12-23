@@ -86,13 +86,30 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 - Trên điện thoại (`@media(max-width:1000px),(max-height:560px)`), `#system` phải chừa khoảng trống phía dưới (`calc(100vh - 108px)` / `100dvh`) để không che hàng nút chiêu `.chieu`.
 - Khi đổi tên quái trong `src/server/world.ts`, giữ khớp sprite mapping ở `src/client/monster-tex.ts` và chạy `test/monster-tex.test.mjs`.
 
+## Quy ước Git: Commit & Branch
+
+### Conventional Commits 1.0.0
+- Định dạng: `<type>[optional scope]: <description>`, sau đó (nếu cần) một dòng trống, `body`, rồi `footer(s)`. Xem spec: <https://www.conventionalcommits.org/en/v1.0.0/>.
+- `type` bắt buộc: `feat` (tính năng mới), `fix` (sửa lỗi); các type khác được phép: `build`, `chore`, `ci`, `docs`, `style`, `refactor`, `perf`, `test`, `revert`.
+- `scope` tùy chọn, là danh từ trong ngoặc đơn, ví dụ `feat(parser): add ability to parse arrays`.
+- `description` viết ngay sau `: ` (colon + space), ngắn gọn, nêu thay đổi.
+- Breaking change: thêm `!` trước `:` (ví dụ `feat(api)!: send an email`) và/hoặc footer `BREAKING CHANGE: <mô tả>` (bắt buộc viết hoa đúng `BREAKING CHANGE`).
+- Footer dạng `Token: value` hoặc `Token #value`; token dùng `-` thay khoảng trắng (ví dụ `Reviewed-by: Z`, `Refs: #123`).
+
+### Conventional Branch 1.1.0
+- Nhánh gốc (`main`, `master`, `develop`) không dùng prefix.
+- Nhánh khác đặt tên `<type>/<description>`, `type` thuộc: `feature/` hoặc `feat/`, `bugfix/` hoặc `fix/`, `hotfix/`, `release/`, `chore/`; nhánh do AI agent tạo dùng thêm `ai/`, `claude/`, `codex/`, `copilot/`, `cursor/`. Xem spec: <https://conventionalbranch.org/>.
+- `description` chỉ gồm chữ thường `a-z`, số `0-9`, dấu gạch nối `-` và dấu chấm `.`; không dùng chữ hoa, khoảng trắng, gạch dưới hay ký tự đặc biệt; không có `-`/`.` liên tiếp hoặc ở đầu/cuối.
+- Nếu có số ticket thì đưa vào description viết thường, ví dụ `feature/issue-123-new-login`.
+- Ví dụ hợp lệ: `feature/add-login-page`, `fix/header-bug`, `hotfix/security-patch`, `release/v1.2.0`, `chore/update-dependencies`.
+
 ## Quy trình sửa & kiểm tra
 
 - Đọc `FIXES.md` trước khi đổi tên nhân vật, địa danh, tông môn hoặc file ảnh (có danh sách tên/ảnh theo nguyên tác còn tồn đọng).
 - Không tự ý sửa bộ template trong `.claude/` trừ khi được yêu cầu.
 - Với sửa lỗi gameplay/kinh tế/bảo mật: bổ sung test hồi quy vào `test/review-fixes.test.mjs` (hoặc file test tương ứng).
 - Trước khi hoàn tất: chạy `pnpm run typecheck && pnpm run build` và `pnpm test` (thêm `node test/load.mjs` nếu chạm `WorldRoom.ts`, khóa DB hoặc giao dịch đồng thời).
-- Không tự commit/push khi chưa được yêu cầu; khi làm theo PR thì tách nhánh riêng theo từng mục thay đổi.
+- Không tự commit/push khi chưa được yêu cầu; khi làm theo PR thì tách nhánh riêng theo từng mục thay đổi và đặt tên nhánh theo Conventional Branch.
 
 ## Agent skills
 
