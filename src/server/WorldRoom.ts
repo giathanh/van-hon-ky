@@ -17,7 +17,7 @@ export const MONSTER_LEASH_RANGE = 500; // quái xa điểm spawn quá mức nà
 const BOSS_ULT = { radius: 220, damage: 26, warningMs: 2500, everyMs: 12000 };
 const WORLD_BOSS_COOLDOWN_MS = 10 * 60_000;
 const PVP_REWARD_COOLDOWN_MS = 10 * 60_000; // cùng một đối thủ chỉ cho thưởng 1 lần trong khoảng này
-const DUNGEON_COOLDOWN_MS = 10 * 60_000; // tính từ lúc mở rương
+const DUNGEON_COOLDOWN_MS = 10 * 60_000; // tính từ lúc vào bí cảnh
 const MOB_RESPAWN_MS = 12000;
 const BOSS_RESPAWN_MS = 60_000;
 const WORLD_BOSS_ID = 'world-boss';
@@ -333,6 +333,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
         const waitMs = (this.dungeonReadyAt.get(key) || 0) - Date.now();
         if (waitMs > 0) { client.send('toast', `Bí cảnh đang hồi phục, còn ${Math.ceil(waitMs / 60_000)} phút`); return; }
         this.clearDungeon(client.sessionId, 'bicanh:' + key);
+        this.dungeonReadyAt.set(key, Date.now() + DUNGEON_COOLDOWN_MS);
         this.dungeonReturn.set(client.sessionId, { map: p.map, x: p.x, y: p.y });
         p.map = 'bicanh:' + key; p.x = 800; p.y = 850;
         const defs: [string,number,number,number,number][] = [['Bí Cảnh Hồn Thú',12,700,650,500],['Bí Cảnh Khôi Lỗi',13,850,950,500],['Tiên Khư Thủ Vệ',15,1600,800,300]];
@@ -348,7 +349,6 @@ export class WorldRoom extends Room<{ state: WorldState }> {
         let alive = 0; this.state.monsters.forEach(m => { if (m.map === p.map && m.alive) alive++; });
         if (alive > 0) { client.send('toast', 'Còn ' + alive + ' quái trong bí cảnh'); return; }
         this.dungeonClaimed.add(client.sessionId);
-        this.dungeonReadyAt.set(p.map.slice('bicanh:'.length), Date.now() + DUNGEON_COOLDOWN_MS);
         p.spiritStones += 300; p.cultivation += 300; this.levelUp(client.sessionId, p);
         p.pendingItems['Ngưng Khí Đan'] = (p.pendingItems['Ngưng Khí Đan'] || 0) + 3;
         void this.savePlayer(client.sessionId);

@@ -52,7 +52,7 @@ const TABS: Record<string, () => Promise<Row[]>> = {
       { text: 'Thu thập (chờ 5 giây mỗi lần)', actions: [
         { label: 'Câu cá', path: '/extras/gather/fish' }, { label: 'Hái linh thảo', path: '/extras/gather/herb' }] },
       { text: 'Kỳ ngộ (chờ 60 giây)', actions: [{ label: 'Tìm kỳ ngộ', path: '/extras/cultivation/encounter' }] },
-      { text: 'Bí cảnh (chờ 10 phút sau khi mở rương)', actions: [
+      { text: 'Bí cảnh (chờ 10 phút kể từ khi vào)', actions: [
         { label: 'Vào', act: ['dungeon', 'enter'] }, { label: 'Mở rương', act: ['dungeon', 'chest'] }, { label: 'Rời', act: ['dungeon', 'leave'] }] },
       { text: `Danh hiệu: ${c.state.title || 'chưa đeo'}`, actions: [{ label: 'Nhận thành tựu', path: '/extras/achievements/claim' },
         ...(c.state.titles ?? []).filter((t: string) => t !== c.state.title).map((title: string) => ({ label: `Đeo ${title}`, path: '/extras/achievements/wear', body: { title } }))] },
