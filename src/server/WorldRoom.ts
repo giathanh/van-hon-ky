@@ -199,8 +199,10 @@ export class WorldRoom extends Room<{ state: WorldState }> {
         this.vfx(p.map, { skillName, skill, weapon: p.weapon, from: p.name, target: foe.name, dmg: pvpDmg, pvp: true, x: p.x, y: p.y, tx: foe.x, ty: foe.y });
         if (foe.hp <= 0) {
           this.defeat(foeId, foe);
-          const pair = p.name + '|' + foe.name;
-          const rewarded = (this.pvpRewardAt.get(pair) || 0) <= now;
+          const winnerId = this.characterIds.get(client.sessionId);
+          const loserId = this.characterIds.get(foeId);
+          const pair = winnerId && loserId ? winnerId + '|' + loserId : '';
+          const rewarded = !!pair && (this.pvpRewardAt.get(pair) || 0) <= now;
           if (rewarded) { p.honor += 20; p.spiritStones += 30; this.pvpRewardAt.set(pair, now + PVP_REWARD_COOLDOWN_MS); }
           this.broadcast('toast', p.name + ' thắng luận kiếm ' + foe.name + (rewarded ? ' (+20 chiến công)' : ''));
         }
