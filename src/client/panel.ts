@@ -55,7 +55,7 @@ const TABS: Record<string, () => Promise<Row[]>> = {
       { text: 'Kỳ ngộ (chờ 60 giây)', actions: [{ label: 'Tìm kỳ ngộ', path: '/extras/cultivation/encounter' }] },
       { text: 'Bí cảnh (chờ 10 phút kể từ khi vào)', actions: [
         { label: 'Vào', act: ['dungeon', 'enter'] }, { label: 'Mở rương', act: ['dungeon', 'chest'] }, { label: 'Rời', act: ['dungeon', 'leave'] }] },
-      { text: `Danh hiệu: ${c.state.title || 'chưa đeo'}`, actions: [{ label: 'Nhận thành tựu', path: '/extras/achievements/claim' },
+      { text: `Danh hiệu: ${c.state.title || 'chưa đeo'} (tăng chỉ số khi đeo)`, actions: [{ label: 'Nhận thành tựu', path: '/extras/achievements/claim' },
         ...(c.state.titles ?? []).filter((t: string) => t !== c.state.title).map((title: string) => ({ label: `Đeo ${title}`, path: '/extras/achievements/wear', body: { title } }))] },
     ];
   },
@@ -111,9 +111,14 @@ const TABS: Record<string, () => Promise<Row[]>> = {
       { text: `Dược viên cấp ${c.state.cave.level}: ${plots.filter(Boolean).length}/${plots.length} ô đang trồng, ${plots.filter(p => p && p.readyAt <= Date.now()).length} ô chín`, actions: [
         { label: 'Trồng (10 LT)', path: '/life/cave/plant' }, { label: 'Thu hoạch', path: '/life/cave/harvest' },
         { label: `Nâng cấp (${c.state.cave.level * 100} LT)`, path: '/life/cave/upgrade' }] },
-      ...b.beasts.map((x: any): Row => ({ text: `${x.name} cấp ${x.level} · ${x.stage} · thân mật ${x.intimacy}${x.name === b.activeBeast ? ' (đang theo)' : ''}`, actions: [
-        { label: 'Cho ăn', path: '/life/beasts/feed', body: { name: x.name } },
-        ...(x.name === b.activeBeast ? [] : [{ label: 'Cho theo', path: '/life/beasts/active', body: { name: x.name } }])] })),
+      ...b.beasts.map((x: any): Row => {
+        const extraLv = Math.max(0, (x.level || 1) - 1);
+        const stageAtk = x.stage === 'Tiến hóa' ? 8 : x.stage === 'Trưởng thành' ? 4 : 0;
+        const atk = extraLv * 2 + stageAtk, hp = extraLv * 15 + stageAtk * 5;
+        return { text: `${x.name} cấp ${x.level} · ${x.stage} · thân mật ${x.intimacy}${atk || hp ? ` (+${atk} công, +${hp} HP)` : ''}${x.name === b.activeBeast ? ' (đang theo)' : ''}`, actions: [
+          { label: 'Cho ăn', path: '/life/beasts/feed', body: { name: x.name } },
+          ...(x.name === b.activeBeast ? [] : [{ label: 'Cho theo', path: '/life/beasts/active', body: { name: x.name } }])] };
+      }),
     ];
   },
   'Đạo Ảnh': async () => {
@@ -171,10 +176,10 @@ const TABS: Record<string, () => Promise<Row[]>> = {
     return [
       c.state.sect ? { text: `Tông môn: ${c.state.sect}`, actions: [{ label: 'Nhiệm vụ tông môn', path: '/social/sect/task' }] }
         : { text: 'Chưa có tông môn', actions: SECTS.map(sect => ({ label: sect, path: '/social/sect/join', body: { sect } })) },
-      { text: 'Bang hội', actions: [{ label: 'Góp 20 LT', path: '/social/guild/contribute' }, { label: 'Rời bang', path: '/social/guild/leave' }] },
+      { text: 'Bang hội (+5% Linh Thạch/tu vi mỗi cấp trên cấp 1)', actions: [{ label: 'Góp 20 LT', path: '/social/guild/contribute' }, { label: 'Rời bang', path: '/social/guild/leave' }] },
       { form: '', path: '/social/guild/create', submit: 'Lập bang', fields: [{ name: 'name', label: 'Tên bang' }] },
       ...g.guilds.map((x: any): Row => ({ text: `${x.name} · cấp ${x.level} · quỹ ${x.fund}`, actions: [{ label: 'Vào', path: '/social/guild/join', body: { id: x.id } }] })),
-      { text: 'Tổ đội', actions: [{ label: 'Lập đội', path: '/social/party/create' }, { label: 'Rời đội', path: '/social/party/leave' }] },
+      { text: 'Tổ đội (+10% Linh Thạch/tu vi mỗi đồng đội cùng bản đồ)', actions: [{ label: 'Lập đội', path: '/social/party/create' }, { label: 'Rời đội', path: '/social/party/leave' }] },
       ...p.parties.map((x: any): Row => ({ text: `Đội: ${x.members.join(', ')}`, actions: x.members.includes(c.name) ? [] : [{ label: 'Vào', path: '/social/party/join', body: { id: x.id } }] })),
     ];
   },

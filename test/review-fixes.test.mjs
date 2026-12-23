@@ -4,7 +4,7 @@ import { after, test } from 'node:test';
 import { Client } from '@colyseus/sdk';
 import { boot, sleep, waitFor } from './helpers.mjs';
 
-const { player, ws, close } = await boot();
+const { pool, player, ws, close } = await boot();
 after(close);
 
 async function enter(token) {
@@ -87,5 +87,39 @@ test('review round 2', async (t) => {
     await waitFor(() => one.self().artifact === 'Phá Hồn Tiên', 'artifact updated in room');
     await waitFor(async () => (await a.me()).state.artifact === 'Phá Hồn Tiên', 'artifact saved to DB');
     await one.room.leave();
+  });
+
+  await t.test('system bonuses: active beast, title, guild level and party boost stats and rewards', async () => {
+    const a = await player({
+      realm: 'Kết Đan', x: 1250, y: 650, spirit_stones: 1000, cultivation: 0,
+    }, {
+      title: 'Chiến Thần',
+      beasts: [{ name: 'Văn Thú', stage: 'Trưởng thành', level: 3, intimacy: 100 }],
+      activeBeast: 'Văn Thú',
+      equipment: { weapon: { name: 'Thanh Phong Kiếm', grade: 'Phàm Khí', plus: 0, atk: 5 } },
+    });
+    const b = await player({ map: 'village', x: 800, y: 620 });
+    const { data: { guild } } = await a.post('/api/social/guild/create', { name: 'Bang Bonus' });
+    await pool.query('update guilds set level=3 where id=$1', [guild.id]); // +10%
+    const { data: { party } } = await a.post('/api/social/party/create');
+    await b.post('/api/social/party/join', { id: party.id }); // +10% cùng map (tổng +20%)
+
+    const [one, two] = [await enter(a.token), await enter(b.token)];
+    // maxHp: Kết Đan (288+2*80=448) + beast (extraLv=2*15 + stage=4*5 = 50) = 498
+    assert.equal(one.self().maxHp, 498, 'active beast boosts maxHp');
+    const stonesBefore = one.self().spiritStones;
+    const cultBefore = one.self().cultivation;
+    const vfx = [];
+    one.room.onMessage('vfx', (v) => vfx.push(v));
+    one.room.send('skill', 'normal');
+    await waitFor(() => !one.mob('mob-0').alive, 'mob-0 killed');
+    // dmg = 16 + power(62) + bonus(5 weapon + 6 title + 8 beast = 19) = 97
+    const hit = vfx.find((v) => v.from === a.name);
+    assert.equal(hit.dmg, 97, 'title and beast boost attack bonus');
+    // mob-0 lv1 base 8 stones / 35 cult, +20% (guild lv3 +10%, party 2 same map +10%) => 10 / 42
+    assert.equal(one.self().spiritStones - stonesBefore, 10, 'guild + party boost spirit stones');
+    assert.equal(one.self().cultivation - cultBefore, 42, 'guild + party boost cultivation');
+    await one.room.leave();
+    await two.room.leave();
   });
 });
