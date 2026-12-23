@@ -1,4 +1,4 @@
-// node game-2d/sim.test.js — bot tự chơi từ Phàm Nhân tới 500 Tu Vi cho từng phái.
+// node game-2d/sim.test.js — bot tự chơi từ Phàm Nhân, thu phục linh thú, tới Kim Đan cho từng phái.
 const assert = require('node:assert');
 require('./data.js'); require('./sim.js');
 const PT = globalThis.PT, W = PT.WORLD, DT = 1 / 60;
@@ -12,12 +12,22 @@ for (const sect of ['phap', 'phu']) for (const seed of [7, 99, 1234]) {
   let deaths = 0, last = 0;
   const go = (i, t) => { const d = Math.hypot(t.x - p.x, t.y - p.y) || 1; i.mx = (t.x - p.x) / d; i.my = (t.y - p.y) / d; };
   assert(!sim.breakthrough(), 'chưa đủ Tu Vi thì không đột phá được');
-  while (sim.tuVi < 500 && sim.time < 1800) {
-    const i = idle(), foes = sim.enemies.filter((e) => !e.dummy && e.spawnT <= 0);
+  while ((sim.realm < 3 || p.breakT || !sim.flags.vein) && sim.time < 1800) {
+    const i = idle(), b0 = sim.beast(), foes = sim.enemies.filter((e) => !e.dummy && !e.beast && e.spawnT <= 0);
+    const hz = sim.hazards.find((h) => Math.hypot(h.x - p.x, h.y - p.y) < h.r + 30);
     if (sim.canBreak()) { const b = sim.tuVi; sim.breakthrough(); assert.equal(sim.tuVi, b, 'Tu Vi không bị trừ'); marks[PT.REALMS[sim.realm].name] = Math.round(sim.time); }
     if (sim.realm === 0) { const s = near(sim.stones.filter((s) => s.zone === 'court'), p); if (s) go(i, s); }
     else if (!sim.inField()) go(i, p.y < 720 || p.y > 880 ? { x: 1000, y: 800 } : { x: 1300, y: 800 });
     else if (!sim.flags.stele && !foes.length) { go(i, { x: W.stele.x, y: W.stele.y + 60 }); i.f = sim.nearby() === 'stele'; }
+    else if (sim.realm === 2 && !foes.length && !sim.waveActive && (b0 || sim.flags.beastSlain) && p.hp > (b0?.awake ? 0 : sim.maxHp() * 0.9)) {
+      if (!b0) { go(i, { x: W.retry.x, y: W.retry.y + 60 }); i.f = sim.nearby() === 'retry'; }
+      else {
+        i.aimX = b0.x; i.aimY = b0.y;
+        const d = Math.hypot(b0.x - p.x, b0.y - p.y);
+        i.attack = d < 420 && b0.hp > b0.maxHp * 0.29; i.q = d < 260 && !sim.castFail(); i.f = sim.canTame();
+        if (hz) go(i, { x: 2 * p.x - hz.x + 1, y: 2 * p.y - hz.y }); else if (d > 190) go(i, b0); else go(i, { x: p.x - (b0.y - p.y), y: p.y + (b0.x - p.x) });
+      }
+    } else if (sim.flags.tamed && !sim.flags.vein && !foes.length && !sim.waveActive) { if (!sim.riding()) i.r = true; go(i, { x: W.vein.x - 60, y: W.vein.y + 40 }); i.f = sim.nearby() === 'vein'; }
     else {
       const e = near(foes, p);
       if (e) {
@@ -32,13 +42,43 @@ for (const sect of ['phap', 'phu']) for (const seed of [7, 99, 1234]) {
     if (sim.realm === 0) assert(p.x < W.wallX, 'Phàm Nhân không được xuống núi');
     for (const e of foes) assert(e.x > W.wallX, 'Tà Linh không vào được sân');
   }
-  console.log(sect, 'seed', seed, marks, '500 TV lúc', Math.round(sim.time) + 's', 'đợt', sim.wave, 'diệt', sim.kills, 'trọng thương', deaths);
-  assert.equal(sim.tuVi, 500); assert.equal(sim.realm, 2); assert(!sim.canBreak(), 'Kim Đan khóa tới khi có linh thú');
-  assert.deepEqual([...new Set(stories)].sort(), ['cap', 'field', 'luyenKhi', 'stele', 'trucCo']);
+  console.log(sect, 'seed', seed, marks, 'xong lúc', Math.round(sim.time) + 's', 'đợt', sim.wave, 'diệt', sim.kills, 'trọng thương', deaths);
+  assert(sim.tuVi >= 500); assert.equal(sim.realm, 3); assert(sim.flags.tamed && sim.flags.vein);
+  assert.deepEqual([...new Set(stories)].filter((s) => s !== 'needBeast' && s !== 'slain').sort(), ['beast', 'field', 'kimDan', 'luyenKhi', 'stele', 'tamed', 'trucCo', 'vein']);
   const again = PT.createSim({ sect, save: JSON.parse(JSON.stringify(sim.serialize())) });
-  assert.equal(again.tuVi, 500); assert.equal(again.realm, 2); assert(again.flags.stele);
+  assert.equal(again.tuVi, sim.tuVi); assert.equal(again.realm, 3); assert.equal(again.pet.mode, 'stow');
 }
 // Tọa thiền: cạn linh khí thì chậm hẳn lại, không treo máy được.
 { const s = PT.createSim({ sect: 'phu', random: rng(3) }); for (let t = 0; t < 60; t += DT) s.step(DT, { ...idle(), meditate: true });
   console.log('tọa thiền 60s:', s.tuVi.toFixed(1)); assert(s.tuVi <= 41); }
+// Thu phục: các nhánh trong kịch bản.
+for (const sect of ['phap', 'phu']) {
+  const s = PT.createSim({ sect, random: rng(5), save: { tuVi: 500, realm: 2, flags: { field: true, stele: true } } }), p = s.player;
+  const ev = (type) => s.events.some((e) => e.type === type), sid = (id) => s.events.some((e) => e.type === 'story' && e.id === id);
+  const step = (o = {}, n = 1) => { for (let k = 0; k < n; k++) s.step(DT, { ...idle(), ...o }); };
+  assert(!s.canBreak(), 'Kim Đan khóa tới khi có linh thú');
+  step({ r: true }); assert(!s.riding() && ev('deny'));
+  p.x = W.lair.x - 200; p.y = W.lair.y; step({}, 60);
+  let b = s.beast(); assert(b.awake && sid('beast'));
+  s.events.length = 0; p.invuln = 99; step({ f: true }); assert(!p.tameT && ev('deny'), 'trên 30% máu không thu phục được');
+  // bỏ chạy: linh thú hồi máu
+  b.hp = b.maxHp * 0.5; p.x = 1500; p.y = 800; step({}, 60 * 5); assert(!b.awake && b.hp === b.maxHp);
+  // lỡ đánh chết -> Bia Tái Luyện
+  b.hp = 1; p.x = b.x - 150; p.y = b.y; b.awake = true; const tv = s.tuVi;
+  for (let k = 0; k < 120 && s.beast(); k++) { p.invuln = 9; step({ attack: true, aimX: b.x, aimY: b.y }); }
+  assert(s.flags.beastSlain && sid('slain') && s.tuVi === tv && !s.beast(), 'đánh chết không được Tu Vi');
+  assert.equal(PT.createSim({ sect, save: s.serialize() }).beast(), null);
+  p.x = W.retry.x; p.y = W.retry.y + 60; step({ f: true }); b = s.beast(); assert(b && b.hp === b.maxHp && !s.flags.beastSlain);
+  // thu phục dưới 30%
+  step({}, 60); p.x = b.x - 120; p.y = b.y; b.awake = true; b.hp = b.maxHp * 0.29; p.invuln = 9; b.gap = 9;
+  assert.equal(s.nearby(), 'tame'); step({ f: true }); step({}, 100);
+  assert(s.flags.tamed && s.pet.mode === 'guide' && !s.beast() && s.canBreak());
+  // linh thú dẫn đường tới Mạch Đá Cạn
+  for (let k = 0; k < 60 * 8; k++) { p.x = s.pet.x - 60; p.y = s.pet.y; p.invuln = 9; step(); }
+  assert(Math.hypot(s.pet.x - W.vein.x, s.pet.y - W.vein.y) < 120, 'linh thú tới được mạch đá');
+  const hp0 = s.maxHp(), k0 = p.hp / hp0; step({ r: true }); assert(s.riding());
+  assert(Math.abs(s.maxHp() / hp0 - s.sect.ride.hp) < 0.01 && Math.abs(p.hp / s.maxHp() - k0) < 0.01, 'cưỡi thú không hồi máu chùa');
+  step({ r: true }); assert.equal(s.pet.mode, 'stow');
+  assert(s.breakthrough() && s.realm === 3);
+}
 console.log('OK');

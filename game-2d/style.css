@@ -51,6 +51,13 @@ input::placeholder { color: #95a1c2; }
 #quest li.done { color: #93a0c0; } #quest li.done::before { background: var(--gold); }
 #banner { position: absolute; top: 19%; left: 0; right: 0; text-align: center; font-size: 40px; color: #ffe7ae; text-shadow: 0 2px 10px #060914, 0 0 3px #060914; opacity: 0; transition: opacity .35s; }
 #banner.on, #toast.on { opacity: 1; }
+#boss { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); width: min(440px, calc(100vw - 660px)); min-width: 220px; text-align: center; text-shadow: 0 1px 4px #000, 0 0 3px #000; }
+#boss b { font: 700 22px Philosopher, Palatino, serif; color: #ffe7ae; }
+#boss div { position: relative; height: 14px; background: #080c18; border: 1px solid #a98842; border-radius: 4px; overflow: hidden; }
+#boss i { position: absolute; inset: 0; background: #c53d3d; transform-origin: left; }
+#boss.weak i { background: #d9a02b; }
+#boss u { position: absolute; left: 30%; top: 0; bottom: 0; width: 2px; background: #fff; }
+#boss span { font-size: 13px; }
 #break { position: absolute; left: 50%; bottom: 190px; transform: translateX(-50%); font-size: 20px; padding: 12px 30px; pointer-events: auto; box-shadow: 0 0 34px rgba(255, 211, 107, .6); }
 #break kbd { margin-left: 8px; padding: 2px 7px; background: #2a1a02; color: var(--gold); border-radius: 4px; }
 #hint, #toast { position: absolute; left: 50%; transform: translateX(-50%); padding: 7px 16px; background: var(--panel); border-radius: 6px; white-space: nowrap; }

@@ -9,6 +9,9 @@
     spawn: { x: 560, y: 860 },
     master: { x: 560, y: 590 },
     stele: { x: 1760, y: 470 },
+    lair: { x: 2640, y: 1060, r: 330 },  // nơi linh thú giữ mạch đá
+    retry: { x: 2290, y: 1200 },         // Bia Tái Luyện
+    vein: { x: 2860, y: 560 },           // Mạch Đá Cạn
   };
 
   // Kịch bản mục 3: Tu Vi tích lũy, không trừ về 0 khi đột phá.
@@ -19,8 +22,9 @@
     { name: 'Kim Đan Kỳ', from: 500, max: 1000, power: 3.2, hp: 320 },
     { name: 'Viên Mãn – Độ Kiếp', from: 1000, max: 1000, power: 4.5, hp: 450 },
   ];
-  PT.LAST_REALM = 2;           // bản này dừng ở Trúc Cơ: lên Kim Đan cần thu phục linh thú (Giai đoạn 4)
-  PT.TUVI_CAP = 500;
+  PT.LAST_REALM = 3;
+  // Trúc Cơ kẹt ở 500 tới khi có linh thú; Kim Đan dừng ở 999 vì mốc 1.000 cần hạ Ảnh Vệ Phong Thần (chương sau).
+  PT.tuViCap = (realm) => (realm < 3 ? 500 : 999);
 
   PT.TUNE = {
     atk: 10, speed: 215, mana: 100,
@@ -29,7 +33,8 @@
     meditateRate: 8,           // kịch bản mục 7: 8–10 Tu Vi/giây
     khiMax: 40, khiRegen: 0.8, khiPerKill: 3, // linh khí quanh thân: tọa thiền rút cạn, diệt Tà Linh trả lại
     arrayKillBonus: 1.5,
-    steleTuVi: 15,
+    steleTuVi: 15, tameTuVi: 60, veinTuVi: 20,
+    tameHp: 0.3, tameRange: 210, tameTime: 1.5, arrayBeastBonus: 1.3,
     pickup: 135, waveGap: 3.5, eliteEvery: 4,
   };
 
@@ -49,7 +54,8 @@
       desc: 'Sát thương diện rộng, hồi linh lực nhanh. Mỗi đòn luân chuyển Kim, Mộc, Thủy, Hỏa, Thổ.',
       attack: 'Ngũ Hành Đạn', array: 'Bát Quái Ngũ Hành Trận',
       arrayDesc: 'Gây sát thương liên tục, đứng trong trận tọa thiền nhanh hơn',
-      beast: 'Băng Hỏa Kỳ Lân',
+      beast: 'Băng Hỏa Kỳ Lân', rideText: 'Máu tối đa +35%, giảm 30% sát thương nhận vào',
+      ride: { hp: 1.35, taken: 0.7, control: 1, pickup: 1 },
       cd: 0.5, mul: 0.85, speed: 430, splash: 58, manaRegen: 9,
       q: { r: 135, dur: 6, cd: 10, mana: 45, tick: 0.5, mul: 0.45, meditate: 1.6 },
     },
@@ -58,7 +64,8 @@
       desc: 'Ném bùa tự tìm mục tiêu. Đủ ba lá bùa dính trên một mục tiêu thì trói chân nó.',
       attack: 'Trấn Tà Phù', array: 'Thiên Can Địa Chi Trận',
       arrayDesc: 'Gây choáng rồi giữ chân kẻ địch, tăng sát thương lên kẻ bị trói',
-      beast: 'Cửu Vĩ Hồ',
+      beast: 'Cửu Vĩ Hồ', rideText: 'Khống chế lâu hơn 40%, phạm vi hút linh khí rộng gấp đôi',
+      ride: { hp: 1, taken: 1, control: 1.4, pickup: 2.2 },
       cd: 0.4, mul: 1, speed: 540, splash: 0, manaRegen: 5.5,
       q: { r: 140, dur: 5.5, cd: 11, mana: 45, tick: 0.5, mul: 0.22, stun: 1.5, restun: 2.4 },
       stacks: 3, root: 1.6, rootBonus: 1.25,
@@ -72,6 +79,13 @@
     troc: { name: 'Trọc Khí Tà Linh', hp: 95, speed: 50, dmg: 15, tuVi: 5, r: 27, reach: 58, wind: 0.65, cd: 1.6, heavy: 0.4 },
     dai: { name: 'Đại Tà Linh', hp: 340, speed: 56, dmg: 22, tuVi: 14, r: 42, reach: 105, wind: 0.85, cd: 2.2, heavy: 0.12, elite: true },
   };
+
+  // Linh thú thí luyện. moves: chuỗi chiêu lặp lại, dưới 50% máu thì ra chiêu dồn dập hơn.
+  PT.BEASTS = {
+    phap: { name: 'Băng Hỏa Kỳ Lân', hp: 1700, speed: 120, r: 38, reach: 100, heavy: 0.05, elite: true, gap: 1.1, moves: ['charge', 'fire', 'ice'] },
+    phu: { name: 'Cửu Vĩ Hồ', hp: 1700, speed: 135, r: 34, reach: 95, heavy: 0.05, elite: true, gap: 1.0, moves: ['foxfire', 'blink', 'charm'] },
+  };
+  PT.BEAST_DMG = { claw: 22, charge: 32, fire: 26, ice: 15, foxfire: 15, charm: 20 };
 
   PT.STORY = {
     start: (s) => [
@@ -93,10 +107,37 @@
     ],
     trucCo: (s) => [
       [`Trưởng môn ${s.name} (truyền âm)`, 'Trúc Cơ đã thành! Mau trở về: một linh thú cổ đại vừa nổi loạn ở rìa linh mạch.'],
-      ['', `${s.beast} đang gào thét giữ mạch đá. Thí luyện thu phục sẽ mở ở chương kế tiếp; trong lúc chờ, hãy tiếp tục trừ Tà Linh để tích lũy tới 500 Tu Vi.`],
+      [`Trưởng môn ${s.name} (truyền âm)`, `Đó là ${s.beast}, đang gào thét giữ mạch đá ở phía đông. Dụ nó vào trận pháp mà bào mòn, khi nó kiệt sức hãy dùng Thu Phục Ấn. Chớ giết nó.`],
     ],
-    cap: (s) => [
-      ['', `500 Tu Vi, Trúc Cơ viên mãn. Muốn kết Kim Đan phải thu phục được ${s.beast}. Hết phần chơi của bản này.`],
+    beast: (s) => [
+      [s.beast, s.beast === 'Cửu Vĩ Hồ'
+        ? 'Chín chiếc đuôi xòe rộng chắn ngang mạch đá. Tiếng gào của nó nghe như lời cảnh báo hơn là khiêu chiến.'
+        : 'Nửa thân phủ băng, nửa thân rực lửa, nó đứng chắn ngang mạch đá. Tiếng gào của nó nghe như lời cảnh báo hơn là khiêu chiến.'],
+    ],
+    slain: (s) => [
+      ['', `${s.beast} gục xuống, nhưng tinh hồn không tan biến. Nó hóa thành vệt sáng bay về Bia Tái Luyện ở phía tây khu vực.`],
+      ['', 'Đến bia và nhấn F để triệu hồi lại thí luyện. Lần này hãy dừng tay khi nó còn dưới 30% máu.'],
+    ],
+    tamed: (s) => [
+      [s.beast, `Ấn thu phục lặng lẽ tan vào trán linh thú. ${s.beast} cúi đầu quy thuận.`],
+      [s.beast, 'Nó không tấn công nữa mà quay đầu nhìn về phía bắc, như muốn dẫn bạn tới một nơi. Hãy đi theo, hoặc nhấn R để cưỡi.'],
+    ],
+    vein: (s) => [
+      ['Mạch Đá Cạn', 'Lòng mạch trơ đáy, không còn một tia linh khí. Dưới đáy vết nứt lại là ấn ký kim sắc ấy.'],
+      ['Mạch Đá Cạn', `${s.beast} áp mình lên vết nứt, như thể bấy lâu nay vẫn làm vậy. Có thật nó là kẻ phá hoại linh mạch?`],
+    ],
+    needBeast: (s) => [
+      ['', `500 Tu Vi, Trúc Cơ viên mãn. Muốn kết Kim Đan, trước hết phải thu phục được ${s.beast} ở phía đông.`],
+    ],
+    tamedMaster: (s) => [
+      [`Trưởng môn ${s.name}`, `${s.beast} đã nhận con làm chủ? Tốt. Tích lũy đủ 500 Tu Vi rồi kết Kim Đan. Còn chuyện mạch đá... con chớ hỏi nhiều.`],
+    ],
+    kimDan: (s) => [
+      ['', 'Kim Đan ngưng tụ trong đan điền. Mảnh đá quê nhà bỗng nóng rực: quanh sơn môn còn ba điểm linh mạch khô cạn, và một mật thất bị phong ấn.'],
+      ['', `Bí mật tông môn và Ảnh Vệ Phong Thần sẽ mở ở chương sau. Bạn vẫn có thể cùng ${s.beast} tiếp tục trừ Tà Linh.`],
+    ],
+    cap: () => [
+      ['', '999 Tu Vi. Bước cuối tới viên mãn phải vượt qua Ảnh Vệ Phong Thần ở chương sau. Hết phần chơi của bản này.'],
     ],
   };
 })(globalThis);

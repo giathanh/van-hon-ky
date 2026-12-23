@@ -1,7 +1,7 @@
 // Luật chơi thuần, không đụng DOM hay canvas. Bản 3D có thể dùng lại nguyên file này:
 // gọi step(dt, input) mỗi khung hình, đọc sim.* để vẽ và lấy sim.events để phát hiệu ứng.
 (function (g) {
-  const PT = g.PT, { WORLD: W, REALMS, TUNE: T, SECTS, ENEMIES, ELEMENTS } = PT;
+  const PT = g.PT, { WORLD: W, REALMS, TUNE: T, SECTS, ENEMIES, ELEMENTS, BEASTS, BEAST_DMG } = PT;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -12,6 +12,8 @@
     [2050, 1330, 30, 'rock'], [2180, 660, 26, 'dead'], [2420, 1080, 36, 'rock'], [2520, 380, 30, 'rock'], [2720, 760, 24, 'dead'],
     [2760, 1320, 24, 'dead'], [2300, 1420, 24, 'dead'], [1260, 1430, 28, 'rock'], [2860, 260, 28, 'rock'], [1900, 1080, 22, 'dead'],
   ].map(([x, y, r, kind]) => ({ x, y, r, kind }));
+
+  const PROPS = [W.stele, W.retry, W.vein];
 
   PT.createSim = function (opts) {
     const rnd = opts.random || Math.random;
@@ -26,15 +28,20 @@
       wave: save.wave || 0, waveActive: false, waveTimer: 1.5, waveQueue: [], waveTotal: 0,
       flags: Object.assign({}, save.flags),
       enemies: [], shots: [], arrays: [], stones: [], motes: [], stoneTimers: [], events: [],
+      hazards: [], pet: null,   // hazards: vùng báo trước của linh thú; pet: linh thú đã quy thuận
     };
     const p = (sim.player = {
       x: W.spawn.x, y: W.spawn.y, r: 15, face: 1, aim: 0, moving: false, walk: 0,
       hp: 1, mana: T.mana, atkCd: 0, atkAnim: 0, qCd: 0, element: 0,
-      meditating: false, medLock: 0, invuln: 0, hurtT: 0, down: 0, breakT: 0, combatT: 0,
+      meditating: false, medLock: 0, invuln: 0, hurtT: 0, down: 0, breakT: 0, combatT: 0, slow: 0, tameT: 0,
     });
 
     const emit = (type, data) => sim.events.push(Object.assign({ type }, data));
-    sim.maxHp = () => Math.round(REALMS[sim.realm].hp * (1 + 0.2 * sim.progress()));
+    const NO_RIDE = { hp: 1, taken: 1, control: 1, pickup: 1 };
+    sim.riding = () => !!sim.pet && sim.pet.mode === 'ride';
+    const bonus = () => (sim.riding() ? sect.ride : NO_RIDE);
+    sim.beast = () => sim.enemies.find((e) => e.beast && !e.dead) || null;
+    sim.maxHp = () => Math.round(REALMS[sim.realm].hp * (1 + 0.2 * sim.progress()) * bonus().hp);
     sim.progress = () => {
       const r = REALMS[sim.realm];
       return r.max > r.from ? clamp((sim.tuVi - r.from) / (r.max - r.from), 0, 1) : 1;
@@ -42,7 +49,7 @@
     sim.atk = () => T.atk * REALMS[sim.realm].power * (1 + 0.2 * sim.progress());
     sim.inField = () => p.x > W.wallX + 40;
     sim.gateOpen = () => sim.realm >= 1;
-    sim.canBreak = () => sim.realm < PT.LAST_REALM && sim.tuVi >= REALMS[sim.realm].max && !p.breakT && !p.down;
+    sim.canBreak = () => sim.realm < PT.LAST_REALM && sim.tuVi >= REALMS[sim.realm].max && (sim.realm !== 2 || !!sim.flags.tamed) && !p.breakT && !p.down && !p.tameT;
     sim.serialize = () => ({
       v: 1, name: sim.name, tuVi: sim.tuVi, realm: sim.realm, khi: sim.khi, kills: sim.kills,
       dummyTuVi: sim.dummyTuVi, wave: sim.waveActive ? sim.wave - 1 : sim.wave, flags: sim.flags,
@@ -51,10 +58,14 @@
 
     function gain(n, source, at) {
       const before = sim.tuVi;
-      sim.tuVi = Math.min(PT.TUVI_CAP, sim.tuVi + n);
+      const cap = PT.tuViCap(sim.realm);
+      sim.tuVi = Math.min(cap, sim.tuVi + n);
       const got = sim.tuVi - before;
       if (got > 0 && source !== 'thien') emit('gain', { n: got, source, x: at.x, y: at.y });
-      if (before < PT.TUVI_CAP && sim.tuVi >= PT.TUVI_CAP && sim.realm === PT.LAST_REALM) emit('story', { id: 'cap' });
+      if (before < cap && sim.tuVi >= cap) {
+        if (sim.realm === 3) emit('story', { id: 'cap' });
+        else if (sim.realm === 2 && !sim.flags.tamed && source !== 'thu') emit('story', { id: 'needBeast' });
+      }
       return got;
     }
 
@@ -63,7 +74,7 @@
       let x, y;
       for (let i = 0; i < 40; i++) {
         x = x0 + rnd() * (x1 - x0); y = y0 + rnd() * (y1 - y0);
-        if (!blocked(x, y, 40) && Math.hypot(x - W.stele.x, y - W.stele.y) > 80 && (!ok || ok(x, y))) break;
+        if (!blocked(x, y, 40) && PROPS.every((o) => Math.hypot(x - o.x, y - o.y) > 80) && (!ok || ok(x, y))) break;
       }
       return { x, y };
     }
@@ -95,6 +106,15 @@
       });
     });
 
+    function summonBeast() {
+      const d = BEASTS[sim.sectId];
+      sim.enemies.push({
+        id: nextId++, kind: 'beast', beast: true, def: d, name: d.name, x: W.lair.x, y: W.lair.y, r: d.r, hp: d.hp, maxHp: d.hp,
+        spawnT: 0.8, wind: 0, stun: 0, root: 0, slow: 0, burn: 0, burnTick: 0, burnDmg: 0, stacks: 0, vx: 0, vy: 0, flash: 0,
+        face: -1, seed: 0, arrayId: 0, restun: 0, awake: false, act: null, actT: 0, gap: 1, move: 0, walk: 0, moving: false, alpha: 1,
+      });
+    }
+
     function startWave() {
       sim.wave++;
       sim.waveActive = true;
@@ -112,6 +132,8 @@
     function hurt(e, dmg, o = {}) {
       if (e.dead || e.spawnT > 0) return;
       if (sim.sectId === 'phu' && (e.root > 0 || e.stun > 0)) dmg *= sect.rootBonus;
+      if (e.beast && sim.arrays.some((a) => dist(a, e) < a.r + e.r * 0.5)) { dmg *= T.arrayBeastBonus; sim.flags.beastArray = true; }
+      if (e.beast && p.tameT > 0) return;
       e.flash = 0.12;
       if (o.kb && !e.dummy) {
         const k = o.kb * (e.def.heavy ?? 1), a = o.angle || 0;
@@ -129,6 +151,12 @@
 
     function kill(e) {
       e.dead = true;
+      if (e.beast) {
+        sim.flags.beastSlain = true; sim.hazards = [];
+        emit('kill', { x: e.x, y: e.y, r: e.r, kind: e.kind, elite: true });
+        emit('story', { id: 'slain' });
+        return;
+      }
       sim.kills++;
       sim.khi = Math.min(T.khiMax, sim.khi + T.khiPerKill);
       const inArray = sim.arrays.some((a) => dist(a, e) < a.r + e.r * 0.5);
@@ -144,7 +172,8 @@
     }
 
     function hurtPlayer(dmg, from) {
-      if (p.invuln > 0 || p.down > 0 || p.breakT > 0) return;
+      if (p.invuln > 0 || p.down > 0 || p.breakT > 0 || p.tameT > 0) return;
+      dmg *= bonus().taken;
       p.hp -= dmg; p.invuln = 0.45; p.hurtT = 0.3; p.medLock = 1; p.combatT = 4; p.meditating = false;
       emit('hurt', { x: p.x, y: p.y, n: Math.round(dmg) });
       if (p.hp <= 0) {
@@ -178,7 +207,11 @@
       emit('array', { x, y, r: q.r, kind: sim.sectId });
     }
 
-    sim.nearby = () => (p.down ? null
+    sim.canTame = () => { const b = sim.beast(); return !!b && b.awake && b.hp < b.maxHp * T.tameHp && dist(p, b) < T.tameRange + b.r; };
+    sim.nearby = () => (p.down || p.tameT ? null
+      : sim.canTame() ? 'tame'
+      : sim.flags.beastSlain && dist(p, W.retry) < 105 ? 'retry'
+      : sim.flags.tamed && dist(p, W.vein) < 115 ? 'vein'
       : dist(p, W.stele) < 105 ? 'stele'
       : dist(p, W.master) < 95 ? 'master' : null);
     function interact() {
@@ -186,15 +219,53 @@
       if (what === 'stele') {
         if (!sim.flags.stele) { sim.flags.stele = true; gain(T.steleTuVi, 'bia', W.stele); }
         emit('story', { id: 'stele' });
-      } else if (what === 'master') emit('story', { id: ['start', 'luyenKhi', 'trucCo'][sim.realm] });
+      } else if (what === 'master') emit('story', { id: sim.realm === 2 && sim.flags.tamed ? 'tamedMaster' : ['start', 'luyenKhi', 'trucCo', 'kimDan'][sim.realm] });
+      else if (what === 'tame') {
+        p.tameT = T.tameTime; p.meditating = false; p.moving = false; sim.hazards = []; sim.shots = [];
+        const b = sim.beast(); b.act = null; b.alpha = 1; b.moving = false; b.vx = b.vy = b.burn = b.flash = 0;
+        emit('tameStart', { x: b.x, y: b.y });
+      } else if (what === 'retry') { sim.flags.beastSlain = false; summonBeast(); emit('retry', { x: W.lair.x, y: W.lair.y }); }
+      else if (what === 'vein') {
+        if (!sim.flags.vein) { sim.flags.vein = true; gain(T.veinTuVi, 'bia', W.vein); if (sim.pet.mode === 'guide') sim.pet.mode = 'follow'; }
+        emit('story', { id: 'vein' });
+      } else {
+        const b = sim.beast();
+        if (b && b.awake && dist(p, b) < T.tameRange + b.r) emit('deny', { text: 'Linh thú còn hung hãn, hãy hạ nó xuống dưới 30% máu' });
+      }
     }
+
+    function finishTame() {
+      const b = sim.beast();
+      sim.enemies = sim.enemies.filter((e) => e !== b);
+      sim.flags.tamed = true; sim.flags.beastSlain = false;
+      sim.pet = { x: b.x, y: b.y, face: b.face, mode: 'guide', walk: 0, moving: false };
+      gain(T.tameTuVi, 'thu', b);
+      emit('tamed', { x: b.x, y: b.y });
+      emit('story', { id: 'tamed' });
+    }
+
+    // R: lên thú cưỡi hoặc cất đi. Giữ nguyên tỉ lệ máu để không thể bật tắt mà hồi máu.
+    function toggleRide() {
+      if (!sim.pet) return emit('deny', { text: `Chưa có thú cưỡi. Hãy thu phục ${sect.beast}` });
+      const k = p.hp / sim.maxHp();
+      sim.pet.mode = sim.riding() ? 'stow' : 'ride';
+      p.hp = k * sim.maxHp();
+      emit('ride', { x: p.x, y: p.y, on: sim.riding() });
+    }
+
+    // Nơi cần tới của nhiệm vụ hiện tại, để vẽ mũi tên chỉ đường.
+    sim.goal = () => (sim.realm === 1 && !sim.flags.stele ? W.stele
+      : sim.realm < 2 ? null
+      : sim.flags.beastSlain ? W.retry
+      : !sim.flags.tamed ? sim.beast() || W.lair
+      : !sim.flags.vein ? W.vein : null);
 
     sim.breakthrough = function () {
       if (!sim.canBreak()) return false;
       sim.realm++;
       p.breakT = 1.6; p.hp = sim.maxHp(); p.mana = T.mana; p.meditating = false;
       sim.khi = T.khiMax;
-      for (const e of sim.enemies) if (!e.dummy && dist(e, p) < 320) {
+      for (const e of sim.enemies) if (!e.dummy && !e.beast && dist(e, p) < 320) {
         const a = Math.atan2(e.y - p.y, e.x - p.x);
         e.vx += Math.cos(a) * 620; e.vy += Math.sin(a) * 620; e.stun = Math.max(e.stun, 1.2); e.wind = 0;
       }
@@ -207,18 +278,20 @@
         const d = dist(o, b), m = o.r + b.r;
         if (d < m) { const k = d ? m / d : 1; o.x = b.x + (o.x - b.x) * k + (d ? 0 : m); o.y = b.y + (o.y - b.y) * k; }
       }
-      const d = dist(o, W.stele);
-      if (d < o.r + 26 && d) { o.x = W.stele.x + ((o.x - W.stele.x) * (o.r + 26)) / d; o.y = W.stele.y + ((o.y - W.stele.y) * (o.r + 26)) / d; }
+      for (const b of PROPS) {
+        const d = dist(o, b), m = o.r + 26;
+        if (d < m && d) { o.x = b.x + ((o.x - b.x) * m) / d; o.y = b.y + ((o.y - b.y) * m) / d; }
+      }
     }
 
     function stepPlayer(dt, inp) {
       p.atkCd -= dt; p.atkAnim = Math.max(0, p.atkAnim - dt); p.qCd = Math.max(0, p.qCd - dt);
-      p.invuln -= dt; p.hurtT -= dt; p.medLock -= dt; p.combatT -= dt;
+      p.invuln -= dt; p.hurtT -= dt; p.medLock -= dt; p.combatT -= dt; p.slow = Math.max(0, p.slow - dt);
       if (p.down > 0) {
         p.down -= dt;
         if (p.down <= 0) {
           p.down = 0; p.x = W.spawn.x; p.y = W.spawn.y; p.hp = sim.maxHp(); p.mana = T.mana; p.invuln = 1;
-          sim.enemies = sim.enemies.filter((e) => e.dummy);
+          sim.enemies = sim.enemies.filter((e) => e.dummy || e.beast); sim.hazards = [];
           sim.shots = []; sim.waveQueue = []; sim.arrays = [];
           if (sim.waveActive) { sim.wave--; sim.waveActive = false; }
           sim.waveTimer = 1.5;
@@ -226,7 +299,9 @@
         }
         return;
       }
-      if (p.breakT > 0) { p.breakT = Math.max(0, p.breakT - dt); p.moving = false; if (!p.breakT) emit('story', { id: ['', 'luyenKhi', 'trucCo'][sim.realm] }); return; }
+      if (p.breakT > 0) { p.breakT = Math.max(0, p.breakT - dt); p.moving = false; if (!p.breakT) emit('story', { id: ['', 'luyenKhi', 'trucCo', 'kimDan'][sim.realm] }); return; }
+      if (p.tameT > 0) { p.tameT = Math.max(0, p.tameT - dt); if (!p.tameT) finishTame(); return; }
+      if (inp.r) toggleRide();
 
       p.aim = Math.atan2(inp.aimY - p.y, inp.aimX - p.x);
       const wasMed = p.meditating;
@@ -234,7 +309,7 @@
       let l = Math.hypot(inp.mx, inp.my);
       p.moving = l > 0 && !p.meditating;
       if (p.moving) {
-        const ox = p.x, sp = T.speed * dt;
+        const ox = p.x, sp = T.speed * (p.slow > 0 ? 0.55 : 1) * dt;
         p.x += (inp.mx / Math.max(1, l)) * sp; p.y += (inp.my / Math.max(1, l)) * sp;
         p.walk += dt * 10;
         collide(p);
@@ -270,6 +345,7 @@
 
     function stepWaves(dt) {
       if (!sim.inField() || p.down) return;
+      if (sim.beast() && dist(p, W.lair) < 600) return; // không gọi thêm Tà Linh khi đang thí luyện
       if (!sim.waveActive) {
         sim.waveTimer -= dt;
         if (sim.waveTimer <= 0) startWave();
@@ -283,7 +359,7 @@
           (x, y) => Math.hypot(x - p.x, y - p.y) > 300);
         makeEnemy(kind, s.x, s.y);
       }
-      if (!sim.waveQueue.length && !sim.enemies.some((e) => !e.dummy)) {
+      if (!sim.waveQueue.length && !sim.enemies.some((e) => !e.dummy && !e.beast)) {
         sim.waveActive = false; sim.waveTimer = T.waveGap;
         for (const m of sim.motes) m.pull = true;
         emit('clear', { n: sim.wave });
@@ -304,6 +380,7 @@
         e.x += e.vx * dt; e.y += e.vy * dt;
         const f = Math.exp(-7 * dt); e.vx *= f; e.vy *= f;
 
+        if (e.beast) { stepBeast(e, dt); continue; }
         if (e.stun > 0) { e.stun -= dt; e.wind = 0; }
         else {
           const d = dist(e, p), a = Math.atan2(p.y - e.y, p.x - e.x), def = e.def;
@@ -338,6 +415,105 @@
       }
     }
 
+    // ---------- Linh thú ----------
+    function hazard(x, y, r, dur, kind, extra) { sim.hazards.push(Object.assign({ x: clamp(x, W.wallX + 40, W.w - 40), y: clamp(y, 190, W.h - 50), r, dur, t: 0, kind, dmg: BEAST_DMG[kind] }, extra)); }
+    function fan(e, n, spread, speed, kind, color) {
+      const a = Math.atan2(p.y - e.y, p.x - e.x);
+      for (let i = 0; i < n; i++) {
+        const q = a + (i / (n - 1) - 0.5) * spread;
+        sim.shots.push({ x: e.x, y: e.y, vx: Math.cos(q) * speed, vy: Math.sin(q) * speed, life: 2.4, dmg: BEAST_DMG[kind], mine: false, kind, color, slow: kind === 'ice' ? 1.2 : 0, r: 10 });
+      }
+    }
+    function startMove(e, m) {
+      e.act = m; e.wind = 0;
+      e.dir = Math.atan2(p.y - e.y, p.x - e.x);
+      if (m === 'claw') { e.actT = 0.6; hazard(e.x, e.y, e.def.reach, 0.6, 'claw', { owner: e.id }); }
+      if (m === 'charge') e.actT = 0.8;
+      if (m === 'fire') {
+        e.actT = 1.1; hazard(p.x, p.y, 72, 1, 'fire');
+        for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.28 + rnd(), d = 110 + rnd() * 90; hazard(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 64, 1 + rnd() * 0.5, 'fire'); }
+      }
+      if (m === 'ice' || m === 'foxfire') e.actT = 0.65;
+      if (m === 'blink') e.actT = 0.5;
+      if (m === 'charm') { e.actT = 1.2; hazard(p.x, p.y, 125, 1.15, 'charm', { slow: 1.8 }); }
+      emit('beastAct', { act: m, x: e.x, y: e.y });
+    }
+    function stepBeast(e, dt) {
+      if (p.tameT > 0) return;
+      const def = e.def, home = dist(e, W.lair), d = dist(e, p), rage = e.hp < e.maxHp * 0.5;
+      e.moving = false;
+      if (!e.awake) {
+        if (!p.down && d < 330) {
+          e.awake = true; e.gap = 1.2;
+          if (!sim.flags.beastMet) { sim.flags.beastMet = true; emit('story', { id: 'beast' }); }
+          emit('roar', { x: e.x, y: e.y });
+        } else {
+          e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.15 * dt); e.alpha = 1;
+          if (home > 12) walk(e, Math.atan2(W.lair.y - e.y, W.lair.x - e.x), def.speed, dt);
+        }
+        return;
+      }
+      if (p.down || dist(p, W.lair) > 640) { e.awake = false; e.act = null; e.stun = 0; sim.hazards = []; return; }
+      if (e.stun > 0 && e.act !== 'dash') {
+        e.stun -= dt;
+        if (e.act) { e.act = null; e.alpha = 1; e.gap = def.gap; sim.hazards = sim.hazards.filter((h) => h.owner !== e.id); }
+        return;
+      }
+      if (e.act) {
+        e.actT -= dt;
+        if (e.act === 'dash') {
+          e.x += Math.cos(e.dir) * 720 * dt; e.y += Math.sin(e.dir) * 720 * dt; e.walk += dt * 22; e.moving = true;
+          if (dist(e, p) < e.r + p.r + 12) hurtPlayer(BEAST_DMG.charge, e);
+        } else if (e.act !== 'charge' || e.actT > 0.25) e.face = p.x >= e.x ? 1 : -1;
+        if (e.act === 'charge' && e.actT > 0.25) e.dir = Math.atan2(p.y - e.y, p.x - e.x);
+        if (e.act === 'blink') e.alpha = clamp(e.actT / 0.5, 0.05, 1);
+        if (e.actT <= 0) {
+          const was = e.act; e.act = null; e.gap = def.gap * (rage ? 0.65 : 1);
+          if (was === 'charge') { e.act = 'dash'; e.actT = 0.65; }
+          if (was === 'ice') fan(e, rage ? 9 : 6, 1.3, 290, 'ice', '#8fdcff');
+          if (was === 'foxfire') fan(e, 9, rage ? 4.2 : 2.4, 240, 'foxfire', '#ff9d5c');
+          if (was === 'blink') {
+            const a = Math.atan2(e.y - p.y, e.x - p.x) + Math.PI;
+            e.x = p.x + Math.cos(a) * 78; e.y = p.y + Math.sin(a) * 78; e.alpha = 1;
+            emit('blink', { x: e.x, y: e.y }); bound(e); startMove(e, 'claw');
+          }
+        }
+        bound(e);
+        return;
+      }
+      e.gap -= dt; e.face = p.x >= e.x ? 1 : -1;
+      if (e.gap <= 0) {
+        if (d < def.reach && !e.clawed) { e.clawed = true; startMove(e, 'claw'); }
+        else { e.clawed = false; startMove(e, def.moves[e.move++ % def.moves.length]); }
+        return;
+      }
+      if (e.root <= 0 && d > def.reach * 0.75) walk(e, Math.atan2(p.y - e.y, p.x - e.x), def.speed * (e.slow > 0 ? 0.5 : 1) * (rage ? 1.2 : 1), dt);
+    }
+    function walk(e, a, sp, dt) { e.x += Math.cos(a) * sp * dt; e.y += Math.sin(a) * sp * dt; e.walk += dt * sp * 0.06; e.moving = true; if (!e.awake) e.face = Math.cos(a) >= 0 ? 1 : -1; bound(e); }
+    function bound(e) { collide(e); e.x = clamp(e.x, W.wallX + 50, W.w - 50); e.y = clamp(e.y, 200, W.h - 60); }
+
+    function stepHazards(dt) {
+      for (const h of sim.hazards) {
+        h.t += dt;
+        if (h.t < h.dur) continue;
+        emit('boom', { x: h.x, y: h.y, r: h.r, kind: h.kind });
+        if (dist(h, p) < h.r + p.r * 0.5) { if (h.slow && p.invuln <= 0) p.slow = h.slow; hurtPlayer(h.dmg, h); }
+      }
+      sim.hazards = sim.hazards.filter((h) => h.t < h.dur);
+    }
+
+    function stepPet(dt) {
+      const m = sim.pet;
+      if (!m || m.mode === 'stow') return;
+      m.moving = false;
+      if (m.mode === 'ride') { m.x = p.x; m.y = p.y; m.face = p.face; m.moving = p.moving; if (p.moving) m.walk += dt * 13; return; }
+      const guide = m.mode === 'guide', to = guide ? { x: W.vein.x - 75, y: W.vein.y + 30 } : p, d = dist(m, to);
+      if (guide ? d > 12 && dist(m, p) < 300 : d > 90) {
+        const a = Math.atan2(to.y - m.y, to.x - m.x), sp = guide ? 200 : Math.min(420, 120 + d);
+        m.x += Math.cos(a) * sp * dt; m.y += Math.sin(a) * sp * dt; m.walk += dt * 12; m.moving = true; m.face = Math.cos(a) >= 0 ? 1 : -1;
+      }
+    }
+
     function stepArrays(dt) {
       for (const a of sim.arrays) {
         a.t += dt; a.tick -= dt;
@@ -347,9 +523,9 @@
           if (e.dead || e.spawnT > 0 || dist(a, e) > a.r + e.r * 0.4) continue;
           if (a.kind === 'phu') {
             const k = e.def.elite ? 0.5 : 1;
-            if (e.arrayId !== a.id) { e.arrayId = a.id; e.stun = Math.max(e.stun, sect.q.stun * k); e.restun = sect.q.restun; emit('bind', { x: e.x, y: e.y }); }
+            if (e.arrayId !== a.id) { e.arrayId = a.id; e.stun = Math.max(e.stun, sect.q.stun * k * bonus().control); e.restun = sect.q.restun; emit('bind', { x: e.x, y: e.y }); }
             e.restun -= dt;
-            if (e.restun <= 0) { e.restun = sect.q.restun; e.stun = Math.max(e.stun, 0.8 * k); }
+            if (e.restun <= 0) { e.restun = sect.q.restun; e.stun = Math.max(e.stun, 0.8 * k * bonus().control); }
             if (e.def.elite) e.slow = 0.2; else e.root = Math.max(e.root, 0.15);
           }
           if (tick) hurt(e, sim.atk() * sect.q.mul, { dot: true, color: sect.color });
@@ -362,7 +538,7 @@
       const angle = Math.atan2(s.vy, s.vx);
       if (s.kind === 'phu') {
         hurt(e, s.dmg, { angle, kb: 90, color: '#ffe39a' });
-        if (!e.dead && ++e.stacks >= sect.stacks) { e.stacks = 0; e.root = Math.max(e.root, sect.root * (e.def.elite ? 0.5 : 1)); e.wind = 0; emit('bind', { x: e.x, y: e.y }); }
+        if (!e.dead && ++e.stacks >= sect.stacks) { e.stacks = 0; e.root = Math.max(e.root, sect.root * (e.def.elite ? 0.5 : 1) * bonus().control); e.wind = 0; emit('bind', { x: e.x, y: e.y }); }
         return;
       }
       const el = ELEMENTS[s.el];
@@ -399,7 +575,7 @@
         if (side !== s.x < W.wallX || blocked(s.x, s.y, 0) || s.y < 130 || s.y > W.h || s.x > W.w) { s.life = 0; emit('fizzle', { x: s.x, y: s.y }); continue; }
         if (s.mine) {
           for (const e of sim.enemies) if (!e.dead && e.spawnT <= 0 && dist(s, e) < e.r + s.r) { impact(s, e); s.life = 0; break; }
-        } else if (!p.down && dist(s, p) < p.r + s.r) { hurtPlayer(s.dmg, s); s.life = 0; }
+        } else if (!p.down && dist(s, p) < p.r + s.r) { if (s.slow && p.invuln <= 0) p.slow = s.slow; hurtPlayer(s.dmg, s); s.life = 0; }
       }
       sim.shots = sim.shots.filter((s) => s.life > 0);
     }
@@ -418,7 +594,7 @@
       for (const m of sim.motes) {
         m.age += dt;
         const d = dist(m, p);
-        if (m.age > 0.35 && !p.down && (m.pull || d < T.pickup)) {
+        if (m.age > 0.35 && !p.down && (m.pull || d < T.pickup * bonus().pickup)) {
           m.pull = true;
           const s = 260 + m.age * 260, a = Math.atan2(p.y - m.y, p.x - m.x);
           m.x += Math.cos(a) * Math.min(s * dt, d); m.y += Math.sin(a) * Math.min(s * dt, d);
@@ -432,10 +608,14 @@
       sim.time += dt;
       stepPlayer(dt, inp);
       if (p.breakT > 0) return;
-      stepWaves(dt); stepEnemies(dt); stepArrays(dt); stepShots(dt);
+      if (sim.realm >= 2 && !sim.flags.tamed && !sim.flags.beastSlain && !sim.beast()) summonBeast();
+      stepPet(dt);
+      if (p.tameT > 0) return; // cả chiến trường ngưng lại khi thi triển Thu Phục Ấn
+      stepHazards(dt); stepWaves(dt); stepEnemies(dt); stepArrays(dt); stepShots(dt);
       sim.enemies = sim.enemies.filter((e) => !e.dead);
       stepPickups(dt);
     };
+    if (sim.flags.tamed) sim.pet = { x: W.lair.x, y: W.lair.y, face: 1, mode: sim.flags.vein ? 'stow' : 'guide', walk: 0, moving: false };
     return sim;
   };
 })(globalThis);
