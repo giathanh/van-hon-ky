@@ -4,7 +4,11 @@ RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
-RUN pnpm run build && pnpm prune --prod
+RUN if [ ! -f public/assets/village/ground.jpg ]; then \
+      apk add --no-cache curl ca-certificates && \
+      FETCH_ONLY=public/assets sh scripts/fetch-assets.sh; \
+    fi \
+  && pnpm run build && pnpm prune --prod
 
 FROM node:24-alpine
 WORKDIR /app

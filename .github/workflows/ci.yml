@@ -38,6 +38,18 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      - name: Cache assets
+        uses: actions/cache@v4
+        with:
+          path: public/assets
+          key: assets-v0.2.0-${{ hashFiles('scripts/fetch-assets.sh') }}
+
+      - name: Restore assets
+        run: |
+          if [ ! -f public/assets/village/ground.jpg ]; then
+            FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
+          fi
+
       - name: Typecheck
         run: pnpm run typecheck
 
