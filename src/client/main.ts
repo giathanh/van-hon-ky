@@ -235,195 +235,148 @@ class WorldScene extends Phaser.Scene {
   }
   renderScatter(map: string) {
     const theme = themeOf(map);
-    const bgKey = theme === 'sea' ? 'bg-sea' : theme === 'tuyetvuc' ? 'bg-snow'
-      : ['thienvan','lathien','dapthien','dongphugioi'].includes(theme) ? 'bg-cosmic' : 'bg-village';
+    const st: any = this.room!.state;
+    const isCosmic = ['thienvan', 'lathien', 'dapthien', 'dongphugioi'].includes(theme) || map.startsWith('bicanh:');
+    const bgKey = theme === 'sea' ? 'bg-sea' : theme === 'tuyetvuc' ? 'bg-snow' : isCosmic ? 'bg-cosmic' : 'bg-village';
     for (const bx of [256, 768, 1280])
-      this.worldObjects.push(this.lazyImg(bx, 90, bgKey).setDepth(-2.8).setDisplaySize(512, 300).setAlpha(0.55));
-    const groundKey: Record<string,string> = { village:'tile-grass', sect:'tile-grass', battlefield:'tile-autumn', sea:'tile-sand',
-      chutuoc:'tile-lava', tuyetvuc:'tile-snow', thienvan:'tile-cosmic', lathien:'tile-cosmic', dongphugioi:'tile-dungeon',
-      tiencuong:'tile-autumn', dapthien:'tile-cosmic', cave:'tile-wood' };
+      this.worldObjects.push(this.lazyImg(bx, 90, bgKey).setDepth(-2.8).setDisplaySize(512, 300).setAlpha(0.5));
+    const groundKey: Record<string, string> = {
+      village: 'tile-grass', sect: 'tile-grass', battlefield: 'tile-autumn', sea: 'tile-sand',
+      chutuoc: 'tile-lava', tuyetvuc: 'tile-snow', thienvan: 'tile-cosmic', lathien: 'tile-cosmic',
+      dongphugioi: 'tile-dungeon', tiencuong: 'tile-autumn', dapthien: 'tile-cosmic', cave: 'tile-wood',
+    };
     for (let x = 0; x < 1600; x += 64) for (let y = 0; y < 1100; y += 64)
       this.worldObjects.push(this.lazyImg(x + 32, y + 32, groundKey[theme] || 'tile-grass').setDepth(-3).setDisplaySize(64, 64));
-    // dirt/stone paths crossing the map + pond + herb farm plots
-    const pathKey = theme === 'village' || theme === 'sea' ? 'tile-path' : 'tile-stone';
-    for (let x = 0; x < 1600; x += 64) this.worldObjects.push(this.lazyImg(x + 32, 606, pathKey).setDepth(-2).setDisplaySize(64,64));
-    for (let y = 0; y < 1100; y += 64) this.worldObjects.push(this.lazyImg(800, y + 32, pathKey).setDepth(-2).setDisplaySize(64,64));
-    if (theme === 'village' || theme === 'sect' || theme === 'cave') {
-      for (let x = 0; x < 4; x++) for (let y = 0; y < 3; y++)
-        this.worldObjects.push(this.lazyImg(1088 + x * 64, 768 + y * 64, 'tile-water').setDepth(-2).setDisplaySize(64,64));
-      for (let x = 0; x < 4; x++) for (let y = 0; y < 2; y++)
-        this.worldObjects.push(this.lazyImg(224 + x * 64, 832 + y * 64, 'tile-farm').setDepth(-2).setDisplaySize(64,64));
-    }
-    // deterministic decor scatter (trees, bamboo, rocks, lanterns, fences)
+
+    // Giữ thoáng quanh spawn, cổng, NPC và quái để không vật trang trí nào che mục tiêu.
+    const clearPoints: { x: number; y: number }[] = [{ x: 800, y: 620 }, { x: 800, y: 240 }];
+    st.portals.forEach((p: any) => { if (p.map === map) clearPoints.push({ x: p.x, y: p.y }); });
+    st.npcs.forEach((n: any) => { if (n.map === map) clearPoints.push({ x: n.x, y: n.y }); });
+    st.monsters.forEach((m: any) => { if (m.map === map) clearPoints.push({ x: m.x, y: m.y }); });
+    const onPath = (x: number, y: number) => (theme === 'sect' || theme === 'cave') && (Math.abs(x - 800) < 105 || Math.abs(y - 606) < 88);
+    const isClear = (x: number, y: number, pad = 115) => !onPath(x, y) && clearPoints.every(p => Math.hypot(p.x - x, p.y - y) >= pad);
+    const placeCover = (x: number, y: number, key: string, scale: number) => {
+      const o = this.lazyImg(x, y, key).setOrigin(0.5, 1).setScale(scale).setDepth(depthAt(y - FOOT)).setData('cover', true);
+      this.worldObjects.push(o);
+      return o;
+    };
+
     let seed = map.length * 7919 + 13;
     const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
-    const treeKeys = theme === 'tuyetvuc' ? ['tree-pine'] : theme === 'chutuoc' ? ['tree-autumn', 'rock'] : ['tree-pine', 'tree-peach', 'bamboo'];
-    for (let i = 0; i < 46; i++) {
-      const x = 60 + rnd() * 1480, y = 70 + rnd() * 960;
-      if (Math.abs(x - 800) < 90 || Math.abs(y - 606) < 80) continue; // keep paths clear
-      const key = rnd() < 0.12 ? 'rock' : treeKeys[Math.floor(rnd() * treeKeys.length)];
-      this.worldObjects.push(this.lazyImg(x, y, key).setDepth(y / 1000).setScale(0.55));
-    }
-    for (const x of [700, 900]) for (const y of [300, 606, 900])
-      this.worldObjects.push(this.lazyImg(x, y, 'lantern').setDepth(1).setScale(0.32));
-    // núi xa + thác ở rìa trên, sơn môn, hoa cỏ/nấm rải khắp map
-    for (const x of [220, 800, 1380]) this.worldObjects.push(this.lazyImg(x, 84, 'mountains').setDepth(-2.5).setAlpha(0.95).setScale(0.85));
-    if (theme === 'village' || theme === 'sect') this.worldObjects.push(this.lazyImg(800, 210, 'gate').setDepth(0.4).setScale(0.95));
-    if (theme === 'village' || theme === 'sect' || theme === 'cave')
-      this.worldObjects.push(this.lazyImg(1180, 840, 'bridge').setDepth(0.6).setScale(0.75));
-    // rừng dày viền map + cụm cây chồng lớp kiểu game core
-    const forestKeys = theme === 'tuyetvuc' ? ['tree-pine'] : ['tree-pine','tree-peach','bamboo','tree-willow'];
-    for (let x = 20; x < 1600; x += 52) {
-      this.worldObjects.push(this.lazyImg(x + rnd()*24, 46 + rnd()*30, forestKeys[Math.floor(rnd()*forestKeys.length)]).setDepth(0.2).setScale(0.6));
-      this.worldObjects.push(this.lazyImg(x + rnd()*24, 1054 + rnd()*26, forestKeys[Math.floor(rnd()*forestKeys.length)]).setDepth(1.2).setScale(0.6));
-    }
-    for (let y = 90; y < 1100; y += 56) {
-      this.worldObjects.push(this.lazyImg(34 + rnd()*26, y, forestKeys[Math.floor(rnd()*forestKeys.length)]).setDepth(0.3).setScale(0.6));
-      this.worldObjects.push(this.lazyImg(1566 - rnd()*26, y, forestKeys[Math.floor(rnd()*forestKeys.length)]).setDepth(0.3).setScale(0.6));
-    }
-    for (let i = 0; i < 40; i++) { // cụm cây nội địa chồng nhau
-      const x = 90 + rnd()*1420, y = 110 + rnd()*880;
-      if (Math.abs(x-800)<110 || Math.abs(y-606)<95) continue;
-      this.worldObjects.push(this.lazyImg(x, y, forestKeys[Math.floor(rnd()*forestKeys.length)]).setDepth(y/1000).setScale(0.58));
-      this.worldObjects.push(this.lazyImg(x+34, y+16, forestKeys[Math.floor(rnd()*forestKeys.length)]).setDepth(y/1000+0.01).setScale(0.5));
-    }
-    if (theme === 'village' || theme === 'sect' || theme === 'cave') {
-      for (const [x,y] of [[1020,730],[1330,730],[1020,940],[1330,940]] as const)
-        this.worldObjects.push(this.lazyImg(x,y,'tree-willow').setDepth(0.8).setScale(0.6));
-      for (let i = 0; i < 16; i++)
-        this.worldObjects.push(this.lazyImg(1040+rnd()*280, 745+rnd()*170, 'lily').setDepth(-1.4));
-    }
-    for (let i = 0; i < 70; i++) {
-      const x = 40 + rnd() * 1520, y = 60 + rnd() * 1000;
-      if (Math.abs(x - 800) < 60 || Math.abs(y - 606) < 55) continue;
-      const key = rnd() < 0.45 ? 'flowers' : rnd() < 0.8 ? 'herbs' : 'mushroom';
-      this.worldObjects.push(this.lazyImg(x, y, key).setDepth(-1.5).setScale(0.26));
-    }
-    // buildings per map type
-    const buildings: Record<string, [string, number, number][]> = {
-      village: [['house', 300, 300], ['house', 1240, 280], ['stall', 560, 520], ['stall', 1040, 520], ['pavilion', 800, 330]],
-      sect: [['pavilion', 400, 300], ['pavilion', 1200, 300], ['house', 800, 260]],
-      sea: [['pavilion', 350, 320], ['stall', 1200, 500]],
-      cave: [['house', 800, 300]],
-    };
-    for (const [key, x, y] of buildings[theme] || [['pavilion', 800, 300]])
-      this.worldObjects.push(this.lazyImg(x, y, key).setDepth(y / 1000).setScale(key === 'house' ? 0.85 : 0.7));
-    for (let x = 160; x < 480; x += 64) this.worldObjects.push(this.lazyImg(x, 920, 'fence').setDepth(1).setScale(0.3));
-    for (const [key,x,y] of [['stele',620,430],['furnace',980,430],['chest',520,760],['campfire',1080,700],['boat',1240,900],['island',300,180]] as const)
-      this.worldObjects.push(this.lazyImg(x, y, key).setDepth(0.5).setScale(0.42));
-    for (let i = 0; i < 14; i++) {
-      const x = 140 + ((i * 337) % 1320), y = 200 + ((i * 211) % 760);
-      if (Math.abs(y - 606) < 70 || Math.abs(x - 800) < 70) continue;
-      const key = i % 3 === 0 ? `tree2-${i % 16}` : i % 3 === 1 ? `prop2-${i % 16}` : `building2-${(i * 5) % 16}`;
-      this.worldObjects.push(this.lazyImg(x, y, key).setDepth(0.4).setScale(i % 3 === 2 ? 0.55 : 0.4));
-    }
-    // bối cảnh phong phú theo theme: cây/công trình/đạo cụ pool mới, cây đung đưa gió
-    const themeOffset: Record<string, number> = { village: 0, sect: 3, battlefield: 6, sea: 8, chutuoc: 10, tuyetvuc: 12, thienvan: 4, lathien: 7, dongphugioi: 9, tiencuong: 11, dapthien: 13, cave: 2 };
-    const off = themeOffset[theme] ?? 0;
-    for (let i = 0; i < 34; i++) {
-      const x = 90 + ((i * 389 + off * 71) % 1420), y = 130 + ((i * 263 + off * 47) % 840);
-      if (Math.abs(x - 800) < 105 || Math.abs(y - 606) < 90) continue;
-      const pool = i % 4 === 0 ? 'building3' : i % 4 === 1 ? 'building4' : i % 4 === 2 ? 'prop3' : 'prop4';
-      this.worldObjects.push(this.lazyImg(x, y, `${pool}-${(i + off) % 16}`).setDepth(y / 1000).setScale(pool.startsWith('building') ? 0.52 : 0.4));
-    }
-    for (let i = 0; i < 30; i++) {
-      const x = 70 + ((i * 317 + off * 53) % 1460), y = 110 + ((i * 197 + off * 31) % 880);
-      if (Math.abs(x - 800) < 95 || Math.abs(y - 606) < 80) continue;
-      const tree = this.lazyImg(x, y, `${i % 2 ? 'tree3' : 'tree4'}-${(i + off) % 16}`).setDepth(y / 1000).setScale(0.5);
-      this.worldObjects.push(tree);
-      this.tweens.add({ targets: tree, angle: 1.6, duration: 2100 + (i % 5) * 320, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: i * 90 });
-    }
-    // lớp lung linh: hạt linh khí, cánh hoa rơi, tia nắng ấm, bóng đổ mềm
-    for (let i = 0; i < 90; i++) {
-      const x = (i * 173) % 1600, y = (i * 97) % 1100;
-      const sp = this.lazyImg(x, y, i % 3 ? 'flowers' : 'herbs').setDepth(-1.2).setScale(0.13).setAlpha(0.9);
-      this.worldObjects.push(sp);
-    }
-    for (let i = 0; i < 46; i++) {
-      const petal = this.add.ellipse((i * 211) % 1600, (i * 131) % 1100, 7, 4, i % 2 ? 0xffb7d5 : 0xffe9a8, 0.85).setDepth(6);
-      this.worldObjects.push(petal);
-      this.tweens.add({ targets: petal, x: petal.x + 70, y: petal.y + 120, angle: 220, alpha: 0.15,
-        duration: 5200 + (i % 7) * 700, repeat: -1, yoyo: false, delay: i * 160 });
-    }
-    const sun = this.add.ellipse(800, 520, 1500, 900, 0xffdf9e, 0.10).setDepth(4.5).setBlendMode(Phaser.BlendModes.ADD);
-    this.worldObjects.push(sun);
-    this.tweens.add({ targets: sun, alpha: 0.16, duration: 3600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    // tiên hiệp động: đảo bay nhấp nhô, mây trôi, dòng linh khí, đèn lồng
-    for (let i = 0; i < 5; i++) {
-      const isl = this.lazyImg(180 + i * 330, 120 + (i % 2) * 60, 'island').setDepth(-0.6).setScale(0.5).setAlpha(0.92);
-      this.worldObjects.push(isl);
-      this.tweens.add({ targets: isl, y: isl.y + 16, duration: 2600 + i * 350, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    }
-    for (let i = 0; i < 9; i++) {
-      const cloud = this.add.ellipse((i * 263) % 1700 - 60, 90 + (i % 4) * 130, 300, 54, 0xffffff, 0.16).setDepth(4.2);
-      this.worldObjects.push(cloud);
-      this.tweens.add({ targets: cloud, x: cloud.x + 260, duration: 16000 + i * 1400, repeat: -1, yoyo: true, ease: 'Sine.InOut' });
-    }
-    for (let i = 0; i < 26; i++) {
-      const stream = this.add.ellipse((i * 149) % 1600, (i * 83) % 1100, 46, 7, 0x9be7ff, 0.35)
-        .setDepth(4.4).setBlendMode(Phaser.BlendModes.ADD).setAngle(-18);
-      this.worldObjects.push(stream);
-      this.tweens.add({ targets: stream, x: stream.x + 120, y: stream.y - 38, alpha: 0.05,
-        duration: 3400 + (i % 5) * 600, repeat: -1, delay: i * 220, ease: 'Sine.InOut' });
-    }
-    for (let i = 0; i < 14; i++) {
-      const lamp = this.lazyImg(120 + (i * 113) % 1400, 180 + (i * 97) % 760, 'lantern').setDepth(3.4).setScale(0.3);
-      this.worldObjects.push(lamp);
-      this.tweens.add({ targets: lamp, alpha: 0.72, scale: 0.33, duration: 900 + (i % 4) * 240, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    }
-    // tiên cảnh: cầu vồng linh khí, thác sáng, sương tiên, đom đóm, hào quang trời
-    const rainbow = this.add.graphics().setDepth(-0.4);
-    [0xff8fa3,0xffc46b,0xfff3a3,0x9be7a8,0x8fd8ff,0xc3a6ff].forEach((col,i)=>{
-      rainbow.lineStyle(13, col, 0.20); rainbow.beginPath();
-      rainbow.arc(800, 760, 620 - i*15, Math.PI, Math.PI*2, false); rainbow.strokePath();
-    });
-    this.worldObjects.push(rainbow);
-    this.tweens.add({ targets: rainbow, alpha: 0.55, duration: 4200, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    for (const x of [260, 1340]) { // thác linh tuyền đổ từ đảo bay
+
+    if (theme === 'sect') {
+      // Cửu Tiêu Tông: bố cục sân đá đối xứng theo mẫu gọn gàng của Sơn Thôn.
+      for (let x = 0; x < 1600; x += 64) this.worldObjects.push(this.lazyImg(x + 32, 606, 'tile-stone').setDepth(-2).setDisplaySize(64, 64));
+      for (let y = 128; y < 1040; y += 64) this.worldObjects.push(this.lazyImg(800, y + 32, 'tile-stone').setDepth(-2).setDisplaySize(64, 64));
+      for (let x = 576; x <= 1024; x += 64) for (let y = 320; y <= 448; y += 64)
+        this.worldObjects.push(this.lazyImg(x, y, 'tile-stone').setDepth(-2.1).setDisplaySize(64, 64));
+      for (const x of [220, 800, 1380]) this.worldObjects.push(this.lazyImg(x, 84, 'mountains').setDepth(-2.5).setAlpha(0.9).setScale(0.85));
+      placeCover(800, 210, 'gate', 0.9);
+      placeCover(420, 310, 'pavilion', 0.72);
+      placeCover(1180, 310, 'pavilion', 0.72);
+      for (const [x, y] of [[680, 290], [920, 290], [680, 680], [920, 680], [680, 900], [920, 900]] as const) {
+        if (isClear(x, y, 70)) placeCover(x, y, 'lantern', 0.34);
+      }
+      if (isClear(620, 490, 90)) placeCover(620, 490, 'stele', 0.42);
+      if (isClear(980, 490, 90)) placeCover(980, 490, 'furnace', 0.42);
+      for (let x = 60; x <= 1540; x += 96) {
+        if (Math.abs(x - 800) > 150) {
+          placeCover(x, 120 + (x % 24), x % 192 === 0 ? 'tree-peach' : 'tree-pine', 0.56);
+          placeCover(x, 1055, x % 192 === 0 ? 'bamboo' : 'tree-pine', 0.56);
+        }
+      }
+      for (let y = 200; y <= 980; y += 110) {
+        if (isClear(65, y, 100)) placeCover(65, y, y % 220 === 0 ? 'bamboo' : 'tree-pine', 0.55);
+        if (isClear(1535, y, 100)) placeCover(1535, y, y % 220 === 0 ? 'tree-peach' : 'tree-pine', 0.55);
+      }
+      for (let i = 0; i < 16; i++) {
+        const px = 140 + rnd() * 1320, py = 140 + rnd() * 820;
+        if (isClear(px, py, 95)) this.worldObjects.push(this.lazyImg(px, py, i % 2 ? 'flowers' : 'herbs').setDepth(-1.6).setScale(0.24));
+      }
+    } else if (theme === 'sea') {
+      // Huyết Hải: bãi cát + mặt biển viền + đá/thuyền, không có tre hay hoa đào.
+      for (let x = 0; x < 1600; x += 64) {
+        this.worldObjects.push(this.lazyImg(x + 32, 32, 'tile-water').setDepth(-2.2).setDisplaySize(64, 64));
+        this.worldObjects.push(this.lazyImg(x + 32, 96, 'tile-water').setDepth(-2.2).setDisplaySize(64, 64));
+        this.worldObjects.push(this.lazyImg(x + 32, 1068, 'tile-water').setDepth(-2.2).setDisplaySize(64, 64));
+      }
+      for (let i = 0; i < 18; i++) {
+        const x = 100 + rnd() * 1400, y = 160 + rnd() * 800;
+        if (isClear(x, y, 120)) placeCover(x, y, i % 4 === 0 ? 'stele' : 'rock', 0.45 + rnd() * 0.2);
+      }
+      for (const [x, y] of [[280, 260], [1280, 920]] as const) {
+        if (isClear(x, y, 120)) placeCover(x, y, 'boat', 0.5);
+      }
+      if (isClear(310, 340, 120)) placeCover(310, 340, 'pavilion', 0.68);
+      for (const [x, y] of [[340, 620], [1220, 420]] as const) {
+        if (isClear(x, y, 100)) placeCover(x, y, 'lantern', 0.34);
+      }
+    } else if (theme === 'cave') {
+      for (let x = 0; x < 1600; x += 64) this.worldObjects.push(this.lazyImg(x + 32, 606, 'tile-path').setDepth(-2).setDisplaySize(64, 64));
+      for (let x = 0; x < 4; x++) for (let y = 0; y < 3; y++)
+        this.worldObjects.push(this.lazyImg(1088 + x * 64, 768 + y * 64, 'tile-water').setDepth(-2).setDisplaySize(64, 64));
+      for (let x = 0; x < 4; x++) for (let y = 0; y < 2; y++)
+        this.worldObjects.push(this.lazyImg(224 + x * 64, 832 + y * 64, 'tile-farm').setDepth(-2).setDisplaySize(64, 64));
+      placeCover(800, 310, 'house', 0.85);
+      placeCover(1180, 860, 'bridge', 0.72);
+      for (const [x, y] of [[1020, 740], [1340, 740], [1020, 960], [1340, 960]] as const) placeCover(x, y, 'tree-willow', 0.58);
       for (let i = 0; i < 12; i++) {
-        const drop = this.add.ellipse(x + (i%3-1)*16, 150 + i*34, 9, 26, 0xbdf3ff, 0.55)
-          .setDepth(0.9).setBlendMode(Phaser.BlendModes.ADD);
-        this.worldObjects.push(drop);
-        this.tweens.add({ targets: drop, y: drop.y + 120, alpha: 0.08, duration: 1500, repeat: -1, delay: i*120, ease: 'Sine.In' });
+        const x = 90 + rnd() * 1420, y = 130 + rnd() * 840;
+        if (isClear(x, y, 130)) placeCover(x, y, i % 3 === 0 ? 'tree-peach' : 'bamboo', 0.52);
       }
-    }
-    for (let i = 0; i < 12; i++) { // sương tiên là là mặt đất
-      const mist = this.add.ellipse((i*337)%1600, 240 + (i%5)*170, 420, 64, 0xffffff, 0.13).setDepth(4.1);
-      this.worldObjects.push(mist);
-      this.tweens.add({ targets: mist, x: mist.x + 180, alpha: 0.05, duration: 12000 + i*900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    }
-    for (let i = 0; i < 70; i++) { // đom đóm linh khí
-      const fly = this.add.circle((i*229)%1600, (i*151)%1100, 3, i%3?0xffe9a8:0x9be7ff, 0.95)
-        .setDepth(4.6).setBlendMode(Phaser.BlendModes.ADD);
-      this.worldObjects.push(fly);
-      this.tweens.add({ targets: fly, x: fly.x + ((i%5)-2)*36, y: fly.y - 42, alpha: 0.15,
-        duration: 2600 + (i%6)*500, yoyo: true, repeat: -1, delay: i*70, ease: 'Sine.InOut' });
-    }
-    const aurora = this.add.ellipse(800, 130, 1500, 240, 0xb8a6ff, 0.12).setDepth(-0.5).setBlendMode(Phaser.BlendModes.ADD);
-    this.worldObjects.push(aurora);
-    this.tweens.add({ targets: aurora, alpha: 0.22, x: 860, duration: 5200, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    // nước động: gợn sóng lấp lánh trên hồ
-    if (theme === 'village' || theme === 'sect' || theme === 'cave') {
-      for (let i = 0; i < 26; i++) {
-        const wx = 1020 + rnd() * 300, wy = 730 + rnd() * 190;
-        const ripple = this.add.graphics().setDepth(-1);
-        ripple.lineStyle(2, 0xeafffa, 0.8).strokeEllipse(wx, wy, 26, 8);
-        this.worldObjects.push(ripple);
-        this.tweens.add({ targets: ripple, alpha: 0.15, scaleX: 1.7, scaleY: 1.7, duration: 1400 + rnd() * 1200, yoyo: true, repeat: -1, delay: rnd() * 1200 });
+    } else {
+      // Các map còn lại: chọn đạo cụ đúng chủ đề, thưa và thoáng quanh bãi quái/NPC.
+      const propsByTheme: Record<string, string[]> = {
+        tuyetvuc: ['tree-pine', 'rock'],
+        chutuoc: ['tree-autumn', 'rock'],
+        battlefield: ['tree-autumn', 'rock', 'stele'],
+        tiencuong: ['stele', 'rock', 'lantern'],
+      };
+      const props = isCosmic ? ['stele', 'rock', 'lantern'] : (propsByTheme[theme] || ['tree-pine', 'rock']);
+      if (!isCosmic && theme !== 'chutuoc') {
+        for (const x of [240, 800, 1360]) this.worldObjects.push(this.lazyImg(x, 84, 'mountains').setDepth(-2.5).setAlpha(0.85).setScale(0.82));
       }
+      if (isCosmic) {
+        for (let i = 0; i < 4; i++) {
+          const isl = this.lazyImg(200 + i * 400, 120 + (i % 2) * 50, 'island').setDepth(-0.6).setScale(0.48).setAlpha(0.88);
+          this.worldObjects.push(isl);
+          this.tweens.add({ targets: isl, y: isl.y + 14, duration: 2800 + i * 350, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+        }
+      }
+      // Viền thưa ngoài mép để định khung bản đồ mà không chắn tầm nhìn.
+      for (let x = 90; x <= 1510; x += 150) {
+        if (isClear(x, 125, 110)) placeCover(x, 125, props[Math.floor(rnd() * props.length)], 0.52);
+        if (isClear(x, 1055, 110)) placeCover(x, 1055, props[Math.floor(rnd() * props.length)], 0.52);
+      }
+      for (let y = 240; y <= 940; y += 170) {
+        if (isClear(70, y, 110)) placeCover(70, y, props[Math.floor(rnd() * props.length)], 0.5);
+        if (isClear(1530, y, 110)) placeCover(1530, y, props[Math.floor(rnd() * props.length)], 0.5);
+      }
+      // Ít điểm nhấn nội địa, đảm bảo không che quái/NPC/cổng.
+      let placed = 0;
+      for (let i = 0; i < 36 && placed < 12; i++) {
+        const x = 160 + rnd() * 1280, y = 180 + rnd() * 760;
+        if (!isClear(x, y, 150)) continue;
+        placeCover(x, y, props[Math.floor(rnd() * props.length)], 0.44 + rnd() * 0.12);
+        placed++;
+      }
+      if (isClear(800, 320, 140) && !isCosmic && theme !== 'tuyetvuc') placeCover(800, 320, 'pavilion', 0.68);
     }
-    // hạt linh khí bay + sương trôi
-    for (let i = 0; i < 34; i++) {
-      const mote = this.add.circle(rnd() * 1600, rnd() * 1100, 2 + rnd() * 2.5, 0xfff2b8, 0.75).setDepth(4);
+
+    // Hiệu ứng hạt nhẹ đúng không khí từng bản đồ (không lạm dụng cánh hoa/cầu vồng ở mọi nơi).
+    const moteColor = theme === 'tuyetvuc' ? 0xffffff : theme === 'chutuoc' ? 0xff9a4a
+      : theme === 'sea' ? 0xff7088 : theme === 'battlefield' ? 0xffc478 : isCosmic ? 0x9be7ff : 0xffe9a8;
+    const moteCount = theme === 'tuyetvuc' ? 28 : 18;
+    for (let i = 0; i < moteCount; i++) {
+      const mote = this.add.circle(rnd() * 1600, rnd() * 1100, theme === 'tuyetvuc' ? 2.8 : 2.2, moteColor, 0.7).setDepth(4.5);
       this.worldObjects.push(mote);
-      this.tweens.add({ targets: mote, y: mote.y - 46 - rnd() * 40, x: mote.x + (rnd() - 0.5) * 60, alpha: 0.1,
-        duration: 3200 + rnd() * 2600, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: rnd() * 2000 });
+      const dy = theme === 'tuyetvuc' ? 120 : -46 - rnd() * 30;
+      this.tweens.add({ targets: mote, y: mote.y + dy, x: mote.x + (rnd() - 0.5) * 60, alpha: 0.12,
+        duration: 3600 + rnd() * 2400, repeat: -1, yoyo: theme !== 'tuyetvuc', ease: 'Sine.InOut', delay: rnd() * 2000 });
     }
-    for (let i = 0; i < 5; i++) {
-      const mist = this.add.ellipse(rnd() * 1500, 140 + rnd() * 820, 360, 54, 0xffffff, 0.07).setDepth(4);
-      this.worldObjects.push(mist);
-      this.tweens.add({ targets: mist, x: mist.x + 180, alpha: 0.13, duration: 9000 + rnd() * 6000, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    }
+    const sunColor = theme === 'tuyetvuc' ? 0xd8f0ff : theme === 'chutuoc' ? 0xff9e66 : theme === 'sea' ? 0xff8095 : 0xffdf9e;
+    const glow = this.add.ellipse(800, 520, 1500, 900, sunColor, 0.06).setDepth(4.4).setBlendMode(Phaser.BlendModes.ADD);
+    this.worldObjects.push(glow);
   }
   renderInhabitants(map: string) {
     const inVillage = map === 'village', labelDepth = 8.5; // names stay above roofs and the night overlay (8)
