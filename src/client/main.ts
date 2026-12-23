@@ -926,35 +926,32 @@ class WorldScene extends Phaser.Scene {
     this.ensureTexture('black-dragon'); this.ensureTexture('rage-shadow');
     this.rageUntil = this.time.now + 9000;
     const cx = this.scale.width / 2;
+    // Chỉ chớp tối nhẹ trong thoáng chốc và hiện cut-in nhỏ ở góc trái để không che vùng đỏ của boss
     const dim = this.add.rectangle(cx, 400, MAX_VIEW_W, 800, 0x0a0014, 1).setAlpha(0).setDepth(28).setScrollFactor(0);
-    this.tweens.add({ targets: dim, alpha: 0.55, duration: 500 });
-    const face = this.lazyImg(cx, 360, 'rage-face-0').setDepth(30).setScrollFactor(0).setScale(0.9).setAlpha(0);
-    const label = this.add.text(cx, 640, 'BẠO KÍCH · HẮC LONG NỘ', { ...TYPE, fontSize: '34px', color: '#c77dff', fontStyle: 'bold' })
+    this.tweens.add({ targets: dim, alpha: 0.16, duration: 160, yoyo: true, hold: 180, onComplete: () => dim.destroy() });
+    const face = this.lazyImg(118, 250, 'rage-face-0').setDepth(30).setScrollFactor(0).setScale(0.34).setAlpha(0);
+    const label = this.add.text(118, 336, 'HẮC LONG NỘ', { ...TYPE, fontSize: '20px', color: '#d8a6ff', fontStyle: 'bold', stroke: '#140024', strokeThickness: 4 })
       .setOrigin(0.5).setDepth(31).setScrollFactor(0).setAlpha(0);
-    this.tweens.add({ targets: [face, label], alpha: 1, duration: 450 });
-    // mặt người -> biến dần thành mặt bóng tối
-    [1, 2, 3].forEach((stage, i) => this.time.delayedCall(650 * (i + 1), () => {
-      this.applyTexture(face, `rage-face-${stage}`); this.cameras.main.shake(160, 0.004);
-      const fx = this.lazyImg(cx, 360, `critfx-${stage + 3}`).setDepth(29).setScrollFactor(0).setScale(1.6).setAlpha(0.85);
-      this.tweens.add({ targets: fx, alpha: 0, scale: 2.1, duration: 600, onComplete: () => fx.destroy() });
+    this.tweens.add({ targets: [face, label], alpha: 0.94, duration: 160 });
+    [1, 2, 3].forEach((stage, i) => this.time.delayedCall(220 * (i + 1), () => {
+      this.applyTexture(face, `rage-face-${stage}`);
+      this.cameras.main.shake(90, 0.0025);
+      const fx = this.lazyImg(118, 250, `critfx-${stage + 3}`).setDepth(29).setScrollFactor(0).setScale(0.65).setAlpha(0.75);
+      this.tweens.add({ targets: fx, alpha: 0, scale: 0.95, duration: 300, onComplete: () => fx.destroy() });
     }));
-    this.time.delayedCall(2700, () => this.tweens.add({ targets: [face, label, dim], alpha: 0, duration: 600,
-      onComplete: () => { face.destroy(); label.destroy(); dim.destroy(); } }));
+    this.time.delayedCall(950, () => this.tweens.add({ targets: [face, label], alpha: 0, duration: 280,
+      onComplete: () => { face.destroy(); label.destroy(); } }));
     // rồng đen bao quanh người + thân ảnh bóng tối
     const me = this.sprites.get(this.room!.sessionId);
     if (me) {
       this.dragonImg?.destroy();
       this.dragonImg = this.lazyImg(me.x, me.y - 20, 'black-dragon').setDepth(7).setScale(0.34).setAlpha(0);
-      this.tweens.add({ targets: this.dragonImg, alpha: 0.96, scale: 0.42, duration: 900, ease: 'Back.Out' });
+      this.tweens.add({ targets: this.dragonImg, alpha: 0.96, scale: 0.42, duration: 700, ease: 'Back.Out' });
       const body = (me as any).list?.[1] as Phaser.GameObjects.Image;
       if (body) this.applyTexture(body, 'rage-shadow', 0.15);
       this.time.delayedCall(9000, () => {
         if (body) this.refreshBodyFrame(); // hết nộ: trả về tạo hình/Đạo Ảnh đang mặc
-        // hết nộ: mặt bóng tối quay về mặt người
-        const back = this.lazyImg(cx, 360, 'rage-face-3').setDepth(30).setScrollFactor(0).setScale(0.9).setAlpha(0.95);
-        [2, 1, 0].forEach((stage, i) => this.time.delayedCall(420 * (i + 1), () => this.applyTexture(back, `rage-face-${stage}`)));
-        this.time.delayedCall(1900, () => this.tweens.add({ targets: back, alpha: 0, duration: 500, onComplete: () => back.destroy() }));
-        if (this.dragonImg) this.tweens.add({ targets: this.dragonImg, alpha: 0, scale: 0.2, duration: 800,
+        if (this.dragonImg) this.tweens.add({ targets: this.dragonImg, alpha: 0, scale: 0.2, duration: 500,
           onComplete: () => this.dragonImg?.destroy() });
       });
     }
