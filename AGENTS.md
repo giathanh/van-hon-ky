@@ -42,7 +42,7 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 | `src/server/world.ts` | Dữ liệu 11 bản đồ, cổng, NPC và quái (`bicanh:*` tạo động trong room) |
 | `src/server/{auth,economy,social,progression,life,extras}.ts` | REST routers theo từng hệ |
 | `src/client/main.ts` | Phaser scene, bản đồ, VFX, điều khiển |
-| `src/client/panel.ts` | Bảng Hệ thống (11 tab) gọi REST API và gửi room message |
+| `src/client/panel.ts` | Bảng Hệ thống (13 tab) gọi REST API và gửi room message |
 | `src/client/hud.ts`, `hud.css`, `index.html` | HUD bằng HTML/CSS đặt trên canvas |
 | `src/client/village.json` | Bố cục vẽ tay của Sơn Thôn (kiểm tra tự động bởi `test/village.test.mjs`) |
 | `db/schema.sql` | Schema idempotent chạy lại mỗi lần server khởi động |

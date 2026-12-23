@@ -11,10 +11,10 @@ export const weaponIcons = (weapon: string) => {
   const i = sheet.indexOf(weapon);
   return i < 0 ? ['armor3-5', 'armor4-5', 'icon-quyen'] : [`weapon4-${i}`, `weapon3-${i}`, `weapon2-${i}`];
 };
-const KEYS: [key: string, action: string, text: string][] = [
+export const KEYS: [key: string, action: string, text: string][] = [
   ['F', 'interact', 'Nói chuyện, qua cổng'], ['V', 'outfit', 'Đổi tạo hình'], ['X', 'meditate', 'Thiền định (cần mặc Đạo Ảnh)'],
   ['T', 'farm', 'Bật hoặc tắt treo máy đánh quái'], ['P', 'pvp', 'Bật hoặc tắt PvP'], ['B', 'boss', 'Gọi boss thế giới'],
-  ['C', 'char', 'Nhân vật'], ['I', 'bag', 'Túi đồ'], ['K', 'cultivate', 'Tu luyện'], ['M', 'music', 'Bật hoặc tắt nhạc'],
+  ['C', 'char', 'Nhân vật'], ['I', 'bag', 'Túi đồ'], ['K', 'cultivate', 'Tu luyện'], ['L', 'quest', 'Nhiệm vụ'], ['M', 'music', 'Bật hoặc tắt nhạc'],
 ];
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -24,7 +24,7 @@ const make = (tag: string, text = '', cls = '') => { const n = document.createEl
 /** `run` receives the action name of a pressed HUD button; keys go through the same names. */
 export function mountHud(run: (action: string) => void) {
   const hud = $('hud'), sheetBox = $('to'), talk = $('thoai'), prompt = $('goi');
-  let weapon = '', beads = -1, sheetKind = '', ground: HTMLCanvasElement | undefined, groundKey = '';
+  let weapon = '', beads = -1, ground: HTMLCanvasElement | undefined, groundKey = '';
 
   const press = (e: Event) => (e.target as Element).closest<HTMLElement>('[data-do]');
   // A second finger (the first holds the stick) never produces a click, so fight buttons act on pointerdown.
@@ -59,23 +59,12 @@ export function mountHud(run: (action: string) => void) {
     $('hat').innerHTML = svg;
   };
   const drawSheet = (me: any) => {
-    const body = $('tobody');
-    if (sheetKind === 'keys') {
-      put($('toname'), 'Phím tắt');
-      const list = make('div', '', 'phim');
-      for (const [key, action, text] of KEYS) {
-        const b = make('button') as HTMLButtonElement; b.type = 'button'; b.dataset.do = action;
-        b.append(make('kbd', key), make('span', text)); list.append(b);
-      }
-      body.replaceChildren(make('p', 'W A S D để đi. Bấm vào từng dòng cũng dùng được.'), list);
-      return;
-    }
     put($('toname'), 'Nhân vật');
     const list = make('dl');
     for (const [label, value] of [['Đạo hiệu', me.name], ['Cảnh giới', realmText(me)], ['Tu vi', me.cultivation], ['Binh khí', me.weapon], ['Pháp bảo', me.artifact],
       ['Khí huyết', `${me.hp}/${me.maxHp}`], ['Linh lực', `${me.mp}/${me.maxMp}`], ['Tốc độ', Math.round(me.speed)], ['Linh Thạch', me.spiritStones],
       ['Chiến công', me.honor], ['PvP', me.pvp ? 'Đang bật' : 'Tắt']]) list.append(make('dt', label), make('dd', String(value)));
-    body.replaceChildren(list);
+    $('tobody').replaceChildren(list);
   };
   const realmText = (me: any) => me.realm === REALMS[0] ? `${me.realm}, tầng ${me.layer}` : me.realm;
 
@@ -93,7 +82,7 @@ export function mountHud(run: (action: string) => void) {
       }
       if (p.beads !== beads) { beads = p.beads; drawBeads(); }
       if (me.weapon !== weapon) { weapon = me.weapon; drawSkills(); }
-      if (sheetKind === 'char' && !sheetBox.hidden) drawSheet(me);
+      if (!sheetBox.hidden) drawSheet(me);
     },
     /** Starts when the server confirms the skill, so a miss shows no cooldown. */
     cooldown(skill: string) {
@@ -123,10 +112,9 @@ export function mountHud(run: (action: string) => void) {
     },
     get talking() { return !talk.hidden; },
     endTalk() { talk.hidden = true; },
-    sheet(kind: 'char' | 'keys', me: any) {
-      const same = !sheetBox.hidden && sheetKind === kind;
-      sheetKind = kind; sheetBox.hidden = same;
-      if (!same) drawSheet(me);
+    toggleSheet(me: any) {
+      sheetBox.hidden = !sheetBox.hidden;
+      if (!sheetBox.hidden) drawSheet(me);
     },
     closeSheet() { sheetBox.hidden = true; },
     /** `image` is the painted ground of a map that has one; the others get a flat colour. */

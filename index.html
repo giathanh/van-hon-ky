@@ -80,10 +80,10 @@ document.addEventListener('mousedown',e=>{if(e.target.closest('form,#chatinput,#
 <div class="do"><i id="mpfill" style="background:var(--lam)"></i><span>Linh lực</span><span id="mptext"></span></div></div></section>
 <aside class="phai"><div class="ban-do men"><canvas id="nho" role="img" aria-label="Bản đồ nhỏ"></canvas></div>
 <div class="gio men"><b id="hudmap"></b><span id="hudtime"></span></div>
-<button class="viec men" id="viec" type="button" data-do="cultivate" title="Mở Tu luyện"><b></b><span></span><em></em></button></aside>
+<button class="viec men" id="viec" type="button" data-do="quest" title="Mở Nhiệm vụ (L)"><b></b><span></span><em></em></button></aside>
 <button class="goi men" id="goi" type="button" data-do="interact" hidden><b>F</b><span></span></button>
 <nav class="chieu" id="chieu" aria-label="Chiêu thức"></nav>
-<nav class="muc men" aria-label="Danh mục"><button class="them" type="button" data-do="char"><img src="assets/hud/ui4-11.webp" alt="">Nhân vật</button><button type="button" data-do="bag"><img src="assets/hud/ui4-7.webp" alt="">Túi đồ</button><button type="button" data-do="cultivate"><img src="assets/hud/ui4-5.webp" alt="">Tu luyện</button><button type="button" data-do="keys"><img src="assets/hud/ui4-10.webp" alt="">Phím tắt</button><button type="button" id="sysopen"><img src="assets/hud/ui4-13.webp" alt="">Hệ thống</button></nav>
+<nav class="muc men" aria-label="Danh mục"><button class="them" type="button" data-do="char"><img src="assets/hud/ui4-11.webp" alt="">Nhân vật</button><button type="button" data-do="bag"><img src="assets/hud/ui4-7.webp" alt="">Túi đồ</button><button type="button" data-do="cultivate"><img src="assets/hud/ui4-5.webp" alt="">Tu luyện</button><button type="button" data-do="quest" title="Nhiệm vụ (L)"><img src="assets/hud/ui4-10.webp" alt="">Nhiệm vụ</button><button type="button" id="sysopen"><img src="assets/hud/ui4-13.webp" alt="">Hệ thống</button></nav>
 <section class="thoai men" id="thoai" aria-live="polite" hidden><header><span class="ten" id="thoainame"></span><span id="thoairole"></span><button class="dong" type="button" data-do="endtalk" aria-label="Đóng hội thoại">×</button></header>
 <p id="thoailine"></p><p class="thuong" id="thoaithuong"></p><p class="buoc" id="thoaibuoc"></p></section>
 <section class="to men" id="to" hidden><header><h2 id="toname"></h2><button class="dong" type="button" data-do="closesheet" aria-label="Đóng">×</button></header><div id="tobody"></div></section>
