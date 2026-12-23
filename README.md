@@ -19,6 +19,32 @@ Mở <http://localhost:2567>, nhập đạo hiệu rồi bấm **Chơi khách ng
 
 Nếu không đặt `AUTH_SECRET`, server tự sinh khóa mới mỗi lần khởi động và mọi người phải đăng nhập lại. Nhân vật khách khi đó không lấy lại được, nên hãy gắn email trong tab Tài khoản nếu muốn giữ.
 
+### Trên macOS bằng Apple `container` (không cần Docker)
+
+Dành cho macOS 26+ trên Apple Silicon (`arm64`):
+
+```bash
+brew install container
+sh scripts/start-container.sh up
+```
+
+Script tự bật dịch vụ Apple `container`, tạo volume PostgreSQL (`PGDATA=/var/lib/postgresql/data/pgdata`), build image từ `Dockerfile`, chạy cả database và server tại <http://localhost:2567>.
+
+Các lệnh dùng lại hằng ngày:
+
+```bash
+sh scripts/start-container.sh up --no-build   # Lần sau bật nhanh, không build lại image
+sh scripts/start-container.sh up              # Build lại sau khi sửa code rồi chạy
+sh scripts/start-container.sh pg              # Chỉ bật PostgreSQL để dev với pnpm run dev:*
+sh scripts/start-container.sh status          # Xem trạng thái container và /health
+sh scripts/start-container.sh logs -f         # Xem log server (hoặc `logs pg -f`)
+sh scripts/start-container.sh stop            # Dừng tạm, giữ container và dữ liệu
+sh scripts/start-container.sh down            # Dừng và xóa container, giữ dữ liệu DB
+sh scripts/start-container.sh reset           # Xóa cả container lẫn dữ liệu DB
+```
+
+Có thể ghi đè biến môi trường khi cần, ví dụ `AUTH_SECRET="$(openssl rand -hex 32)" PORT=2567 sh scripts/start-container.sh up --no-build`.
+
 ## Phát triển
 
 Cần Node.js 22 trở lên và pnpm. Node 22 và 24 có sẵn corepack: chạy `corepack enable`. Node 25 trở lên: `npm install -g corepack` rồi `corepack enable`. Corepack tự dùng đúng phiên bản pnpm ghi trong `package.json`.
