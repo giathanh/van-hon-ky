@@ -43,4 +43,16 @@ test('review round 2', async (t) => {
     assert.equal(two.self().cultivation, 25 + 18 * 10 + 300);
     await two.room.leave();
   });
+
+  await t.test('dungeon cooldown: leaving without opening chest still triggers cooldown', async () => {
+    const a = await player({ map: 'sea', x: 500, y: 500 });
+    const one = await enter(a.token);
+    one.room.send('dungeon', 'enter');
+    await waitFor(() => one.self().map.startsWith('bicanh:'), 'entered dungeon');
+    one.room.send('dungeon', 'leave');
+    await waitFor(() => one.self().map === 'sea', 'left dungeon');
+    one.room.send('dungeon', 'enter');
+    await waitFor(() => one.toasts.some((m) => m.includes('đang hồi phục')), 're-enter blocked by cooldown');
+    await one.room.leave();
+  });
 });
