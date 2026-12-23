@@ -4,7 +4,7 @@ import { MAPS, PORTALS, NPCS, MONSTERS } from './world.js';
 import { verifyToken } from './auth.js';
 import { lockCharacters, myCharacterId, onlineCharacters, GameError, giveItem, tx, withDefaults } from './character.js';
 import { pool } from './db.js';
-import { computeBonus, derivedStats } from './stats.js';
+import { computeBonus, derivedStats, guildBonusPct, partyBonusPct } from './stats.js';
 import { COOLDOWN_MS, LAYER_CULTIVATION, SKILLS, TOP_LAYER } from './rules.js';
 export { computeBonus };
 
@@ -61,6 +61,7 @@ export class Player extends Schema {
   @type('string') gender = 'nam'; @type('number') speed = 240;
   // Không có @type nên chỉ tồn tại phía server
   bonus = 0; power = 2; kills = 0; lastMove = 0; moveBudget = 0;
+  guildLevel = 0; partyId = '';
   pendingItems: Record<string, number> = {}; // vật phẩm nhặt trong room, chưa ghi xuống DB
 }
 export class Npc extends Schema {
@@ -220,12 +221,24 @@ export class WorldRoom extends Room<{ state: WorldState }> {
       target.hp -= dmg;
       this.vfx(p.map, { skillName, skill, weapon: p.weapon, from: p.name, target: target.name, dmg, x: p.x, y: p.y, tx: target.x, ty: target.y });
       if (target.hp <= 0) {
-        target.alive = false; p.kills += 1; p.spiritStones += target.level * 8; p.cultivation += 25 + target.level * 10;
+        target.alive = false; p.kills += 1;
+        let partySameMap = 0;
+        if (p.partyId) {
+          this.state.players.forEach((pl, sid) => {
+            if (pl.partyId === p.partyId && pl.map === p.map && !this.disconnectedAt.has(sid)) partySameMap++;
+          });
+        }
+        const extraPct = guildBonusPct(p.guildLevel) + partyBonusPct(partySameMap);
+        const mult = 1 + extraPct / 100;
+        const stoneReward = Math.round(target.level * 8 * mult);
+        const cultReward = Math.round((25 + target.level * 10) * mult);
+        p.spiritStones += stoneReward; p.cultivation += cultReward;
         const bone = p.kills % 3 === 0; // nguồn Thú Cốt duy nhất, dùng để luyện Cổ Thần thể
         if (bone) p.pendingItems['Thú Cốt'] = (p.pendingItems['Thú Cốt'] || 0) + 1;
         const bossHonor = target.boss && target.id !== WORLD_BOSS_ID ? BOSS_HONOR : 0;
         if (bossHonor) p.honor += bossHonor;
-        client.send('toast', 'Hạ ' + target.name + ': +' + (target.level*8) + ' Linh Thạch'
+        client.send('toast', 'Hạ ' + target.name + ': +' + stoneReward + ' Linh Thạch'
+          + (extraPct ? ` (+${extraPct}% bang/đội)` : '')
           + (bossHonor ? `, +${bossHonor} chiến công` : '') + (bone ? ', +1 Thú Cốt' : ''));
         if (target.id === WORLD_BOSS_ID) { // thưởng 600/300 chỉ dành riêng cho boss thế giới
           const perBoss = this.bossDamage.get(target.id);
@@ -451,6 +464,16 @@ export class WorldRoom extends Room<{ state: WorldState }> {
   }
   // Nạp lại số liệu từ DB sau khi API đổi nhân vật. Phần room kiếm được mà chưa lưu (chênh với
   // savedBase) được cộng thêm để không mất công đánh quái.
+  private async loadSocial(characterId: string, guildId?: string | null) {
+    const [guildRes, partyRes] = await Promise.all([
+      guildId ? pool.query('select level from guilds where id=$1', [guildId]) : Promise.resolve({ rows: [] }),
+      pool.query('select party_id from party_members where character_id=$1', [characterId]),
+    ]);
+    return {
+      guildLevel: Number(guildRes.rows[0]?.level) || 0,
+      partyId: String(partyRes.rows[0]?.party_id || ''),
+    };
+  }
   private async reloadPlayer(sessionId: string) {
     const characterId = this.characterIds.get(sessionId); if (!characterId) return;
     await this.withCharacterLock(characterId, async () => {
@@ -463,7 +486,10 @@ export class WorldRoom extends Room<{ state: WorldState }> {
         p.cultivation = c.cultivation + (p.cultivation - base.cultivation);
         this.savedBase.set(sessionId, { spiritStones: c.spirit_stones, cultivation: c.cultivation });
         this.adoptRealm(p, c);
-        this.applyStats(p, withDefaults(c).state);
+        const state = withDefaults(c).state;
+        const social = await this.loadSocial(characterId, state.guildId);
+        p.guildLevel = social.guildLevel; p.partyId = social.partyId;
+        this.applyStats(p, state);
         this.levelUp(sessionId, p);
         this.clients.getById(sessionId)?.send('syncState', { spiritStones: p.spiritStones, cultivation: p.cultivation, bonus: p.bonus, realm: p.realm, layer: p.layer, synced: true });
       } catch (e) {
@@ -534,6 +560,8 @@ export class WorldRoom extends Room<{ state: WorldState }> {
         cultivation: c.cultivation, spiritStones: c.spirit_stones, kills: c.state.stats.kills, honor: c.state.honor || 0,
         artifact: c.state.artifact || p.artifact,
       });
+      const social = await this.loadSocial(characterId, c.state.guildId);
+      p.guildLevel = social.guildLevel; p.partyId = social.partyId;
       this.applyStats(p, c.state); p.hp = p.maxHp; p.mp = p.maxMp;
       let dbBase = { spiritStones: p.spiritStones, cultivation: p.cultivation };
       talked = new Set(Array.isArray(c.state.npcTalked) ? c.state.npcTalked : []);

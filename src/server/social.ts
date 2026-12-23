@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { pool } from './db.js';
 import { authMiddleware } from './auth.js';
-import { GameError, myCharacterId, periodStamps, spendStones, takeItem, text, tx, uuid, withMyCharacter } from './character.js';
+import { GameError, myCharacterId, onlineCharacters, periodStamps, spendStones, takeItem, text, tx, uuid, withMyCharacter } from './character.js';
 
 export const socialRouter = Router();
 socialRouter.use(authMiddleware);
@@ -59,13 +59,15 @@ socialRouter.post('/guild/join', async (req, res) => {
   }));
 });
 socialRouter.post('/guild/contribute', async (req, res) => {
-  res.json(await withMyCharacter(req, async (c, client) => {
+  const out = await withMyCharacter(req, async (c, client) => {
     if (!c.state.guildId) throw new GameError('Chưa vào bang');
     spendStones(c, 20);
     const guild = (await client.query('update guilds set fund=fund+20, level=1+((fund+20)/200) where id=$1 returning *', [c.state.guildId])).rows[0];
     if (!guild) throw new GameError('Không tìm thấy bang', 404);
-    return { guild };
-  }));
+    return { guild, charId: c.id };
+  });
+  await onlineCharacters.get(out.charId)?.reload();
+  res.json({ guild: out.guild });
 });
 socialRouter.post('/guild/leave', async (req, res) => {
   await withMyCharacter(req, async (c, client) => {
@@ -83,24 +85,27 @@ socialRouter.get('/parties', async (_req, res) => {
 });
 const inParty = 'select party_id from party_members where character_id=$1';
 socialRouter.post('/party/create', async (req, res) => {
-  const party = await withMyCharacter(req, async (c, client) => {
+  const { party, charId } = await withMyCharacter(req, async (c, client) => {
     if ((await client.query(inParty, [c.id])).rows[0]) throw new GameError('Hãy rời tổ đội hiện tại trước', 409);
     const r = await client.query('insert into parties(leader_character_id) values($1) returning *', [c.id]);
     await client.query('insert into party_members(party_id,character_id) values($1,$2)', [r.rows[0].id, c.id]);
-    return r.rows[0];
+    return { party: r.rows[0], charId: c.id };
   });
+  await onlineCharacters.get(charId)?.reload();
   res.status(201).json({ party });
 });
 socialRouter.post('/party/join', async (req, res) => {
   const id = uuid(req.body?.id);
-  await withMyCharacter(req, async (c, client) => {
+  const memberIds = await withMyCharacter(req, async (c, client) => {
     if ((await client.query(inParty, [c.id])).rows[0]) throw new GameError('Hãy rời tổ đội hiện tại trước', 409);
     // Locking the party row keeps the member count correct while several players join.
     if (!(await client.query('select id from parties where id=$1 for update', [id])).rows[0]) throw new GameError('Không tìm thấy tổ đội', 404);
     const members = await client.query('select character_id from party_members where party_id=$1', [id]);
     if (members.rows.length >= 5) throw new GameError('Tổ đội đã đủ 5 người');
     await client.query('insert into party_members(party_id,character_id) values($1,$2)', [id, c.id]);
+    return [...members.rows.map((r: any) => r.character_id), c.id];
   });
+  for (const mid of memberIds) await onlineCharacters.get(mid)?.reload();
   res.json({ ok: true });
 });
 socialRouter.post('/party/leave', async (req, res) => {
@@ -114,5 +119,6 @@ socialRouter.post('/party/leave', async (req, res) => {
     if (left.rows.length) await client.query('update parties set leader_character_id=$1 where id=$2 and leader_character_id=$3', [left.rows[0].character_id, mine.party_id, me]);
     else await client.query('delete from parties where id=$1', [mine.party_id]);
   });
+  await onlineCharacters.get(me)?.reload();
   res.json({ ok: true });
 });
