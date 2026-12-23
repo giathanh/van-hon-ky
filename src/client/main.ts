@@ -4,6 +4,7 @@ import { groundColour, makeTextures, themeOf } from './sprites';
 import { me as loadMe, mountPanel, runAction } from './panel';
 import { mountHud } from './hud';
 import { monsterTexKey } from './monster-tex';
+import { HIT_FX, flightAngle, flightMs, hitFx, walkFrame } from './fx';
 import village from './village.json';
 import { COOLDOWN_MS } from '../server/rules';
 
@@ -51,7 +52,7 @@ class WorldScene extends Phaser.Scene {
   castUntil = 0; lastCastAt = 0; myName = '';
   monsterViews = new Map<string, any>(); sessionKills = 0;
   countedKillIds = new Set<string>(); // quái đã tính kill cho mình, xóa khi quái sống lại (chống đếm trùng vfx/state)
-  lastHitByMonster = new Map<string, { fromMe: boolean; at: number }>(); // đòn gần nhất lên từng quái (theo vfx)
+  lastHitByMonster = new Map<string, { fromMe: boolean; at: number; landAt: number }>(); // đòn gần nhất lên từng quái (theo vfx), landAt: lúc đạn chạm
   meditating = false; lastMeditateFrame = -1; lastMoveAt = 0; pendingSyncState = false;
   storyInfo?: { chapter: number; total: number; current: string; daoAnh?: string[]; activeDaoAnh?: string };
   openTab!: (tab: string) => void;
@@ -508,8 +509,14 @@ class WorldScene extends Phaser.Scene {
     this.tweens.killTweensOf(v.img); v.c.destroy();
     this.monsterViews.delete(m.id); this.countedKillIds.delete(m.id);
   }
-  syncMonster(m: any, init = false) {
+  syncMonster(m: any, init = false, landed = false) {
     const v = this.monsterViews.get(m.id); if (!v || !this.room) return;
+    // Đạn còn đang bay: giữ thanh HP, chớp đỏ và cái chết tới lúc đạn chạm (tối đa 160ms).
+    const wait = (this.lastHitByMonster.get(m.id)?.landAt ?? 0) - this.time.now;
+    if (wait > 0 && !landed) {
+      if (!v.waiting) { v.waiting = true; this.time.delayedCall(wait, () => { v.waiting = false; this.syncMonster(m, false, true); }); }
+      return;
+    }
     const me: any = this.room.state.players.get(this.room.sessionId);
     const visible = !!m.alive && !!me && m.map === me.map;
     if (m.alive) this.countedKillIds.delete(m.id); // sống lại/tái dùng id: lần chết sau được tính kill tiếp
@@ -656,6 +663,7 @@ class WorldScene extends Phaser.Scene {
     };
     pluck(); this.musicTimer = window.setInterval(pluck, 620);
   }
+  reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   playVfx(v: any) {
     const colors: Record<string, number> = { 'Kiếm': 0x9ad9ff, 'Đao': 0xff8a4a, 'Trượng': 0x57c7ff, 'Quyền': 0xffd98a, 'Cung': 0x8aff9a, 'Quạt': 0xffb7d5, 'Bút': 0xd9d2ff, 'Thương': 0xffd24a };
     const color = colors[v.weapon] || 0xffe9a8;
@@ -684,26 +692,6 @@ class WorldScene extends Phaser.Scene {
     this.tweens.add({ targets: rune, angle: 40, alpha: 0, scaleX: rune.scaleX * 1.25, scaleY: rune.scaleY * 1.25, duration: 750, onComplete: () => rune.destroy() });
     const slash = this.lazyImg(v.x + 26, v.y - 18, 'fx-slash').setDepth(14).setAngle(-30).setScale(0.55);
     this.tweens.add({ targets: slash, angle: 55, alpha: 0, scale: 1.5, duration: 320, onComplete: () => slash.destroy() });
-    // sóng xung kích + flash kỹ xảo
-    for (let i = 0; i < (ult ? 3 : 1); i++) {
-      const ring = this.add.graphics().setDepth(13);
-      ring.lineStyle(4, color, 0.9).strokeEllipse(v.tx, v.ty + 18, 40, 16);
-      this.tweens.add({ targets: ring, scaleX: 4.2, scaleY: 4.2, alpha: 0, duration: 520, delay: i * 110, onComplete: () => ring.destroy() });
-    }
-    if (ult) {
-      this.cameras.main.flash(180, 255, 240, 200);
-      // mưa phi kiếm từ trời giáng xuống mục tiêu
-      for (let i = 0; i < 14; i++) {
-        const sx = v.tx + (Math.random() - 0.5) * 260;
-        const sword = this.lazyImg(sx, v.ty - 340 - Math.random() * 120, 'fx-sword').setDepth(16).setScale(0.5).setAngle(115);
-        this.tweens.add({ targets: sword, x: sx + 60, y: v.ty - 10, alpha: 0.15, duration: 380 + Math.random() * 220, delay: i * 45,
-          onComplete: () => { sword.destroy(); this.burst(sx + 60, v.ty - 8, color, 8); } });
-      }
-      const seal = this.lazyImg(v.tx, v.ty - 120, 'fx-seal').setDepth(16).setScale(0.7).setAlpha(0.95);
-      this.tweens.add({ targets: seal, y: v.ty - 40, alpha: 0, angle: 25, duration: 700, onComplete: () => seal.destroy() });
-      const boltImg = this.lazyImg(v.tx, v.ty - 110, 'fx-lightning').setDepth(16).setScale(0.9);
-      this.tweens.add({ targets: boltImg, alpha: 0, duration: 480, onComplete: () => boltImg.destroy() });
-    }
     if (v.skill === 'e' || v.skill === 'artifact') { // heal / artifact glow column
       const heal = this.lazyImg(v.x, v.y - 40, 'fx-heal').setDepth(15).setScale(0.75);
       this.tweens.add({ targets: heal, y: v.y - 90, alpha: 0, duration: 850, onComplete: () => heal.destroy() });
@@ -711,48 +699,71 @@ class WorldScene extends Phaser.Scene {
       col.fillStyle(0x8affb0, 0.35).fillRect(v.x - 22, v.y - 90, 44, 120);
       col.fillStyle(0xffffff, 0.5).fillRect(v.x - 8, v.y - 90, 16, 120);
       this.tweens.add({ targets: col, alpha: 0, duration: 800, onComplete: () => col.destroy() });
-    } else {
-      // flying sword-qi projectile(s) arcing to target
-      const n = ult ? 7 : v.skill === 'w' ? 3 : 1;
-      for (let i = 0; i < n; i++) {
-        const fxKey = v.weapon === 'Đao' || v.weapon === 'Quyền' ? 'fx-fireball'
-          : v.weapon === 'Trượng' || v.weapon === 'Quạt' ? 'fx-ice' : 'fx-sword';
-        const proj = this.lazyImg(v.x, v.y - 20, fxKey).setDepth(15).setScale(0.42);
-        const trail = this.time.addEvent({ delay: 28, repeat: 9, callback: () => {
-          const ghost = this.add.circle(proj.x, proj.y, 5, color, 0.55).setDepth(14);
-          this.tweens.add({ targets: ghost, alpha: 0, scale: 0.2, duration: 260, onComplete: () => ghost.destroy() }); } });
-        proj.once('destroy', () => trail.destroy());
-        const spread = (i - (n - 1) / 2) * 26;
-        this.tweens.add({ targets: proj, x: v.tx + spread * 0.3, y: v.ty - 16 + spread * 0.2, angle: Phaser.Math.RadToDeg(Math.atan2(v.ty - v.y, v.tx - v.x)),
-          duration: 260 + i * 45, ease: 'Quad.In', onComplete: () => { proj.destroy(); this.burst(v.tx, v.ty - 14, color, ult ? 26 : 12); } });
-      }
-      const weaponFx: Record<string,string> = { 'Kiếm':'fx-swordarray','Đao':'fx-meteor','Thương':'fx-palm','Trượng':'fx-waterdragon',
-        'Quyền':'fx-earthspike','Cung':'fx-phoenix','Quạt':'fx-tornado','Bút':'fx-void' };
-      const fxPool = ['Đao','Quyền'].includes(v.weapon) ? 'fxfire' : ['Trượng','Quạt','Cung'].includes(v.weapon) ? 'fxwater' : 'fxdark';
-      const bigFx = this.lazyImg(v.tx, v.ty - 60, ult ? (weaponFx[v.weapon] || 'fx-rainbow') : `${fxPool}-${Math.floor(Math.random() * 16)}`).setDepth(15).setScale(ult ? 0.95 : 0.6).setAlpha(0.96);
-      this.tweens.add({ targets: bigFx, alpha: 0, scale: bigFx.scale * 1.22, angle: v.weapon === 'Quạt' ? 120 : 0, duration: 720, onComplete: () => bigFx.destroy() });
-      if (v.skill === 'e') { const bell = this.lazyImg(v.x, v.y - 30, 'fx-bell').setDepth(15).setScale(0.7);
-        this.tweens.add({ targets: bell, alpha: 0, scale: 0.9, duration: 800, onComplete: () => bell.destroy() }); }
-      if (ult || v.skill === 'w') { // cột lửa/linh khí lớn tại mục tiêu kiểu game core
-        const pillar = this.lazyImg(v.tx, v.ty - 70, 'fx-pillar').setDepth(15)
-          .setScale(ult ? 0.95 : 0.6).setAlpha(0.95);
-        this.tweens.add({ targets: pillar, alpha: 0, scaleY: pillar.scaleY * 1.18, duration: 620, onComplete: () => pillar.destroy() });
-      }
-      if (ult) { // lightning strike + shake, kiểu thiên kiếp
-        const bolt = this.add.graphics().setDepth(16);
-        bolt.lineStyle(5, 0xbff3ff, 0.95);
-        let bx = v.tx, by = v.ty - 260; bolt.beginPath(); bolt.moveTo(bx, by);
-        while (by < v.ty - 10) { by += 34; bx += (Math.random() - 0.5) * 44; bolt.lineTo(bx, by); }
-        bolt.strokePath();
-        this.cameras.main.shake(220, 0.006);
-        this.tweens.add({ targets: bolt, alpha: 0, duration: 420, onComplete: () => bolt.destroy() });
-      }
+      this.shockwave(v.tx, v.ty + 18, color, 84);
+      this.damageText(v.tx, v.ty, v.dmg, false);
+      return;
     }
-    if (v.dmg) {
-      const dmgText = this.add.text(v.tx, v.ty - 56, (v.dmg < 0 ? '+' + (-v.dmg) : '-' + v.dmg),
-        { fontSize: ult ? '28px' : '20px', color: v.dmg < 0 ? '#8affb0' : '#ffd24a', stroke: '#5a2a10', strokeThickness: 4 }).setOrigin(0.5).setDepth(21);
-      this.tweens.add({ targets: dmgText, y: v.ty - 96, alpha: 0, duration: 950, delay: 220, onComplete: () => dmgText.destroy() });
+    if (v.radius) { this.impact(v, color); return; } // tuyệt kỹ boss nổ ngay tại chỗ, không có đạn bay
+    // đạn bay tới mục tiêu; viên đầu tiên chạm thì mới nổ và hiện sát thương
+    const n = ult || v.skill === 'w' ? 3 : 1, flight = flightMs(v.tx - v.x, v.ty - v.y);
+    const fxKey = v.weapon === 'Đao' || v.weapon === 'Quyền' ? 'fx-fireball'
+      : v.weapon === 'Trượng' || v.weapon === 'Quạt' ? 'fx-ice' : 'fx-sword';
+    for (let i = 0; i < n; i++) {
+      const spread = (i - (n - 1) / 2) * 26, tx = v.tx + spread * 0.3, ty = v.ty - 16 + spread * 0.2;
+      const proj = this.lazyImg(v.x, v.y - 20, fxKey).setDepth(15).setScale(0.42).setAngle(flightAngle(fxKey, tx - v.x, ty - v.y + 20));
+      const trail = this.time.addEvent({ delay: 28, repeat: 9, callback: () => {
+        const ghost = this.add.circle(proj.x, proj.y, 5, color, 0.55).setDepth(14);
+        this.tweens.add({ targets: ghost, alpha: 0, scale: 0.2, duration: 260, onComplete: () => ghost.destroy() }); } });
+      proj.once('destroy', () => trail.destroy());
+      this.tweens.add({ targets: proj, x: tx, y: ty, duration: flight + i * 45, ease: 'Quad.In',
+        onComplete: () => { proj.destroy(); if (i === 0) this.impact(v, color); else this.burst(v.tx, v.ty - 14, color, 6); } });
     }
+  }
+  /** Everything that belongs to the moment of contact. */
+  impact(v: any, color: number) {
+    const ult = v.skill === 'r', me = this.room && (this.room.state as any).players.get(this.room.sessionId);
+    this.burst(v.tx, v.ty - 14, color, ult ? 26 : 12);
+    if (v.radius) for (let i = 0; i < 3; i++) this.shockwave(v.tx, v.ty, color, v.radius, i * 110, 1); // phủ đúng vùng đỏ đã báo
+    else for (let i = 0; i < (ult ? 3 : 1); i++) this.shockwave(v.tx, v.ty + 18, color, 84, i * 110);
+    const bigFx = this.lazyImg(v.tx, v.ty - 60, hitFx(v.weapon, v.skill)).setDepth(15).setScale(ult ? 0.95 : 0.6).setAlpha(0.96);
+    this.tweens.add({ targets: bigFx, alpha: 0, scale: bigFx.scale * 1.22, angle: v.weapon === 'Quạt' ? 120 : 0, duration: 720, onComplete: () => bigFx.destroy() });
+    // mỗi vũ khí chỉ thêm một điểm nhấn, để còn thấy mục tiêu
+    if (v.weapon === 'Đao' && v.skill === 'w') {
+      const pillar = this.lazyImg(v.tx, v.ty - 70, 'fx-pillar').setDepth(15).setScale(0.6).setAlpha(0.95);
+      this.tweens.add({ targets: pillar, alpha: 0, scaleY: pillar.scaleY * 1.18, duration: 620, onComplete: () => pillar.destroy() });
+    }
+    if (ult && v.weapon === 'Thương') {
+      const bolt = this.lazyImg(v.tx, v.ty - 110, 'fx-lightning').setDepth(16).setScale(0.9);
+      this.tweens.add({ targets: bolt, alpha: 0, duration: 480, onComplete: () => bolt.destroy() });
+    }
+    if (ult && v.weapon === 'Kiếm') for (let i = 0; i < 8; i++) { // mưa phi kiếm giáng xuống mục tiêu
+      const sx = v.tx - 60 + (Math.random() - 0.5) * 220, sy = v.ty - 340 - Math.random() * 120;
+      const sword = this.lazyImg(sx, sy, 'fx-sword').setDepth(16).setScale(0.5).setAngle(flightAngle('fx-sword', 60, v.ty - 10 - sy));
+      this.tweens.add({ targets: sword, x: sx + 60, y: v.ty - 10, alpha: 0.15, duration: 300 + Math.random() * 160, delay: i * 40,
+        onComplete: () => { sword.destroy(); this.burst(sx + 60, v.ty - 8, color, 5); } });
+    }
+    // Chớp và rung chỉ dành cho chiêu của mình hoặc boss ở gần, và tắt theo cài đặt giảm chuyển động.
+    const mine = !!v.from && v.from === this.myName, nearBoss = !!v.radius && !!me && Math.hypot(me.x - v.tx, me.y - v.ty) < 650;
+    if (ult && (mine || nearBoss) && !this.reducedMotion.matches) {
+      this.cameras.main.flash(180, 255, 240, 200);
+      this.cameras.main.shake(220, 0.006);
+    }
+    if (!v.radius) this.damageText(v.tx, v.ty, v.dmg, ult);
+    else if (me) (this.room!.state as any).players.forEach((p: any) => { // chiêu vùng: số hiện trên người đứng trong vùng
+      if (p.map === me.map && Math.hypot(p.x - v.tx, p.y - v.ty) < v.radius) this.damageText(p.x, p.y, v.dmg, true);
+    });
+  }
+  /** Ground ring growing to `radius`; flat 0.4 matches the ground's perspective, 1 matches a round danger zone. */
+  shockwave(x: number, y: number, color: number, radius: number, delay = 0, flat = 0.4) {
+    const ring = this.add.graphics({ x, y }).setDepth(13).setScale(0.24);
+    ring.lineStyle(6, color, 0.9).strokeEllipse(0, 0, radius * 2, radius * 2 * flat);
+    this.tweens.add({ targets: ring, scale: 1, alpha: 0, duration: 520, delay, ease: 'Quad.Out', onComplete: () => ring.destroy() });
+  }
+  damageText(x: number, y: number, dmg: number | undefined, big: boolean) {
+    if (!dmg) return;
+    const text = this.add.text(x, y - 56, dmg < 0 ? '+' + -dmg : '-' + dmg,
+      { fontSize: big ? '28px' : '20px', color: dmg < 0 ? '#8affb0' : '#ffd24a', stroke: '#5a2a10', strokeThickness: 4 }).setOrigin(0.5).setDepth(21);
+    this.tweens.add({ targets: text, y: y - 96, alpha: 0, duration: 950, delay: 220, onComplete: () => text.destroy() });
   }
   // vfx không có cờ killed. Tin nhắn vfx tới trước patch state (cùng socket, patch theo nhịp)
   // nên HP quái lúc nhận vfx là HP trước đòn: dmg >= HP nghĩa là đòn kết liễu của người ra đòn.
@@ -768,7 +779,8 @@ class WorldScene extends Phaser.Scene {
     });
     if (!target || best > 80) return;
     const fromMe = !!v.from && v.from === this.myName;
-    this.lastHitByMonster.set(target.id, { fromMe, at: this.time.now });
+    const now = this.time.now, pending = this.lastHitByMonster.get(target.id)?.landAt ?? 0;
+    this.lastHitByMonster.set(target.id, { fromMe, at: now, landAt: pending > now ? pending : now + flightMs(v.tx - v.x, v.ty - v.y) });
     if (fromMe && (!target.alive || target.hp <= 0 || v.dmg >= target.hp)) this.creditOwnKill(target.id);
   }
   creditOwnKill(monsterId: string) { // chỉ quái do chính mình hạ, mỗi lần chết tính 1
@@ -784,7 +796,7 @@ class WorldScene extends Phaser.Scene {
       this.tweens.add({ targets: spark, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d - 18, alpha: 0, duration: 420 + Math.random() * 260, onComplete: () => spark.destroy() });
     }
     const ring = this.add.graphics().setDepth(15);
-    ring.lineStyle(3, color, 0.9).strokeCircle(x, y, 12);
+    ring.setPosition(x, y).lineStyle(3, color, 0.9).strokeCircle(0, 0, 12); // vẽ quanh gốc để scale không đẩy vòng đi
     this.tweens.add({ targets: ring, scaleX: 3.2, scaleY: 3.2, alpha: 0, duration: 380, onComplete: () => ring.destroy() });
   }
   async connect() {
@@ -822,6 +834,7 @@ class WorldScene extends Phaser.Scene {
     callbacks.onAdd('monsters', (m: any) => this.createMonsterView(m, callbacks));
     callbacks.onRemove('monsters', (m: any) => this.removeMonsterView(m));
     this.initMonsterViews(callbacks); this.syncAllMonsters();
+    for (const key of [...Object.values(HIT_FX[me.weapon] ?? {}), HIT_FX['Quyền'].normal, HIT_FX['Đao'].r]) this.ensureTexture(key); // chiêu của mình, đòn quái, tuyệt kỹ boss
     void this.fetchStory(); void this.countPills();
     this.time.addEvent({ delay: 20000, loop: true, callback: () => void this.fetchStory() }); // tracker theo kịp khi nhận thưởng chính tuyến
     let lastMap = me.map;
@@ -862,7 +875,7 @@ class WorldScene extends Phaser.Scene {
         else { // mặc định char/charf, hoặc Đạo Ảnh anim-*-{down,left,right,up} khung đi 0..3
           const prefix = isMe && this.outfit.kind === 'daoanh'
             ? `anim-${DAO_ANH_FORMS[this.outfit.daoIdx].anim}` : (isFemale ? 'charf' : 'char');
-          this.applyTexture(body, `${prefix}-${(body as any).dir || 'down'}-${moving ? Math.floor(this.time.now / 120) % 4 : 0}`, 0.34);
+          this.applyTexture(body, `${prefix}-${(body as any).dir || 'down'}-${moving ? walkFrame(prefix, (body as any).dir, Math.floor(this.time.now / 120) % 4) : 0}`, 0.34);
         }
         body.setTint(isMe ? 0xffffff : 0xd8e4ff);
         (c as any).tx = player.x; (c as any).ty = player.y;
@@ -888,7 +901,7 @@ class WorldScene extends Phaser.Scene {
     this.tweens.add({ targets: [face, label], alpha: 0.94, duration: 160 });
     [1, 2, 3].forEach((stage, i) => this.time.delayedCall(220 * (i + 1), () => {
       this.applyTexture(face, `rage-face-${stage}`);
-      this.cameras.main.shake(90, 0.0025);
+      if (!this.reducedMotion.matches) this.cameras.main.shake(90, 0.0025);
       const fx = this.lazyImg(118, 250, `critfx-${stage + 3}`).setDepth(29).setScrollFactor(0).setScale(0.65).setAlpha(0.75);
       this.tweens.add({ targets: fx, alpha: 0, scale: 0.95, duration: 300, onComplete: () => fx.destroy() });
     }));

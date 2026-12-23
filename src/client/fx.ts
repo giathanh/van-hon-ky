@@ -1,0 +1,30 @@
+// No Phaser import here: test/fx.test.mjs loads this file directly.
+
+/** Art shown where a skill lands. Fixed per weapon and skill, so a move always looks the same. */
+export const HIT_FX: Record<string, { normal: string; q: string; w: string; r: string }> = {
+  'Kiếm': { normal: 'fxwater-11', q: 'fxdark-15', w: 'fxdark-4', r: 'fx-swordarray' },
+  'Đao': { normal: 'fxfire-10', q: 'fxfire-1', w: 'fxfire-7', r: 'fx-meteor' },
+  'Trượng': { normal: 'fxwater-4', q: 'fxwater-1', w: 'fxwater-9', r: 'fx-waterdragon' },
+  'Quyền': { normal: 'fxfire-9', q: 'fxfire-8', w: 'fx-earthspike', r: 'fx-palm' },
+  'Cung': { normal: 'fxwater-7', q: 'fxdark-2', w: 'fxwater-5', r: 'fx-phoenix' },
+  'Quạt': { normal: 'fxwater-2', q: 'fxwater-13', w: 'fxwater-15', r: 'fx-tornado' },
+  'Thương': { normal: 'fxdark-4', q: 'fxfire-4', w: 'fxfire-15', r: 'fxfire-11' },
+  'Bút': { normal: 'fxdark-1', q: 'fxdark-3', w: 'fxdark-5', r: 'fx-void' },
+};
+export function hitFx(weapon: string, skill: string): string {
+  const set = Object.hasOwn(HIT_FX, weapon) ? HIT_FX[weapon] : HIT_FX['Kiếm'];
+  return Object.hasOwn(set, skill) ? set[skill as keyof typeof set] : set.normal;
+}
+
+// Which way the art points as drawn, in degrees (0 = right, -90 = up).
+const ART_HEADING: Record<string, number> = { 'fx-sword': -150, 'fx-ice': -90 };
+/** Sprite angle that makes the art's tip lead along (dx, dy). */
+export const flightAngle = (key: string, dx: number, dy: number) => Math.atan2(dy, dx) * 180 / Math.PI - (ART_HEADING[key] ?? 0);
+
+/** Short enough that the hit still answers the key press, longer for a farther target. */
+export const flightMs = (dx: number, dy: number) => Math.round(Math.min(160, Math.max(80, Math.hypot(dx, dy) * 0.8)));
+
+/** Walk frame 0..3. char-right-2.png faces left, so frame 0 stands in until the art is fixed. */
+export function walkFrame(prefix: string, dir: string, step: number): number {
+  return prefix === 'char' && dir === 'right' && step === 2 ? 0 : step;
+}
