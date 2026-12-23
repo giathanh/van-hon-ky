@@ -122,4 +122,15 @@ test('review round 2', async (t) => {
     await one.room.leave();
     await two.room.leave();
   });
+
+  await t.test('boss telegraph: staggers red zones on maps with multiple bosses', async () => {
+    const a = await player({ realm: 'Đạp Thiên', map: 'sea', x: 820, y: 560 });
+    const one = await enter(a.token);
+    const telegraphs = [];
+    one.room.onMessage('vfx', (v) => { if (v.skill === 'telegraph') telegraphs.push(v); });
+    await waitFor(() => telegraphs.length >= 1, 'first boss telegraph', 5000);
+    await sleep(2200);
+    assert.equal(telegraphs.length, 1, 'only one boss telegraphs on the map within the gap window');
+    await one.room.leave();
+  });
 });

@@ -714,11 +714,13 @@ class WorldScene extends Phaser.Scene {
     }
     if (v.dmg > 0 && !v.pvp && v.target) this.recordMonsterHit(v);
     if (v.skill === 'telegraph') {
+      const duration = Math.max(500, Number(v.warningMs) || 2500);
       const zone = this.add.graphics().setDepth(2);
-      zone.fillStyle(0xff3a3a, 0.28).fillCircle(v.x, v.y, v.radius);
-      zone.lineStyle(3, 0xff3a3a, 0.9).strokeCircle(v.x, v.y, v.radius);
-      const warn = this.add.text(v.x, v.y - v.radius - 20, v.skillName, { ...TYPE, fontSize: '18px', color: '#ffb3ab', stroke: '#5a1010', strokeThickness: 4 }).setOrigin(0.5).setDepth(20);
-      this.tweens.add({ targets: [zone, warn], alpha: 0.2, duration: 2500, onComplete: () => { zone.destroy(); warn.destroy(); } });
+      zone.fillStyle(0xff3a3a, 0.16).fillCircle(v.x, v.y, v.radius);
+      zone.lineStyle(3, 0xff4a4a, 0.95).strokeCircle(v.x, v.y, v.radius);
+      const fill = this.add.circle(v.x, v.y, v.radius, 0xff3a3a, 0.34).setDepth(2.1).setScale(0.05);
+      const warn = this.add.text(v.x, v.y - v.radius - 20, v.skillName, { ...TYPE, fontSize: '18px', color: '#ffd0c9', stroke: '#5a1010', strokeThickness: 4 }).setOrigin(0.5).setDepth(20);
+      this.tweens.add({ targets: fill, scale: 1, alpha: 0.45, duration, onComplete: () => { zone.destroy(); fill.destroy(); warn.destroy(); } });
       return;
     }
     // skill name banner

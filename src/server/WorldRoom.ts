@@ -14,7 +14,7 @@ export const CHAT_RATE_LIMIT = { maxMessages: 5, windowMs: 5000 }; // tối đa 
 export const NPC_TALK_REWARD = { spiritStones: 50, cultivation: 30 }; // thưởng lần đầu nói chuyện với mỗi NPC
 export const NPC_TALK_RANGE = 260; // phải đứng cùng map và trong tầm này mới nói chuyện được
 export const MONSTER_LEASH_RANGE = 500; // quái xa điểm spawn quá mức này thì bỏ đuổi, quay về bãi
-const BOSS_ULT = { radius: 220, damage: 26, warningMs: 2500, everyMs: 12000 };
+const BOSS_ULT = { radius: 220, damage: 26, warningMs: 2500, everyMs: 12000, mapGapMs: 4500, triggerRange: 650 };
 const WORLD_BOSS_COOLDOWN_MS = 10 * 60_000;
 const PVP_REWARD_COOLDOWN_MS = 10 * 60_000; // cùng một đối thủ chỉ cho thưởng 1 lần trong khoảng này
 const DUNGEON_COOLDOWN_MS = 10 * 60_000; // tính từ lúc vào bí cảnh
@@ -99,6 +99,8 @@ export class WorldRoom extends Room<{ state: WorldState }> {
   private dungeonClaimed = new Set<string>(); // sessionId đã mở rương bí cảnh lượt này
   private pvpRewardAt = new Map<string, number>(); // 'người thắng|người thua' -> mốc được thưởng lại
   private worldBossReadyAt = 0;
+  private bossUltReadyAt = new Map<string, number>(); // bossId -> mốc được tung tuyệt kỹ tiếp theo
+  private mapUltReadyAt = new Map<string, number>(); // map -> mốc boss cùng map được báo vùng đỏ tiếp theo
   private dungeonReadyAt = new Map<string, number>(); // characterId (hoặc sessionId của khách) -> mốc được vào lại
   private npcTalked = new Map<string, Set<string>>(); // sessionId -> npcId đã nhận thưởng lần đầu
   // Mốc spiritStones/cultivation phía DB tại lần join/save/sync gần nhất.
@@ -323,12 +325,25 @@ export class WorldRoom extends Room<{ state: WorldState }> {
         }
       });
     }, 1100);
-    // Boss báo vùng đỏ rồi mới đánh đúng vùng đó, nên người chơi luôn có cùng một khoảng thời gian để tránh.
+    // Boss báo vùng đỏ rồi mới đánh đúng vùng đó, và giãn nhịp giữa các boss cùng bản đồ
+    // để không nổ cùng lúc và chồng lên nhau.
     this.clock.setInterval(() => {
+      const now = Date.now();
+      const firedMaps = new Set<string>();
       this.state.monsters.forEach(m => {
-        if (!m.boss || !m.alive || (m as any).returning) return;
+        if (!m.boss || !m.alive || (m as any).returning || firedMaps.has(m.map)) return;
+        if ((this.mapUltReadyAt.get(m.map) || 0) > now) return;
+        if ((this.bossUltReadyAt.get(m.id) || 0) > now) return;
+        let hasNearby = false;
+        this.state.players.forEach((pl, id) => {
+          if (pl.map === m.map && !this.disconnectedAt.has(id) && Math.hypot(pl.x - m.x, pl.y - m.y) <= BOSS_ULT.triggerRange) hasNearby = true;
+        });
+        if (!hasNearby) return;
+        firedMaps.add(m.map);
+        this.bossUltReadyAt.set(m.id, now + BOSS_ULT.everyMs);
+        this.mapUltReadyAt.set(m.map, now + BOSS_ULT.mapGapMs);
         const { map, x, y } = m;
-        const area = { weapon: 'Đao', from: m.name, x, y, tx: x, ty: y, radius: BOSS_ULT.radius };
+        const area = { weapon: 'Đao', from: m.name, x, y, tx: x, ty: y, radius: BOSS_ULT.radius, warningMs: BOSS_ULT.warningMs };
         this.vfx(map, { ...area, skillName: '⚠ ' + m.name + ' sắp tung tuyệt kỹ, rời vùng đỏ!', skill: 'telegraph' });
         this.clock.setTimeout(() => {
           if (!m.alive || m.map !== map) return;
@@ -340,7 +355,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
           });
         }, BOSS_ULT.warningMs);
       });
-    }, BOSS_ULT.everyMs);
+    }, 1000);
     this.onMessage('worldBoss', (client) => {
       let boss: Monster | undefined;
       this.state.monsters.forEach(m => { if (m.id === 'world-boss') boss = m; });
