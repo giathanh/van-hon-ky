@@ -57,4 +57,14 @@ test('review round 2', async (t) => {
     await waitFor(() => one.toasts.some((m) => m.includes('đang hồi phục')), 're-enter blocked by cooldown');
     await one.room.leave();
   });
+
+  await t.test('title Đạo Tâm Kiên Định: achievable after completing all 4 hóa phàm experiences', async () => {
+    const a = await player();
+    for (const experience of ['Làm thợ điêu khắc', 'Mở quán trà', 'Dạy học sơn thôn', 'Ngắm tuyết hóa phàm']) {
+      assert.equal((await a.post('/api/extras/cultivation/hoapham', { experience })).status, 200);
+    }
+    const claimed = await a.post('/api/extras/achievements/claim');
+    assert.equal(claimed.status, 200);
+    assert.equal(claimed.data.titles.includes('Đạo Tâm Kiên Định'), true);
+  });
 });

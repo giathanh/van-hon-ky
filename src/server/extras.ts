@@ -65,7 +65,7 @@ const TITLES: [string, (c: Character) => boolean][] = [
   ['Trảm Yêu Giả', (c) => c.state.stats.kills >= 20],
   ['Dược Sư', (c) => c.state.stats.herbs >= 20],
   ['Chiến Thần', (c) => (c.state.honor || 0) >= 100],
-  ['Đạo Tâm Kiên Định', (c) => (c.state.daoTam || 0) >= 5],
+  ['Đạo Tâm Kiên Định', (c) => (c.state.daoTam || 0) >= 4],
   ['Cổ Thần Chi Thể', (c) => (c.state.bodyStar || 0) >= 1],
   ['Đạp Thiên Giả', (c) => (c.state.bridge || 0) >= 9],
 ];
