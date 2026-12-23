@@ -1,0 +1,94 @@
+# AGENTS.md — Cửu Tiêu Tiên Cảnh
+
+Hướng dẫn và quy ước bắt buộc khi làm việc với repo `tu-tien-web`.
+
+## Tổng quan & Tech Stack
+
+- **Thể loại**: MMORPG tu tiên 2D trên trình duyệt.
+- **Client**: Phaser 4 + Vite 8 + TypeScript (`src/client/`, build ra `dist/`).
+- **Server**: Colyseus 0.18 + Express 5 + PostgreSQL (`src/server/`, build ra `dist-server/`).
+- **Runtime**: một tiến trình Node.js phục vụ cả static client, REST API (`/api/*`), `/health` và WebSocket trên cổng `2567`.
+- **Package manager**: `pnpm` (phiên bản khóa trong `package.json`), ESM (`"type": "module"`).
+
+## Lệnh thường dùng
+
+```bash
+pnpm install
+docker compose up -d postgres
+export DATABASE_URL=postgres://cuutieu:cuutieu_dev@127.0.0.1:5432/cuutieu
+
+pnpm run dev:server     # :2567 (tsx watch)
+pnpm run dev:client     # :5173 (vite.config.ts proxy REST + Colyseus WS sang :2567)
+
+pnpm run typecheck      # tsc --noEmit && tsc -p tsconfig.server.json --noEmit
+pnpm run build          # vite build && pnpm run build:server
+pnpm test               # build server rồi chạy test/*.test.mjs trên PostgreSQL thật
+node test/load.mjs      # load test 20 client (LOAD_CLIENTS=N để đổi số lượng)
+
+# Khôi phục public/assets (bị gitignore, phân phối qua GitHub Release v0.2.0-assets)
+FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
+```
+
+- Test yêu cầu PostgreSQL thật (mỗi file test tự tạo và xóa DB riêng). Đổi địa chỉ bằng `TEST_DATABASE_URL` nếu khác `postgres://cuutieu:cuutieu_dev@127.0.0.1:5432/cuutieu`.
+
+## Cấu trúc chính
+
+| Đường dẫn | Vai trò |
+|---|---|
+| `src/server/WorldRoom.ts` | Phòng chơi Colyseus: di chuyển, chiêu thức, quái/boss, bí cảnh, PvP, reconnect, `savePlayer`/`reloadPlayer` |
+| `src/server/character.ts` | Đọc, khóa hàng và ghi nhân vật (`withMyCharacter`, `withCharacters`, `lockCharacters`, `withDefaults`) |
+| `src/server/stats.ts` | Nguồn chân lý cho `REALMS`, `TITLE_BONUSES`, `beastBonus`, `computeBonus`, `derivedStats`, `guildBonusPct`, `partyBonusPct` |
+| `src/server/rules.ts` | Luật thuần dùng chung giữa server và client (`SKILLS`, `COOLDOWN_MS`, `TOP_LAYER`, `LAYER_CULTIVATION`, `tribulationNeed`, `realmProgress`) — không import module chỉ có ở server |
+| `src/server/world.ts` | Dữ liệu 11 bản đồ, cổng, NPC và quái (`bicanh:*` tạo động trong room) |
+| `src/server/{auth,economy,social,progression,life,extras}.ts` | REST routers theo từng hệ |
+| `src/client/main.ts` | Phaser scene, bản đồ, VFX, điều khiển |
+| `src/client/panel.ts` | Bảng Hệ thống (11 tab) gọi REST API và gửi room message |
+| `src/client/hud.ts`, `hud.css`, `index.html` | HUD bằng HTML/CSS đặt trên canvas |
+| `src/client/village.json` | Bố cục vẽ tay của Sơn Thôn (kiểm tra tự động bởi `test/village.test.mjs`) |
+| `db/schema.sql` | Schema idempotent chạy lại mỗi lần server khởi động |
+| `test/review-fixes.test.mjs` | Test hồi quy cho các lỗi review đã sửa |
+
+## Quy tắc kỹ thuật & bất biến
+
+### 1. TypeScript & Module
+- Import tương đối trong `src/server/*` bắt buộc có đuôi `.js` (`moduleResolution: "NodeNext"`).
+- Giữ `useDefineForClassFields: false` ở cả `tsconfig.json` và `tsconfig.server.json` (cần cho decorator `@type` của Colyseus Schema).
+
+### 2. PostgreSQL, Transaction & Đồng bộ online
+- **Thứ tự khóa chống deadlock**: luôn khóa hàng `characters` trước (đã sort theo `id` qua `lockCharacters`/`withCharacters`), sau đó mới khóa bảng khác (`market_listings`, `auctions`, `trades`, `parties`).
+- Mọi REST API thay đổi nhân vật phải đi qua `withMyCharacter` hoặc `withCharacters`. Không ghi trực tiếp bảng `characters` bỏ qua cơ chế flush/reload.
+- `WorldRoom.savePlayer` lưu theo phần chênh (`delta`) so với `savedBase` và **không** ghi đè `realm`.
+- API chỉ đọc không được kích hoạt `reload()` (tránh vòng lặp client `syncState` → `GET /story`).
+- Thay đổi schema trong `db/schema.sql` phải idempotent (`add column if not exists`, `create index if not exists`) và đặt ở cuối file.
+
+### 3. Server Authority & Bảo mật
+- Không tin chỉ số chiến đấu gửi từ client (`setBonus` cố ý là handler rỗng). Mọi bonus tính trên server trong `src/server/stats.ts`.
+- Mọi khóa tra bảng do client gửi lên phải đi qua `pick()` hoặc `Object.hasOwn` để chặn `constructor`/`__proto__`. Kiểm tra số lượng tiền/giá bằng `amount()`.
+- Production (`NODE_ENV=production`) bắt buộc `AUTH_SECRET` tối thiểu 32 ký tự. Không thêm header CORS mở rộng.
+- Trên client, mọi dữ liệu từ người chơi/server phải gán qua `textContent` (không dùng `innerHTML`).
+
+### 4. Luật gameplay, kinh tế & cân bằng
+- **Boss**: chỉ `world-boss` (`Thái Cổ Lôi Long`) ghi `bossDamage`, chia thưởng thêm `600` Linh Thạch / `300` tu vi và chia `30` chiến công theo sát thương. Boss thường thưởng theo cấp (`level * 8` LT, `25 + level * 10` tu vi), `+10` chiến công cho người kết liễu, hồi sinh sau `60s`.
+- **Vùng đỏ boss (telegraph)**: giãn nhịp tối thiểu `4.5s` giữa hai boss cùng bản đồ (`mapUltReadyAt`), `12s` mỗi boss (`bossUltReadyAt`), chỉ báo khi có người trong tầm `650px`.
+- **Bí cảnh**: tính thời gian chờ (`DUNGEON_COOLDOWN_MS`) ngay khi vào (`dungeon enter`), không chờ tới lúc mở rương.
+- **PvP**: chỉ thưởng chiến công và Linh Thạch khi **cả hai** đều có `characterId` (không tính khách). Khóa hồi chiêu theo `winnerId|loserId`, không dùng tên nhân vật.
+- **Tương thích chỉ số khởi đầu**: `test/worldroom.test.mjs` kiểm tra sát thương/bonus khởi đầu chính xác (chưa danh hiệu, chưa bang, chưa đội, linh thú cấp 1). `beastBonus` chỉ cộng khi `level > 1` hoặc đã tiến hóa.
+- **Xếp hạng**: luôn sắp theo `bridge desc`, thứ tự cảnh giới trong `REALMS`, `layer desc`, rồi mới tới `cultivation desc`.
+- **Thành tựu**: mọi điều kiện danh hiệu phải đạt được trong dữ liệu hiện có (ví dụ `Đạo Tâm Kiên Định` = `4` khớp 4 trải nghiệm `HOA_PHAM`).
+
+### 5. Bản đồ, HUD & Asset
+- `public/assets/` bị gitignore và tải qua `scripts/fetch-assets.sh` (POSIX `sh`, ưu tiên `curl`/`wget`). Giữ bước tải/cache trong cả `Dockerfile` và `.github/workflows/ci.yml`.
+- Không để vật trang trí trên bản đồ che spawn, cổng, NPC hoặc quái:
+  - Sơn Thôn (`village.json`) được kiểm tra tự động bởi `test/village.test.mjs` (và không dùng tên từ nguyên tác).
+  - Các bản đồ ngoài làng trong `renderScatter` phải dùng đúng đạo cụ/hạt theo theme (không đặt tre/hoa đào/liễu ở Huyết Hải, Tuyết Vực, Hỏa Phượng, map vũ trụ/bí cảnh) và đi qua kiểm tra vùng thoáng `isClear`.
+- Chiêu 4 (`rageMode`) không được phủ tối hoặc đặt chân dung lớn che giữa màn hình trong lúc boss đánh.
+- Trên điện thoại (`@media(max-width:1000px),(max-height:560px)`), `#system` phải chừa khoảng trống phía dưới (`calc(100vh - 108px)` / `100dvh`) để không che hàng nút chiêu `.chieu`.
+- Khi đổi tên quái trong `src/server/world.ts`, giữ khớp sprite mapping ở `src/client/monster-tex.ts` và chạy `test/monster-tex.test.mjs`.
+
+## Quy trình sửa & kiểm tra
+
+- Đọc `FIXES.md` trước khi đổi tên nhân vật, địa danh, tông môn hoặc file ảnh (có danh sách tên/ảnh theo nguyên tác còn tồn đọng).
+- Không tự ý sửa bộ template trong `.claude/` trừ khi được yêu cầu.
+- Với sửa lỗi gameplay/kinh tế/bảo mật: bổ sung test hồi quy vào `test/review-fixes.test.mjs` (hoặc file test tương ứng).
+- Trước khi hoàn tất: chạy `pnpm run typecheck && pnpm run build` và `pnpm test` (thêm `node test/load.mjs` nếu chạm `WorldRoom.ts`, khóa DB hoặc giao dịch đồng thời).
+- Không tự commit/push khi chưa được yêu cầu; khi làm theo PR thì tách nhánh riêng theo từng mục thay đổi.
