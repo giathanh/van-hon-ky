@@ -99,12 +99,24 @@ kbd{font:700 15px/1.4 "Alegreya Sans",sans-serif}
 #more img{display:block;width:36px;height:36px;object-fit:contain;margin:0 auto 3px}
 
 /* conversation */
-.thoai{position:fixed;left:50%;bottom:142px;transform:translateX(-50%);z-index:3;width:600px;max-height:calc(100vh - 170px);overflow-y:auto;padding:14px 20px 16px}
+.thoai{position:fixed;left:50%;bottom:142px;transform:translateX(-50%);z-index:3;display:flex;gap:18px;width:720px;max-height:calc(100vh - 170px);overflow-y:auto;padding:14px 20px 16px}
 .thoai header,.to header{display:flex;align-items:baseline;gap:10px}
 .thoai header .dong,.to header .dong{margin:-6px -10px 0 auto;align-self:flex-start}
 .thoai p{margin-top:6px;font-size:18px}
 .thoai .thuong{font-weight:700;color:var(--ngoc)}
-.thoai .buoc{padding-top:8px;border-top:1px solid var(--ke);font-size:16px}
+/* the portrait: art pixels 1:1 in a jade mount on dark wood, with a gold corner at each end */
+.mat{position:sticky;top:0;flex:none;align-self:flex-start;margin:2px 0 0;padding:7px;border-radius:5px;background:linear-gradient(135deg,#6b4226,#4a2b18 45%,#7a4d2c);box-shadow:0 0 0 1px #2c1a10,0 0 0 2px var(--kim) inset,0 3px 8px #0b1f1c80}
+.mat::before,.mat::after{content:"";position:absolute;width:20px;height:20px;border:3px solid var(--kim);pointer-events:none}
+.mat::before{left:-3px;top:-3px;border-width:3px 0 0 3px;border-radius:6px 0 0}
+.mat::after{right:-3px;bottom:-3px;border-width:0 3px 3px 0;border-radius:0 0 6px}
+.mat span{display:block;border-radius:2px;overflow:hidden;box-shadow:0 0 0 2px var(--ngoc),0 0 0 3px #7fb3a0}
+.mat img{display:block;width:160px;height:190px;image-rendering:pixelated}
+.loi{flex:1;min-width:0;display:flex;flex-direction:column}
+.loi header{flex-wrap:wrap}.loi #thoairole{opacity:.85}
+.canh{padding:0 8px 2px;border-radius:2px;background:var(--ngoc);color:#fff;font-size:14.5px;white-space:nowrap}
+.tiep{align-self:flex-end;margin-top:auto;padding:5px 14px 6px;border-radius:3px;background:var(--ngoc);color:#fff;font-weight:700}
+.tiep:hover{background:#28635b}
+.thoai .buoc{margin-bottom:8px;padding-top:8px;border-top:1px solid var(--ke);font-size:16px}
 
 /* character sheet */
 .to{position:fixed;left:24px;top:132px;z-index:3;width:300px;max-height:calc(100vh - 332px);min-height:220px;overflow-y:auto;padding:12px 16px 14px;font-size:15.5px}
@@ -255,7 +267,7 @@ label{display:block;margin:8px 0 0}
 @media(min-width:1001px) and (max-width:1060px){.chieu,.goi,.chon{left:calc(50% - 22px)}.muc{right:12px}}
 /* a stick on a wide touch screen sits above the chat, and the character sheet ends above the stick */
 @media(pointer:coarse) and (min-width:1001px) and (min-height:561px){#joy{bottom:178px}.to{max-height:calc(100vh - 436px)}}
-@media(max-width:1100px){.thoai{width:520px}}
+@media(max-width:1100px){.thoai{width:600px}}
 @media(max-width:1000px),(max-height:560px){
   .minh{left:10px;top:8px;transform:scale(.88);transform-origin:0 0}
   .phai{right:10px;top:8px;width:150px}.ban-do{height:106px}.gio span,.viec{display:none}
@@ -278,7 +290,7 @@ label{display:block;margin:8px 0 0}
   #chat{left:10px;right:140px;top:122px}
   .muc{bottom:100px}#joy{bottom:172px}.goi{left:auto;right:10px;bottom:172px;transform:none}
   .chon{left:auto;right:10px;bottom:214px;transform:none;justify-content:flex-end;max-width:calc(100vw - 150px)}
-  .thoai{bottom:160px;max-height:calc(100vh - 420px)}
+  .thoai{bottom:160px;max-height:calc(100vh - 420px);gap:12px;padding:10px 12px}.mat{padding:5px}.mat img{width:80px;height:95px;image-rendering:auto}
   .chieu{gap:5px}.bai{width:44px}.bai img{left:5px;width:34px}.bai.lon{width:54px}.bai.lon img{left:5px}.bai kbd{font-size:13px}
   .luoi{grid-template-columns:repeat(5,1fr)}
 }
@@ -303,7 +315,8 @@ label{display:block;margin:8px 0 0}
   .goi{left:50%;right:auto;bottom:82px;transform:translateX(-50%)}
   .chon{left:50%;right:auto;bottom:132px;transform:translateX(-50%);max-width:calc(100vw - 300px);flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;white-space:nowrap}
   .chon .lam{flex:none}
-  .thoai{left:148px;right:8px;bottom:82px;width:auto;max-width:600px;margin:0 auto;transform:none;max-height:calc(100dvh - 216px);padding:8px 14px 10px}
+  .thoai{left:148px;right:8px;bottom:82px;width:auto;max-width:600px;margin:0 auto;transform:none;max-height:calc(100dvh - 216px);gap:12px;padding:8px 12px 10px}
+  .mat{padding:5px}.mat img{width:80px;height:95px;image-rendering:auto}.tiep{position:sticky;bottom:0;min-height:36px}
   .thoai p{margin-top:3px;font-size:16px}.thoai .buoc{padding-top:5px;font-size:15px}
   .to{left:8px;top:8px;max-height:calc(100dvh - 76px)}
   #more{bottom:68px;left:8px;width:332px;max-height:calc(100dvh - 76px)}
