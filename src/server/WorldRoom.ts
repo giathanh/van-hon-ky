@@ -1,5 +1,6 @@
 import { Room, Client } from '@colyseus/core';
 import { Schema, MapSchema, ArraySchema, type } from '@colyseus/schema';
+import { lookCode } from './fashion-rules.js';
 import { MAPS, PORTALS, NPCS, MONSTERS } from './world.js';
 import { verifyToken } from './auth.js';
 import { lockCharacters, myCharacterId, onlineCharacters, GameError, giveItem, tx, withDefaults } from './character.js';
@@ -62,6 +63,7 @@ export class Player extends Schema {
   @type('boolean') pvp = false; @type('number') honor = 0;
   @type('string') gender = 'nam'; @type('number') speed = 240;
   @type('string') mount = ''; @type('string') wing = ''; // đang cưỡi / đang bay, để mọi người cùng thấy
+  @type('string') look = ''; // fashion worn, see lookCode()
   // Không có @type nên chỉ tồn tại phía server
   bonus = 0; power = 2; kills = 0; lastMove = 0; moveBudget = 0;
   guildLevel = 0; partyId = '';
@@ -129,7 +131,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
   /** Direct answer to one request. The client shows it where the request was made: in the open panel, otherwise in the log. */
   private reply(client: Client, action: string, ok: boolean, text: string) { client.send('result', { action, ok, text }); }
   private toast(sessionId: string, message: string) { this.clients.getById(sessionId)?.send('toast', message); }
-  private applyStats(p: Player, state: any) { Object.assign(p, derivedStats(p.realm, p.layer, state)); p.hp = Math.min(p.hp, p.maxHp); p.mp = Math.min(p.mp, p.maxMp); p.mount = String(state?.activeMount || ''); p.wing = String(state?.activeWing || ''); }
+  private applyStats(p: Player, state: any) { Object.assign(p, derivedStats(p.realm, p.layer, state)); p.hp = Math.min(p.hp, p.maxHp); p.mp = Math.min(p.mp, p.maxMp); p.mount = String(state?.activeMount || ''); p.wing = String(state?.activeWing || ''); p.look = lookCode(state?.fashion?.worn); }
   private levelUp(sessionId: string, p: Player) {
     while (p.realm === 'Ngưng Khí' && p.layer < TOP_LAYER && p.cultivation >= p.layer * LAYER_CULTIVATION) {
       p.layer += 1; p.maxHp += 12; p.power += 2; this.refill(p);

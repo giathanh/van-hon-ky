@@ -76,6 +76,12 @@ export class Animator {
     this.used.set(name, this.now);
     return name;
   }
+  /** Frees the copies of a dressed look that left the map. */
+  forget(code: string) {
+    const mine = (name: string) => name.includes(`ao|${code}|`);
+    for (const name of this.used.keys()) if (mine(name)) { this.used.delete(name); this.scene.textures.remove(name); }
+    for (const name of this.stills.keys()) if (mine(name)) this.stills.delete(name);
+  }
   private pixels(source: string): Pixels | undefined {
     if (!this.stills.has(source)) {
       const src = this.scene.textures.get(source).getSourceImage() as unknown;

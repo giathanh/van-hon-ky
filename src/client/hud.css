@@ -341,3 +341,20 @@ label{display:block;margin:8px 0 0}
   .bai img,.bai.lon img{inset:0;margin:auto}.bai .hoi{inset:0}
 }
 @media(prefers-reduced-motion:reduce){.do i{transition:none}}
+/* Wardrobe: four views on top, then slots, then the pieces */
+#sysrows>.tudo{grid-column:1/-1}
+.tudo-soi{position:sticky;top:-10px;z-index:1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:6px;border-radius:4px;background:radial-gradient(circle at 50% 60%,#8fb08a,#5c7f63)}
+.tudo-soi.hiem{box-shadow:0 0 0 2px var(--kim) inset}
+.tudo-soi figure{margin:0;text-align:center}.tudo-soi canvas{width:100%;max-width:132px;aspect-ratio:132/150}
+.tudo-soi figcaption{font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 2px #10241a}
+.tudo-ghi{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0;font-size:14px}
+.tudo-do{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tudo-xem{padding:4px;border-radius:6px;background:none}.tudo-xem[aria-pressed=true]{box-shadow:0 0 0 2px var(--kim)}
+.tudo-mau{position:relative;display:inline-grid;place-items:center;width:64px;height:64px;border-radius:5px;border:3px solid transparent;background:#6f8f73}
+.tudo-mau img{max-width:58px;max-height:58px;object-fit:contain}
+.tudo-mau.nhuom::after{content:"";position:absolute;inset:0;border-radius:3px;background:var(--nhuom);mix-blend-mode:multiply}
+@media(max-height:560px){
+  .tudo{display:grid;grid-template-columns:minmax(210px,34%) 1fr;gap:4px 12px;align-items:start}
+  .tudo>*{grid-column:2}.tudo-soi{grid-column:1;grid-row:1/span 4;grid-template-columns:1fr 1fr;top:0}
+  .tudo-soi canvas{max-width:92px}
+}

@@ -3,6 +3,7 @@
 
 import { hudIcon, weaponIcons } from './hud';
 import { KEYS, byDevice, isTouch, onDevice, type KeyRow } from './keys';
+import { forgetTrying, renderWardrobe, type Wardrobe } from './fashion-panel';
 import { FARM_ART, ITEM_ART } from './farm-art';
 import { ANIMALS, CROPS, FARM_PRICES, FERTILIZE_COST, MILK_TASK_GOAL, MILK_TASK_REWARD, PEN_SIZE, PLOTS, animalSellValue, beastStage, cropStage, expandCost, todayKey, type Farm } from '../server/farm-rules';
 
@@ -17,6 +18,7 @@ type Card = { title: string; text?: string; icon?: string; tag?: string; on?: bo
 type Row =
   | { bag: Record<string, Item[]> }
   | { keys: KeyRow[] }
+  | { wardrobe: Wardrobe }
   | { head: string; note?: string }
   | { rank: number; title: string; text: string; value: string; on?: boolean }
   | Card
@@ -25,7 +27,7 @@ type Row =
 /** These three have their own button on the menu bar, so the "Nhiều hơn" grid leaves them out. */
 const ON_BAR = ['Nhiệm vụ', 'Tu luyện', 'Túi đồ'];
 const MENU_ART = import.meta.glob<string>('./menu/*.webp', { eager: true, query: '?url', import: 'default' }); // made by design/anh-hud.py
-const MENU_ICONS: Record<string, string> = { 'Hằng ngày': 'hang-ngay', 'Động phủ': 'dong-phu', 'Nông trại': 'nong-trai', 'Đạo Ảnh': 'dao-anh', 'Thú cưỡi': 'thu-cuoi', 'Chợ': 'cho',
+const MENU_ICONS: Record<string, string> = { 'Hằng ngày': 'hang-ngay', 'Động phủ': 'dong-phu', 'Nông trại': 'nong-trai', 'Đạo Ảnh': 'dao-anh', 'Thời trang': 'thoi-trang', 'Thú cưỡi': 'thu-cuoi', 'Chợ': 'cho',
   'Thư & bạn': 'thu-ban', 'Tông & bang': 'tong-bang', 'Xếp hạng': 'xep-hang', 'Phím tắt': 'phim-tat', 'Tài khoản': 'tai-khoan' };
 
 const auth = () => (window as any).__auth as { token?: string } | undefined;
@@ -218,6 +220,10 @@ const TABS: Record<string, () => Promise<Row[]>> = {
         actions: active ? [] : owned ? [{ label: 'Dùng', path: '/progression/daoanh/activate', body: { name } }]
           : x.price === null ? [] : [{ label: 'Mở', path: '/progression/daoanh/unlock', body: { name }, quiet: true }] };
     });
+  },
+  'Thời trang': async () => {
+    const c = await me();
+    return [{ wardrobe: { owned: c.state.fashion?.owned ?? [], worn: c.state.fashion?.worn ?? {}, gender: c.gender } }];
   },
   'Thú cưỡi': async () => {
     const [m, c] = await Promise.all([get('/extras/mounts'), me()]);
@@ -467,6 +473,7 @@ export function mountPanel(stones: () => number, press: (action: string, ask: As
   };
   const renderRow = (row: Row): Node => {
     if ('bag' in row) return renderBag(row.bag);
+    if ('wardrobe' in row) return renderWardrobe(row.wardrobe, (label, path, id, subject, quiet) => actionButton({ label, path, body: { id }, quiet }, subject));
     if ('keys' in row) return renderKeys(row.keys);
     if ('head' in row) {
       const head = el('h4', row.head, 'nhom');
@@ -528,6 +535,6 @@ export function mountPanel(stones: () => number, press: (action: string, ask: As
   return {
     toggle(tab: string) { if (!root.hidden && current === tab) root.hidden = true; else show(tab); },
     /** Forgets everything the last player saw. */
-    reset() { loadId++; root.hidden = true; if (more.matches(':popover-open')) more.hidePopover(); list.replaceChildren(); current = 'Nhiệm vụ'; shelf = 'Vật phẩm'; picked = 0; },
+    reset() { loadId++; forgetTrying(); root.hidden = true; if (more.matches(':popover-open')) more.hidePopover(); list.replaceChildren(); current = 'Nhiệm vụ'; shelf = 'Vật phẩm'; picked = 0; },
   };
 }
