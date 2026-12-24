@@ -64,4 +64,8 @@ Từ [issue #51](https://github.com/giathanh/tu-tien-web/issues/51). Mỗi ảnh
 - Màu lấy từ ảnh mẫu: cỏ vàng ấm, đường đá màu kem, nước xanh ngọc, đèn lồng đỏ làm điểm nhấn.
 - Nền chỉ vẽ bóng tiếp xúc ngay dưới chân vật. Bóng nắng do `src/client/lighting.ts` vẽ theo giờ.
 - Giờ, màu ánh sáng, mùa và vị trí đèn nằm trong `src/client/daylight.ts`. Thêm vật phát sáng thì thêm một dòng vào `LAMPS`.
+- Chất liệu nền (cỏ, tuyết, lá, đất, đá, nước, vách) cắt từ ảnh mẫu của [issue #52](https://github.com/giathanh/tu-tien-web/issues/52) (`design/mau-dia-hinh.webp`). `design/chat_lieu.py` may các mảnh nhỏ thành tấm lớn không thấy đường ghép, và đổi màu theo vùng mà giữ nét vẽ.
+- Không xếp ô vuông trên bản đồ. Bờ nước, mép đường, vách đá và ranh giới cỏ, cát, tuyết đều là mặt nạ có mép sờn theo nhiễu, vẽ một lần bằng `design/dung-nen.py` ra ảnh 1600x1100, dưới 420 KB mỗi bản đồ.
+- Bờ nước gồm bốn dải theo cùng một đường viền: cát khô, cát ướt, bọt trắng, nước sâu dần.
+- Chuyển động riêng từng vùng nằm trong `src/client/accents.ts`: sóng đỏ Huyết Hải, bão tuyết Tuyết Vực, sao rơi ở các bản đồ sao, mây cuộn Cầu Đạp Thiên, bọt dung nham Hỏa Phượng Quốc, hồ sen và thác Sơn Thôn.
 - Sơn Thôn: sửa `src/client/village.json`, chạy `python design/dung-son-thon.py`, rồi chạy `test/village.test.mjs`.
