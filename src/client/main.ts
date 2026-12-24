@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { Client, Room, Callbacks } from '@colyseus/sdk';
 import { groundColour, makeTextures, themeOf } from './sprites';
 import { logReport, me as loadMe, mountPanel, runAction, type Ask, type Report } from './panel';
-import { mountHud } from './hud';
+import { mountHud, weaponIcons } from './hud';
 import { KEY_ACTIONS, byDevice } from './keys';
 import { HeldKeys } from './held-keys';
 import { spreadTags, type Memory, type Tag } from './labels';
@@ -19,6 +19,8 @@ import { LOOKS, lookOfSpeaker } from './looks';
 import { linesFor, sceneOf, type Line } from './story-lines';
 import { warmPortraits } from './portraits';
 import { addAccents, isWet } from './accents';
+import { SkillFx, type Cast } from './skill-fx';
+import { ELEMENTS, EffectBudget, LEVELS, elementOf, planFor, tierOf, type Level } from './skill-tiers';
 import village from './village.json';
 import { COOLDOWN_MS, seasonAt } from '../server/rules';
 
@@ -57,6 +59,8 @@ const SERVER_STEP_MS = 1100; // monsters step this often on the server (WorldRoo
 const TYPE = { fontFamily: '"Alegreya Sans"', fontStyle: '500' };
 const TAG_DEPTH = 8.4; // just under the names of people and gates (8.5), above roofs and the light layer (8)
 const TAG_TOP = -63, TAG_BOTTOM = -14; // a monster's name, bar and numbers, measured from its centre
+const EFFECTS_KEY = 'cuutieu-hieu-ung';
+const savedEffects = (): Level => LEVELS.find(l => l.id === localStorage.getItem(EFFECTS_KEY))?.id ?? 'auto';
 class WorldScene extends Phaser.Scene {
   room?: Room;
   sprites = new Map<string, Phaser.GameObjects.Container>();
@@ -268,6 +272,12 @@ class WorldScene extends Phaser.Scene {
       case 'bag': this.panel.toggle('Túi đồ'); say('đã mở'); break;
       case 'cultivate': this.panel.toggle('Tu luyện'); say('đã mở'); break;
       case 'music': this.toggleMusic(); say(this.musicOn ? 'đã bật nhạc' : 'đã tắt nhạc'); break;
+      case 'effects': {
+        const next = LEVELS[(LEVELS.findIndex(l => l.id === this.effects.level) + 1) % LEVELS.length];
+        this.effects.level = next.id; localStorage.setItem(EFFECTS_KEY, next.id);
+        if (ask) say('mức ' + next.name); else (window as any).__sysLog?.('Hiệu ứng: mức ' + next.name);
+        break;
+      }
       case 'endtalk': this.closeDialogue(); break;
       case 'nexttalk': this.nextLine(); break;
       case 'closesheet': this.hud.closeSheet(); break;
@@ -285,7 +295,7 @@ class WorldScene extends Phaser.Scene {
     try { this.hud.pills((await loadMe()).state.inventory?.['Hồi Xuân Đan'] ?? 0); } catch { /* the next successful action asks again */ }
   }
   renderWorld(map: string) {
-    this.worldObjects.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); }); this.worldObjects = []; this.idlers = []; this.animator.clear();
+    this.worldObjects.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); }); this.worldObjects = []; this.idlers = []; this.animator.clear(); this.skillFx.endWarning();
     this.hud.place(MAP_NAMES[baseMap(map)] || (map.startsWith('bicanh:') ? 'Bí Cảnh' : map));
     this.farm.leave();
     if (map === 'village') this.renderVillage(); else if (baseMap(map) === FARM_MAP) void this.farm.enter(); else this.renderScatter(map);
@@ -921,37 +931,36 @@ class WorldScene extends Phaser.Scene {
     };
     pluck(); this.musicTimer = window.setInterval(pluck, 620);
   }
+  effects = new EffectBudget(savedEffects());
+  skillFx = new SkillFx(this, (x, y, key) => this.lazyImg(x, y, key), (x, y, color, n) => this.burst(x, y, color, n));
   reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   playVfx(v: any) {
-    const colors: Record<string, number> = { 'Kiếm': 0x9ad9ff, 'Đao': 0xff8a4a, 'Trượng': 0x57c7ff, 'Quyền': 0xffd98a, 'Cung': 0x8aff9a, 'Quạt': 0xffb7d5, 'Bút': 0xd9d2ff, 'Thương': 0xffd24a };
-    const color = colors[v.weapon] || 0xffe9a8;
+    const { main: color, pale } = ELEMENTS[elementOf(v.weapon)];
     const ult = v.skill === 'r';
     if (v.from && v.from === this.myName) { // cast attack/cast của Đạo Ảnh đang mặc (kể cả treo máy/nút cảm ứng)
       this.castAttack(['normal', 'q', 'w', 'r'].includes(v.skill) ? 'attack' : 'cast', v.tx === v.x ? undefined : v.tx);
       this.hud.cooldown(v.skill);
-      if (ult && !this.autoFarm) this.rageMode(); // full screen, so only for a hit the player asked for
+      // From Nguyên Anh, so the early realms stay small. Full screen, so only for a hit the player asked for, and after the skill itself has been seen.
+      if (ult && !this.autoFarm && tierOf(v.realm) >= 3) this.time.delayedCall(1900, () => { if (this.room) this.rageMode(); });
     }
     if (v.dmg > 0 && !v.pvp && v.target) this.recordMonsterHit(v);
     if (v.from !== this.myName) this.poseCaster(v);
     if (v.skill === 'telegraph') {
-      const duration = Math.max(500, Number(v.warningMs) || 2500);
-      const zone = this.add.graphics().setDepth(2);
-      zone.fillStyle(0xff3a3a, 0.16).fillCircle(v.x, v.y, v.radius);
-      const edge = this.add.graphics().setDepth(8.2); // above the night, so the warning is as bright as by day
-      edge.lineStyle(3, 0xff4a4a, 0.95).strokeCircle(v.x, v.y, v.radius);
-      const fill = this.add.circle(v.x, v.y, v.radius, 0xff3a3a, 0.34).setDepth(2.1).setScale(0.05);
-      const warn = this.add.text(v.x, v.y - v.radius - 20, v.skillName, { ...TYPE, fontSize: '18px', color: '#ffd0c9', stroke: '#5a1010', strokeThickness: 4 }).setOrigin(0.5).setDepth(20);
-      this.tweens.add({ targets: fill, scale: 1, alpha: 0.45, duration, onComplete: () => { zone.destroy(); edge.destroy(); fill.destroy(); warn.destroy(); } });
+      const duration = Math.max(500, Number(v.warningMs) || 2500), boss = this.monsterAt(v.from, v.x, v.y);
+      this.skillFx.warn(v.x, v.y, v.radius, duration, v.skillName, () => !boss?.dyingAt, this.reducedMotion.matches);
       return;
     }
-    // skill name banner
-    const banner = this.add.text(v.x, v.y - 78, v.skillName, { ...TYPE, fontSize: ult ? '24px' : '17px', color: '#ffe9a8', stroke: '#3a2a10', strokeThickness: 4 }).setOrigin(0.5).setDepth(20);
-    this.tweens.add({ targets: banner, y: v.y - 112, alpha: 0, duration: 1100, onComplete: () => banner.destroy() });
-    // trận pháp cấm chế chi tiết dưới chân người thi triển
-    const rune = this.lazyImg(v.x, v.y + 34, 'fx-formation').setDepth(3).setScale(ult ? 0.85 : 0.55);
-    this.tweens.add({ targets: rune, angle: 40, alpha: 0, scaleX: rune.scaleX * 1.25, scaleY: rune.scaleY * 1.25, duration: 750, onComplete: () => rune.destroy() });
-    const slash = this.lazyImg(v.x + 26, v.y - 18, 'fx-slash').setDepth(14).setAngle(-30).setScale(0.55);
-    this.tweens.add({ targets: slash, angle: 55, alpha: 0, scale: v.skill === 'normal' ? 0.8 : 1.5, duration: 320, onComplete: () => slash.destroy() });
+    // skill name banner; the plain blow of a monster comes every second and needs no name
+    const byMob = v.skill === 'normal' && !!this.monsterAt(v.from, v.x, v.y);
+    if (!byMob) {
+      const banner = this.add.text(v.x, v.y - 78, v.skillName, { ...TYPE, fontSize: ult ? '24px' : '17px', color: '#ffe9a8', stroke: '#3a2a10', strokeThickness: 4 }).setOrigin(0.5).setDepth(20);
+      this.tweens.add({ targets: banner, y: v.y - 112, alpha: 0, duration: 1100, onComplete: () => banner.destroy() });
+    }
+    const mine = !!v.from && v.from === this.myName;
+    const plan = planFor(v.skill, v.realm, this.effects.lean(this.time.now, this.game.loop.actualFps, mine), mine);
+    const cast: Cast = { x: v.x, y: v.y, tx: v.tx, ty: v.ty, main: color, pale, phantom: v.weapon === 'Kiếm' ? 'chieu/sword' : weaponIcons(v.weapon)[2] };
+    this.skillFx.around(cast, plan);
+    if (v.skill !== 'e' && v.skill !== 'artifact' && !v.radius) this.skillFx.slash(cast, plan.scale);
     if (v.skill === 'e' || v.skill === 'artifact') { // heal / artifact glow column
       const heal = this.lazyImg(v.x, v.y - 40, 'fx-heal').setDepth(15).setScale(0.75);
       this.tweens.add({ targets: heal, y: v.y - 90, alpha: 0, duration: 850, onComplete: () => heal.destroy() });
@@ -963,20 +972,21 @@ class WorldScene extends Phaser.Scene {
       this.damageText(v.tx, v.ty, v.dmg, false);
       return;
     }
-    if (v.radius) { this.impact(v, color); return; } // tuyệt kỹ boss nổ ngay tại chỗ, không có đạn bay
+    if (v.radius) { this.skillFx.endWarning(v.x, v.y); this.impact(v, color, plan.scale); return; } // tuyệt kỹ boss nổ ngay tại chỗ, không có đạn bay
     // đạn bay tới mục tiêu; viên đầu tiên chạm thì mới nổ và hiện sát thương
-    const n = ult || v.skill === 'w' ? 3 : 1, flight = flightMs(v.tx - v.x, v.ty - v.y);
+    this.skillFx.phantoms(cast, plan);
+    const n = plan.trail && (ult || v.skill === 'w') ? 3 : 1, flight = flightMs(v.tx - v.x, v.ty - v.y);
     const fxKey = v.weapon === 'Đao' || v.weapon === 'Quyền' ? 'fx-fireball'
       : v.weapon === 'Trượng' || v.weapon === 'Quạt' ? 'fx-ice' : 'fx-sword';
     for (let i = 0; i < n; i++) {
       const spread = (i - (n - 1) / 2) * 26, tx = v.tx + spread * 0.3, ty = v.ty - 16 + spread * 0.2;
-      const proj = this.lazyImg(v.x, v.y - 20, fxKey).setDepth(15).setScale(0.42).setAngle(flightAngle(fxKey, tx - v.x, ty - v.y + 20));
-      const trail = this.time.addEvent({ delay: 28, repeat: 9, callback: () => {
+      const proj = this.lazyImg(v.x, v.y - 20, fxKey).setDepth(15).setScale(0.3 + plan.tier * 0.05).setAngle(flightAngle(fxKey, tx - v.x, ty - v.y + 20));
+      const trail = plan.trail && this.time.addEvent({ delay: 28, repeat: 9, callback: () => {
         const ghost = this.add.circle(proj.x, proj.y, 5, color, 0.55).setDepth(14);
         this.tweens.add({ targets: ghost, alpha: 0, scale: 0.2, duration: 260, onComplete: () => ghost.destroy() }); } });
-      proj.once('destroy', () => trail.destroy());
+      if (trail) proj.once('destroy', () => trail.destroy());
       this.tweens.add({ targets: proj, x: tx, y: ty, duration: flight + i * 45, ease: 'Quad.In',
-        onComplete: () => { proj.destroy(); if (i === 0) this.impact(v, color); else this.burst(v.tx, v.ty - 14, color, 6); } });
+        onComplete: () => { proj.destroy(); if (i === 0) this.impact(v, color, plan.scale); else this.burst(v.tx, v.ty - 14, color, 6); } });
     }
   }
   /** The monster or the other player behind a vfx message moves with it. */
@@ -997,7 +1007,8 @@ class WorldScene extends Phaser.Scene {
     });
   }
   /** Everything that belongs to the moment of contact. */
-  impact(v: any, color: number) {
+  impact(v: any, color: number, scale = 1) {
+    const tier = tierOf(v.realm);
     const ult = v.skill === 'r', me = this.room && (this.room.state as any).players.get(this.room.sessionId);
     this.burst(v.tx, v.ty - 14, color, ult ? 26 : 12);
     if (v.radius) for (let i = 0; i < 3; i++) this.shockwave(v.tx, v.ty, color, v.radius, i * 110, 1); // phủ đúng vùng đỏ đã báo
@@ -1005,7 +1016,7 @@ class WorldScene extends Phaser.Scene {
     // Quái đứng sát đánh mỗi 1,1 giây: ảnh nhỏ thôi, để còn thấy nhân vật.
     const byMob = !ult && !v.pvp && !!this.room && [...(this.room.state as any).monsters].some((m: any) => m.name === v.from);
     const light = v.skill === 'normal' && !v.pvp; // small and short as well, so the target is seen flinching or falling
-    const bigFx = this.lazyImg(v.tx, v.ty - (byMob ? 4 : light ? 14 : 60), hitFx(v.weapon, v.skill)).setDepth(15).setScale(ult ? 0.95 : byMob ? 0.14 : light ? 0.3 : 0.6).setAlpha(0.96);
+    const bigFx = this.lazyImg(v.tx, v.ty - (byMob ? 4 : light ? 14 : 60), hitFx(v.weapon, v.skill)).setDepth(15).setScale(byMob ? 0.14 : (ult ? 0.95 : light ? 0.32 : 0.6) * scale).setAlpha(0.96);
     this.tweens.add({ targets: bigFx, alpha: 0, scale: bigFx.scale * 1.22, angle: v.weapon === 'Quạt' ? 120 : 0, duration: byMob ? 300 : light ? 380 : 720, onComplete: () => bigFx.destroy() });
     // mỗi vũ khí chỉ thêm một điểm nhấn, để còn thấy mục tiêu
     if (v.weapon === 'Đao' && v.skill === 'w') {
@@ -1016,7 +1027,7 @@ class WorldScene extends Phaser.Scene {
       const bolt = this.lazyImg(v.tx, v.ty - 110, 'fx-lightning').setDepth(16).setScale(0.9);
       this.tweens.add({ targets: bolt, alpha: 0, duration: 480, onComplete: () => bolt.destroy() });
     }
-    if (ult && v.weapon === 'Kiếm') for (let i = 0; i < 8; i++) { // mưa phi kiếm giáng xuống mục tiêu
+    if (ult && v.weapon === 'Kiếm') for (let i = 0; i < 3 + tier * 2; i++) { // mưa phi kiếm giáng xuống mục tiêu
       const sx = v.tx - 60 + (Math.random() - 0.5) * 220, sy = v.ty - 340 - Math.random() * 120;
       const sword = this.lazyImg(sx, sy, 'fx-sword').setDepth(16).setScale(0.5).setAngle(flightAngle('fx-sword', 60, v.ty - 10 - sy));
       this.tweens.add({ targets: sword, x: sx + 60, y: v.ty - 10, alpha: 0.15, duration: 300 + Math.random() * 160, delay: i * 40,
@@ -1024,8 +1035,9 @@ class WorldScene extends Phaser.Scene {
     }
     // Chớp và rung chỉ dành cho chiêu của mình hoặc boss ở gần, và tắt theo cài đặt giảm chuyển động.
     const mine = !!v.from && v.from === this.myName, nearBoss = !!v.radius && !!me && Math.hypot(me.x - v.tx, me.y - v.ty) < 650;
-    if (ult && (mine || nearBoss) && !this.reducedMotion.matches) {
-      this.cameras.main.flash(180, 255, 240, 200);
+    if (ult && ((mine && tier >= 3) || nearBoss) && !this.reducedMotion.matches) {
+      const glow = this.add.rectangle(this.scale.width / 2, 400, MAX_VIEW_W, 800, 0xfff0c8, 0.2).setDepth(27).setScrollFactor(0); // camera flash is opaque and hid the fight
+      this.tweens.add({ targets: glow, alpha: 0, duration: 200, onComplete: () => glow.destroy() });
       this.cameras.main.shake(220, 0.006);
     }
     if (!v.radius) this.damageText(v.tx, v.ty, v.dmg, ult);
@@ -1113,7 +1125,7 @@ class WorldScene extends Phaser.Scene {
     callbacks.onAdd('monsters', (m: any) => this.createMonsterView(m, callbacks));
     callbacks.onRemove('monsters', (m: any) => this.removeMonsterView(m));
     this.initMonsterViews(callbacks); this.syncAllMonsters();
-    for (const key of [...Object.values(HIT_FX[me.weapon] ?? {}), HIT_FX['Quyền'].normal, HIT_FX['Đao'].r]) this.ensureTexture(key); // chiêu của mình, đòn quái, tuyệt kỹ boss
+    for (const key of [...Object.values(HIT_FX[me.weapon] ?? {}), HIT_FX['Quyền'].normal, HIT_FX['Đao'].r, ...SkillFx.ART]) this.ensureTexture(key); // chiêu của mình, đòn quái, tuyệt kỹ boss
     void this.fetchStory(); void this.countPills();
     let lastMap = me.map;
     const refreshHud = () => {

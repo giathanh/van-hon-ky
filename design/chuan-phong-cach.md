@@ -59,6 +59,18 @@ Từ [issue #51](https://github.com/giathanh/tu-tien-web/issues/51). Mỗi ảnh
 - Tọa độ mắt, lông mày, miệng trong `CAST` đo tay trên sprite gốc.
 - Biểu cảm đi theo từng câu trong `src/client/story-lines.ts`, không theo nhân vật.
 
+## Hiệu ứng chiêu
+
+| Cảnh giới | Lớp thêm vào |
+|---|---|
+| Ngưng Khí | Một vệt sáng, đòn nổ nhỏ |
+| Trúc Cơ | Trận văn dưới chân |
+| Kết Đan | Hư ảnh vũ khí xòe quạt rồi lao tới, ấn pháp |
+| Nguyên Anh | Nguyên anh hiện sau lưng, vòng pháp luân |
+| Hóa Thần trở lên | Lĩnh vực phủ mặt đất, đá bay, sét |
+
+Màu theo hệ của vũ khí: hỏa (Đao, Quyền), băng (Kiếm, Trượng), lôi (Thương, Bút), mộc (Cung, Quạt). Lớp sáng lưu màu trắng trong `src/client/chieu/`, game nhuộm màu lúc vẽ. Vệt, kiếm, ấn, sét, nguyên anh cắt từ `design/mau-chieu-thuc.webp`; trận văn, pháp luân, vòng cảnh báo, đá vẽ bằng script. Mức hiệu ứng (phím N): tự động, đầy đủ, gọn.
+
 ## Bản đồ
 
 - Màu lấy từ ảnh mẫu: cỏ vàng ấm, đường đá màu kem, nước xanh ngọc, đèn lồng đỏ làm điểm nhấn.
