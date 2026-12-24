@@ -1,4 +1,4 @@
-// "Hệ thống" panel: plain lists and buttons over the REST API.
+// Panel behind the "Nhiều hơn" grid and the menu bar: plain lists and buttons over the REST API.
 // Every value goes through textContent, because names, mails and listings are typed by other players.
 
 import { hudIcon, KEYS, weaponIcons } from './hud';
@@ -14,6 +14,12 @@ type Row =
   | { keys: typeof KEYS }
   | { text: string; actions?: Action[] }
   | { form: string; path: string; fields: Field[]; submit: string };
+
+/** These three have their own button on the menu bar, so the "Nhiều hơn" grid leaves them out. */
+const ON_BAR = ['Nhiệm vụ', 'Tu luyện', 'Túi đồ'];
+const MENU_ART = import.meta.glob<string>('./menu/*.webp', { eager: true, query: '?url', import: 'default' }); // made by design/anh-hud.py
+const MENU_ICONS: Record<string, string> = { 'Hằng ngày': 'hang-ngay', 'Động phủ': 'dong-phu', 'Nông trại': 'nong-trai', 'Đạo Ảnh': 'dao-anh', 'Thú cưỡi': 'thu-cuoi', 'Chợ': 'cho',
+  'Thư & bạn': 'thu-ban', 'Tông & bang': 'tong-bang', 'Xếp hạng': 'xep-hang', 'Phím tắt': 'phim-tat', 'Tài khoản': 'tai-khoan' };
 
 const auth = () => (window as any).__auth as { token?: string } | undefined;
 const notice = (text: string) => (window as any).__chatLog?.('Hệ thống', text);
@@ -35,7 +41,7 @@ const SLOTS: Record<string, string> = { weapon: 'Vũ khí', armor: 'Giáp', boot
 const CRAFT_NAMES: Record<string, string> = { weapon: 'Tiên Kiếm', armor: 'Tiên Giáp', boots: 'Đạp Vân Ngoa', ring: 'Tụ Linh Giới' };
 const ICONS: Record<string, string> = { 'Linh Thảo': 'item4-2', 'Linh Ngư': 'item4-5', 'Thú Cốt': 'item4-6', 'Hồi Xuân Đan': 'item4-0', 'Ngưng Khí Đan': 'item4-1',
   'Trúc Cơ Đan': 'item2-1', 'Kết Đan Hoàn': 'item2-0', 'Nguyên Anh Đan': 'item3-0', armor: 'armor4-2', boots: 'armor3-4', ring: 'armor3-8' };
-const SOURCES: Record<string, string> = { 'Linh Thảo': 'Dùng để luyện đan và rèn đồ. Hái ở tab Hằng ngày.', 'Linh Ngư': 'Dùng để luyện đan. Câu ở tab Hằng ngày.', 'Thú Cốt': 'Dùng để luyện Cổ Thần thể. Cứ hạ 3 quái được 1.' };
+const SOURCES: Record<string, string> = { 'Linh Thảo': 'Dùng để luyện đan và rèn đồ. Hái ở mục Hằng ngày.', 'Linh Ngư': 'Dùng để luyện đan. Câu ở mục Hằng ngày.', 'Thú Cốt': 'Dùng để luyện Cổ Thần thể. Cứ hạ 3 quái được 1.' };
 const SECTS = ['Cửu Tiêu Tông', 'Huyền Đạo Tông', 'Vân Thiên Tông', 'Luyện Hồn Tông', 'Thiên Cơ Tông'];
 const YI_JING = ['Sinh Tử', 'Nhân Quả', 'Chân Giả', 'Luân Hồi', 'Sát Lục', 'Cấm Chế', 'Thời Gian', 'Không Gian'];
 const ORIGINS = ['Kim', 'Mộc', 'Thủy', 'Hỏa', 'Thổ', 'Lôi', 'Sinh Tử', 'Nhân Quả', 'Thái Sơ'];
@@ -55,7 +61,7 @@ const TABS: Record<string, () => Promise<Row[]>> = {
       quest('Nhiệm vụ ngày', 'daily'), quest('Nhiệm vụ tuần', 'weekly'),
       { text: 'Điểm danh mỗi ngày', actions: [{ label: 'Điểm danh', path: '/extras/checkin' }] },
       c.state.sect ? { text: `Nhiệm vụ tông môn: nộp 2 Linh Thảo cho ${c.state.sect}`, actions: [{ label: 'Nộp', path: '/social/sect/task' }] }
-        : { text: 'Nhiệm vụ tông môn: bái nhập tông môn ở tab Tông & bang để mở' },
+        : { text: 'Nhiệm vụ tông môn: bái nhập tông môn ở mục Tông & bang để mở' },
     ];
   },
   'Hằng ngày': async () => {
@@ -90,7 +96,7 @@ const TABS: Record<string, () => Promise<Row[]>> = {
     const effect = (pill: string) => r.recipes[pill].cultivation ? `Tăng ${r.recipes[pill].cultivation} tu vi.` : 'Hồi đầy khí huyết, dùng nhanh bằng phím H.';
     return [{ bag: {
       'Vật phẩm': Object.entries(have).filter(([, n]) => n > 0).map(([name, n]) => ({
-        name, icon: ICONS[name] ?? ITEM_ART[name] ?? 'item4-10', badge: String(n), text: r.recipes[name] ? effect(name) : SOURCES[name] ?? (FARM_PRICES[name] ? `Nông sản, bán ${FARM_PRICES[name]} Linh Thạch mỗi cái ở tab Nông trại.` : 'Mua bán được ở tab Chợ.'),
+        name, icon: ICONS[name] ?? ITEM_ART[name] ?? 'item4-10', badge: String(n), text: r.recipes[name] ? effect(name) : SOURCES[name] ?? (FARM_PRICES[name] ? `Nông sản, bán ${FARM_PRICES[name]} Linh Thạch mỗi cái ở mục Nông trại.` : 'Mua bán được ở mục Chợ.'),
         actions: r.recipes[name] ? [{ label: 'Dùng', path: '/life/alchemy/use', body: { pill: name } }] : [] })),
       'Trang bị': Object.entries(SLOTS).map(([slot, label]) => {
         const item = c.state.equipment?.[slot];
@@ -266,12 +272,12 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', cls = '') 
 
 /** Builds the panel and returns a function that opens it on a given tab. `stones` reads the live Linh Thạch, the API only knows the last save; `press` runs a HUD action. */
 export function mountPanel(stones: () => number, press: (action: string) => void) {
-  const root = document.getElementById('system')!, tabs = document.getElementById('systabs')!, list = document.getElementById('sysrows')!;
+  const root = document.getElementById('system')!, title = document.getElementById('sysname')!, more = document.getElementById('more')!, list = document.getElementById('sysrows')!;
   let current = 'Nhiệm vụ', loadId = 0, shelf = 'Vật phẩm', picked = 0; // shelf and picked keep the bag where it was after an action
 
   const load = async () => {
     const id = ++loadId;
-    for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.textContent === current));
+    title.textContent = current;
     let nodes: Node[];
     try { nodes = (await TABS[current]()).map(renderRow); }
     catch (e) { nodes = [el('p', (e as Error).message, 'err')]; }
@@ -312,7 +318,7 @@ export function mountPanel(stones: () => number, press: (action: string) => void
         b.onclick = () => { picked = i; draw(); (grid.children[i] as HTMLElement).focus(); };
         return b;
       }), ...Array.from({ length: Math.max(0, 18 - items.length) }, () => el('span', '', 'o')));
-      if (!item) { detail.replaceChildren(el('p', 'Túi trống. Hái Linh Thảo hoặc câu cá ở tab Hằng ngày.')); return; }
+      if (!item) { detail.replaceChildren(el('p', 'Túi trống. Hái Linh Thảo hoặc câu cá ở mục Hằng ngày.')); return; }
       const words = el('div'); words.append(el('p', item.name, 'ten'), el('p', item.text));
       const buttons = (item.actions ?? []).map(actionButton);
       if (shelf === 'Luyện đan') buttons.forEach(b => { b.disabled = !!item.empty; });
@@ -367,12 +373,18 @@ export function mountPanel(stones: () => number, press: (action: string) => void
     return form;
   };
 
-  for (const name of Object.keys(TABS)) {
-    const b = el('button', name); b.type = 'button';
-    b.onclick = () => { current = name; void load(); };
-    tabs.append(b);
+  const show = (tab: string) => {
+    more.hidePopover();
+    if (tab !== current) list.replaceChildren(); // the old rows must not sit under the new title while loading
+    current = tab; root.hidden = false; void load();
+  };
+  for (const name of Object.keys(TABS).filter(x => !ON_BAR.includes(x))) {
+    const b = el('button'), img = el('img'); b.type = 'button';
+    img.src = MENU_ART[`./menu/${MENU_ICONS[name]}.webp`]; img.alt = '';
+    b.append(img, name);
+    b.onclick = () => show(name);
+    more.append(b);
   }
-  document.getElementById('sysopen')!.onclick = () => { root.hidden = !root.hidden; if (!root.hidden) void load(); };
   document.getElementById('sysclose')!.onclick = () => { root.hidden = true; };
-  return (tab: string) => { root.hidden = !root.hidden && current === tab; current = tab; if (!root.hidden) void load(); };
+  return (tab: string) => { if (!root.hidden && current === tab) root.hidden = true; else show(tab); };
 }

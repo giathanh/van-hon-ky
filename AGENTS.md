@@ -44,7 +44,7 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 | `src/client/farm.ts`, `farm.json`, `farm/*.png` | Cảnh nông trại, bố cục trang trí và hình pixel art (sinh bằng `pixel-art/nong-trai/build.py`, nằm trong git) |
 | `src/server/{auth,economy,social,progression,life,extras}.ts` | REST routers theo từng hệ |
 | `src/client/main.ts` | Phaser scene, bản đồ, VFX, điều khiển |
-| `src/client/panel.ts` | Bảng Hệ thống (14 tab) gọi REST API và gửi room message |
+| `src/client/panel.ts` | Bảng của từng mục (14 mục: 3 trên thanh dưới, 11 trong lưới "Nhiều hơn") gọi REST API và gửi room message |
 | `src/client/hud.ts`, `hud.css`, `index.html` | HUD bằng HTML/CSS đặt trên canvas |
 | `src/client/village.json` | Bố cục vẽ tay của Sơn Thôn (kiểm tra tự động bởi `test/village.test.mjs`) |
 | `db/schema.sql` | Schema idempotent chạy lại mỗi lần server khởi động |

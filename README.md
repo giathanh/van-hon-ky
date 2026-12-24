@@ -81,13 +81,13 @@ Test dùng PostgreSQL thật vì khóa hàng và transaction là phần dễ sai
 | T, X | Treo máy, thiền |
 | V | Đổi tạo hình Đạo Ảnh |
 | C, L, J | Bảng nhân vật, nhiệm vụ, danh sách phím |
-| I / E, K | Túi đồ, Tu luyện trong bảng Hệ thống |
+| I / E, K | Túi đồ, Tu luyện trên thanh dưới |
 | M | Nhạc |
-| Esc | Đóng hội thoại, bảng nhân vật hoặc phím, bảng Hệ thống |
+| Esc | Đóng hội thoại, bảng nhân vật hoặc phím, bảng của từng mục |
 
 Ô chiêu, ô đan, danh mục và thẻ nhiệm vụ trên màn hình đều bấm được.
 
-Điểm danh, chợ, đấu giá, động phủ, thư, tông môn, bang hội và các hệ khác nằm trong nút **Hệ thống**.
+Điểm danh, chợ, đấu giá, động phủ, thư, tông môn, bang hội và các hệ khác nằm trong nút **Nhiều hơn**.
 
 ## Cấu trúc
 
@@ -99,7 +99,7 @@ Test dùng PostgreSQL thật vì khóa hàng và transaction là phần dễ sai
 | `src/server/stats.ts` | Cảnh giới, HP, sát thương, tốc độ |
 | `src/server/rules.ts` | Kỹ năng, thời gian hồi chiêu, mốc cảnh giới. Server và client dùng chung |
 | `src/server/world.ts` | 11 map, cổng, NPC, quái |
-| `src/client/main.ts`, `panel.ts` | Màn chơi và bảng Hệ thống |
+| `src/client/main.ts`, `panel.ts` | Màn chơi và bảng của từng mục |
 | `src/client/hud.ts`, `hud.css` | HUD bằng HTML/CSS đặt trên canvas, khung HTML nằm trong `index.html` |
 | `design/anh-hud.py` | Tạo icon và chân dung WebP cho HUD vào `public/assets/hud/` |
 | `db/schema.sql` | Bảng và ràng buộc, chạy lại nhiều lần được |

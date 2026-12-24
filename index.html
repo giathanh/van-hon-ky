@@ -86,7 +86,8 @@ document.addEventListener('mousedown',e=>{if(e.target.closest('form,#chatinput,#
 <button class="goi men" id="goi" type="button" data-do="interact" hidden><b>F</b><span></span></button>
 <div class="chon" id="chon" role="group" aria-label="Việc làm được ở đây" hidden></div>
 <nav class="chieu" id="chieu" aria-label="Chiêu thức"></nav>
-<nav class="muc men" aria-label="Danh mục"><button class="them" type="button" data-do="char"><img src="assets/hud/ui4-11.webp" alt="">Nhân vật</button><button type="button" data-do="bag"><img src="assets/hud/ui4-7.webp" alt="">Túi đồ</button><button type="button" data-do="cultivate"><img src="assets/hud/ui4-5.webp" alt="">Tu luyện</button><button type="button" data-do="quest" title="Nhiệm vụ (L)"><img src="assets/hud/ui4-10.webp" alt="">Nhiệm vụ</button><button type="button" id="sysopen"><img src="assets/hud/ui4-13.webp" alt="">Hệ thống</button></nav>
+<nav class="muc men" aria-label="Danh mục"><button class="them" type="button" data-do="char"><img src="assets/hud/ui4-11.webp" alt="">Nhân vật</button><button type="button" data-do="bag"><img src="assets/hud/ui4-7.webp" alt="">Túi đồ</button><button type="button" data-do="cultivate"><img src="assets/hud/ui4-5.webp" alt="">Tu luyện</button><button type="button" data-do="quest" title="Nhiệm vụ (L)"><img src="assets/hud/ui4-10.webp" alt="">Nhiệm vụ</button><button type="button" id="sysopen" popovertarget="more"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="3" width="9.5" height="9.5" rx="2"/><rect x="15.5" y="3" width="9.5" height="9.5" rx="2"/><rect x="3" y="15.5" width="9.5" height="9.5" rx="2"/><rect x="15.5" y="15.5" width="9.5" height="9.5" rx="2"/></svg>Nhiều hơn</button></nav>
+<nav id="more" class="men" popover aria-label="Nhiều hơn"></nav>
 <section class="thoai men" id="thoai" aria-live="polite" hidden><header><span class="ten" id="thoainame"></span><span id="thoairole"></span><button class="dong" type="button" data-do="endtalk" aria-label="Đóng hội thoại">×</button></header>
 <p id="thoailine"></p><p class="thuong" id="thoaithuong"></p><p class="buoc" id="thoaibuoc"></p></section>
 <section class="to men" id="to" hidden><header><h2 id="toname"></h2><button class="dong" type="button" data-do="closesheet" aria-label="Đóng">×</button></header><div id="tobody"></div></section>
@@ -130,7 +131,7 @@ window.__joy={x:0,y:0};
   div.append(b,document.createTextNode(text));log.appendChild(div);log.scrollTop=log.scrollHeight};
 })();
 </script>
-<section id="system" class="men" aria-label="Hệ thống" hidden><header><nav id="systabs"></nav><button id="sysclose" class="dong" type="button" aria-label="Đóng">×</button></header><div id="sysrows"></div></section>
+<section id="system" class="men" aria-labelledby="sysname" hidden><header><h2 id="sysname"></h2><button id="sysclose" class="dong" type="button" aria-label="Đóng">×</button></header><div id="sysrows"></div></section>
 <div id="lost" role="alertdialog" aria-labelledby="losttext" hidden><div class="card men"><p id="losttext"></p><button class="btn" id="reconnect" type="button">Kết nối lại</button></div></div>
 <script>
 window.addEventListener('cuutieu-lost',e=>{document.getElementById('losttext').textContent=e.detail;document.getElementById('lost').hidden=false});
