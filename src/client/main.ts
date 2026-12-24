@@ -23,10 +23,10 @@ const DAO_ANH_FORMS = [
 // mục tiêu chính tuyến khớp CHAPTERS phía server (progression.ts), chỉ để hiển thị tracker
 const CHAPTER_OBJECTIVES = [
   'Gặp người trong thôn (đứng gần, bấm F), rồi mở Nhiệm vụ để nhận thưởng',
-  'Bái nhập Cửu Tiêu Tông (Hệ thống > Tông & bang)',
+  'Bái nhập Cửu Tiêu Tông (Nhiều hơn > Tông & bang)',
   'Hạ 5 quái trên đường tu luyện',
   'Đạt Ngưng Khí tầng 3 hoặc đột phá Trúc Cơ',
-  'Hái 6 linh thảo (Hệ thống > Hằng ngày)',
+  'Hái 6 linh thảo (Nhiều hơn > Hằng ngày)',
   'Đạt 100 chiến công (PvP / boss)',
 ];
 // texture chỉ có bản procedural trong sprites.ts, không có file assets/<key>.png -> không lazy-load
@@ -157,7 +157,7 @@ class WorldScene extends Phaser.Scene {
     for (const [key, action] of Object.entries(KEY_ACTIONS)) // holding a key repeats attacks only, never a toggle or a pill
       this.input.keyboard!.on('keydown-' + key, (e: KeyboardEvent) => { if (!e.repeat || action in COOLDOWN_MS) this.act(action); });
     this.updateQuestTracker();
-    // API call thành công từ bảng Hệ thống hoặc HUD -> syncState để room nạp lại Linh Thạch/tu vi từ DB;
+    // API call thành công từ bảng Nhiều hơn hoặc HUD -> syncState để room nạp lại Linh Thạch/tu vi từ DB;
     // câu cá/trồng linh thảo thì diễn pose sinh hoạt (cast-life) của Đạo Ảnh đang mặc
     window.addEventListener('cuutieu-api-success', (e: any) => {
       if (this.room) this.room.send('syncState'); else this.pendingSyncState = true;
@@ -457,7 +457,7 @@ class WorldScene extends Phaser.Scene {
     this.castAttack(skill === 'e' ? 'cast' : 'attack');
   }
   castAttack(pose: 'attack' | 'cast') { this.castPose(pose, 95, 1); }
-  castLife() { // câu cá/trồng linh thảo thành công (nút Hệ thống): pose sinh hoạt cast-<Đạo Ảnh>-life-0..3, 2 vòng
+  castLife() { // câu cá/trồng linh thảo thành công (mục Hằng ngày, Động phủ, Nông trại): pose sinh hoạt cast-<Đạo Ảnh>-life-0..3, 2 vòng
     this.stopMeditate(false);
     this.castPose('life', 320, 2);
   }
