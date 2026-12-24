@@ -333,7 +333,7 @@ export function mountPanel(stones: () => number, press: (action: string) => void
     title.replaceChildren(art, current);
     let nodes: Node[];
     try { nodes = (await TABS[current]()).map(renderRow); }
-    catch (e) { nodes = [el('p', (e as Error).message, 'err')]; }
+    catch (e) { const p = el('p', (e as Error).message, 'err'); p.setAttribute('role', 'alert'); nodes = [p]; }
     if (id !== loadId) return; // another tab was opened meanwhile
     list.replaceChildren(...(nodes.length ? nodes : [el('p', 'Chưa có gì ở đây')]));
   };
