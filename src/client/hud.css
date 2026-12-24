@@ -234,12 +234,18 @@ label{display:block;margin:8px 0 0}
   #chatrow{margin-top:5px}#chatinput{padding:3px 8px 4px}#chatsend{padding:3px 10px 4px}
   .thoai{bottom:114px;max-height:calc(100vh - 140px)}
 }
-@media(max-width:1250px){.muc .them{display:none}#chat{width:230px}}
+/* narrow laptops: the panel ends above the talk prompt */
+@media(max-width:1250px){#chat{width:230px}#system{max-height:calc(100vh - 186px)}}
+/* chat, skills and all five menu buttons only just fit side by side here */
+@media(min-width:1001px) and (max-width:1060px){.chieu,.goi,.chon{left:calc(50% - 22px)}.muc{right:12px}}
+/* a stick on a wide touch screen sits above the chat, and the character sheet ends above the stick */
+@media(pointer:coarse) and (min-width:1001px) and (min-height:561px){#joy{bottom:178px}.to{max-height:calc(100vh - 436px)}}
 @media(max-width:1100px){.thoai{width:520px}}
 @media(max-width:1000px),(max-height:560px){
   .minh{left:10px;top:8px;transform:scale(.88);transform-origin:0 0}
   .phai{right:10px;top:8px;width:150px}.ban-do{height:106px}.gio span,.viec{display:none}
   .chieu{left:auto;right:10px;bottom:10px;transform:none;gap:6px}.cach{width:2px}
+  .muc .them{display:none}
   .bai{width:52px;height:68px}.bai img{left:8px;top:5px;width:36px;height:36px}.bai.lon{width:60px;height:78px}.bai.lon img{width:44px;height:44px}
   .muc{left:10px;right:auto;bottom:10px;padding:4px}.muc button{width:48px;font-size:13px}.muc :is(img,svg){width:28px;height:28px}.muc #sysopen{min-width:48px}
   #more{inset:auto auto 80px 10px;width:min(332px,calc(100vw - 20px));max-height:calc(100vh - 90px)}
