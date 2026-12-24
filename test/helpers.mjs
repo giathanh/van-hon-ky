@@ -1,5 +1,6 @@
 // Boots the built server against a throwaway database on a real PostgreSQL, because row locks
 // and transactions are exactly what these tests check.
+process.env.WORLD_CLOCK ??= '2026-12-24T13:21'; // an hour of clear sky: rain would water the fields of the farm tests
 import crypto from 'node:crypto';
 import net from 'node:net';
 import path from 'node:path';

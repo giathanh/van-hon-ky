@@ -1,6 +1,8 @@
 import { Room, Client } from '@colyseus/core';
 import { Schema, MapSchema, ArraySchema, type } from '@colyseus/schema';
 import { MAPS, PORTALS, NPCS, MONSTERS } from './world.js';
+import { worldClock } from './clock.js';
+import { placeOf } from './village-life.js';
 import { verifyToken } from './auth.js';
 import { lockCharacters, myCharacterId, onlineCharacters, GameError, giveItem, tx, withDefaults } from './character.js';
 import { pool } from './db.js';
@@ -86,6 +88,7 @@ export class WorldState extends Schema {
   @type([Npc]) npcs = new ArraySchema<Npc>();
   @type([Monster]) monsters = new ArraySchema<Monster>();
   @type([Portal]) portals = new ArraySchema<Portal>();
+  @type('number') time = worldClock.now(); @type('number') timeSpeed = worldClock.speed; // the client counts on between updates
 }
 export class WorldRoom extends Room<{ state: WorldState }> {
   maxClients = 200;
@@ -155,12 +158,25 @@ export class WorldRoom extends Room<{ state: WorldState }> {
     }
     this.dungeonReturn.delete(sessionId); this.dungeonClaimed.delete(sessionId);
   }
+  /** People of Sơn Thôn follow their daily schedule; everybody else stays where world.ts put them. */
+  private walkNpcs() {
+    const now = worldClock.now();
+    for (const npc of this.state.npcs) {
+      const at = placeOf(npc.id, now); if (!at) continue;
+      const x = Math.round(at.x), y = Math.round(at.y);
+      if (npc.x !== x) npc.x = x;
+      if (npc.y !== y) npc.y = y;
+    }
+  }
   onCreate() {
     const state = new WorldState();
     for (const n of NPCS) { const npc = new Npc(); Object.assign(npc, n); state.npcs.push(npc); }
     for (const m of MONSTERS) { const mob = new Monster(); Object.assign(mob, m); markSpawn(mob); state.monsters.push(mob); }
     for (const p of PORTALS) { const portal = new Portal(); Object.assign(portal, p); state.portals.push(portal); }
     this.setState(state);
+    this.walkNpcs();
+    this.clock.setInterval(() => this.walkNpcs(), 1000);
+    this.clock.setInterval(() => { this.state.time = worldClock.now(); }, 10_000);
     this.clock.setInterval(() => { this.state.players.forEach((_p, id) => void this.savePlayer(id)); }, 30000);
     this.onMessage('move', (client, data?: { x?: number; y?: number }) => {
       const p = this.state.players.get(client.sessionId); if (!p || this.isDown(p)) return;
@@ -465,7 +481,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
     this.onMessage('npcTalk', (client, data: string | { npcId?: string; id?: string }) => {
       const p = this.state.players.get(client.sessionId); if (!p) return;
       const npcId = typeof data === 'string' ? data : String(data?.npcId || data?.id || '');
-      const npc = NPCS.find(n => n.id === npcId);
+      const npc = this.state.npcs.find(n => n.id === npcId); // the live one: people walk around
       if (!npc) {
         client.send('npcTalk', { npcId, dialogue: null, firstTime: false, reward: null, error: 'NPC không tồn tại' });
         client.send('toast', 'Không tìm thấy NPC này');

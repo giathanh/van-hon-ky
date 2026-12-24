@@ -113,7 +113,7 @@ export function mountHud(run: (action: string) => void) {
       put(name, title); put(text, objective); put(step, progress);
     },
     place(name: string) { put($('hudmap'), name); },
-    time(text: string) { put($('hudtime'), text); },
+    time(text: string, weather: string) { put($('hudtime'), text); put($('hudtroi'), weather); },
     /** `info` drops the F key: there is nothing to press. */
     prompt(text: string, info = false) { prompt.hidden = !text; prompt.classList.toggle('tin', info); if (text) put(prompt.lastElementChild!, text); },
     /** Buttons above the prompt for places that offer more than one action. */

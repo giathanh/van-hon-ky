@@ -60,7 +60,8 @@ kbd{font:700 15px/1.4 "Alegreya Sans",sans-serif}
 .phai{position:fixed;right:24px;top:20px;width:250px}
 .ban-do{height:174px;padding:5px}
 .ban-do canvas{width:100%;height:100%;display:block;border-radius:2px}
-.gio{display:flex;justify-content:space-between;gap:8px;padding:6px 10px 7px;margin-top:4px}
+.gio{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;padding:6px 10px 7px;margin-top:4px}
+.gio em{flex-basis:100%;font-style:normal;opacity:.8}
 .viec{margin-top:12px;padding:10px 14px 12px;text-align:left;width:100%;display:block}
 .viec b{font-family:Alegreya,serif;font-size:18px;display:block;margin-bottom:2px}
 .viec em{display:block;margin-top:4px;font-style:normal;font-weight:700;color:var(--ngoc)}
@@ -258,7 +259,7 @@ label{display:block;margin:8px 0 0}
 @media(max-width:1100px){.thoai{width:520px}}
 @media(max-width:1000px),(max-height:560px){
   .minh{left:10px;top:8px;transform:scale(.88);transform-origin:0 0}
-  .phai{right:10px;top:8px;width:150px}.ban-do{height:106px}.gio span,.viec{display:none}
+  .phai{right:10px;top:8px;width:150px}.ban-do{height:106px}.gio span,.gio em,.viec{display:none}
   .chieu{left:auto;right:10px;bottom:10px;transform:none;gap:6px}.cach{width:2px}
   .muc .them{display:none}
   .bai{width:52px;height:68px}.bai img{left:8px;top:5px;width:36px;height:36px}.bai.lon{width:60px;height:78px}.bai.lon img{width:44px;height:44px}
@@ -293,7 +294,7 @@ label{display:block;margin:8px 0 0}
   .minh .than p{margin-bottom:2px}.do{height:13px;margin-top:3px;padding:0 5px;font-size:11px;line-height:13px}
   .viec{display:flex;align-items:center;position:fixed;left:8px;top:84px;width:auto;max-width:252px;height:44px;margin:0;padding:0 7px}
   .viec b{margin:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.viec :is(span,em){display:none}
-  .phai{right:8px;top:8px;width:114px}.ban-do{height:76px;padding:4px}.gio{padding:2px 8px 3px;font-size:14px;white-space:nowrap}
+  .phai{right:8px;top:8px;width:114px}.ban-do{height:76px;padding:4px}.gio em{display:none}.gio{padding:2px 8px 3px;font-size:14px;white-space:nowrap}
   #chat{left:268px;right:130px;top:8px;max-width:340px}
   .muc{left:8px;right:auto;bottom:8px;gap:2px;padding:3px}.muc .them{display:block}.muc button{width:46px;font-size:12px}.muc #sysopen{min-width:46px;padding-inline:2px}
   .chieu{right:8px;bottom:8px;gap:5px}.cach{display:none}
