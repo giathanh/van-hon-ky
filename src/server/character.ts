@@ -62,6 +62,7 @@ export function withDefaults(c: Character): Character {
     { name: 'Lôi Oa', stage: 'Ấu niên', level: 1, intimacy: 10 },
   ];
   s.activeBeast ??= 'Văn Thú';
+  s.fashion ??= { owned: [], worn: {} };
   s.cave ??= { level: 1, plots: [null, null, null, null] };
   s.farm ??= newFarm();
   s.stats.kills ??= 0; s.stats.herbs ??= 0;

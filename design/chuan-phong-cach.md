@@ -71,6 +71,12 @@ Từ [issue #51](https://github.com/giathanh/tu-tien-web/issues/51). Mỗi ảnh
 
 Màu theo hệ của vũ khí: hỏa (Đao, Quyền), băng (Kiếm, Trượng), lôi (Thương, Bút), mộc (Cung, Quạt). Lớp sáng lưu màu trắng trong `src/client/chieu/`, game nhuộm màu lúc vẽ. Vệt, kiếm, ấn, sét, nguyên anh cắt từ `design/mau-chieu-thuc.webp`; trận văn, pháp luân, vòng cảnh báo, đá vẽ bằng script. Mức hiệu ứng (phím N): tự động, đầy đủ, gọn.
 
+## Thời trang tách lớp
+
+- Tóc, y phục, đai, giày là lớp tô lại trên chính khung đi, theo bản đồ lớp cùng cỡ canvas, nên đổi đồ không làm nhảy pivot. Vũ khí và ngọc quan vẽ thẳng vào khung.
+- Cánh, hào quang, pháp bảo, dấu chân là ảnh rời quanh người. Cánh ở sau thân, trừ khi nhìn từ sau lưng.
+- Mỗi món ghi rõ nguồn: nét vẽ mới, biến thể màu, hay hình có sẵn.
+
 ## Bản đồ
 
 - Màu lấy từ ảnh mẫu: cỏ vàng ấm, đường đá màu kem, nước xanh ngọc, đèn lồng đỏ làm điểm nhấn.
