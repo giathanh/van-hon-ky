@@ -51,8 +51,8 @@ Từ [issue #51](https://github.com/giathanh/tu-tien-web/issues/51). Mỗi ảnh
 
 | Nhóm | Nguồn ảnh |
 |---|---|
-| Uyển Nhi | Vẽ riêng: cắt từ ảnh mẫu của chủ dự án (`design/chan-dung-mau/uyen-nhi.webp`). Ô thứ sáu của ảnh mẫu là vẻ thẹn, được thêm ánh sáng và ấn trên trán để dùng làm "ngộ đạo" |
-| 11 Đạo Ảnh còn lại và 5 người Sơn Thôn, Nông Trại | Bán thân cắt từ chính sprite đứng trên bản đồ rồi phóng lớn; lông mày, mắt, miệng vẽ lại bằng script theo từng biểu cảm |
+| 10 Đạo Ảnh đã có bảng vẽ riêng (`uyen-nhi`, `lam-nghich`, `nam-cung-liet`, `diep-vu`, `thanh-loi`, `thien-co-tu`, `tu-mi-nhi`, `bach-kiem-sinh`, `tuyet-vu-dao`, `anh-vo-tung`) | Cắt từ bảng 3×2 trong `design/chan-dung-mau/<slug>.webp` bằng `python3 design/chan-dung.py --sheets`. Riêng `uyen-nhi` dùng ô thứ sáu thêm ánh sáng và ấn trên trán làm "ngộ đạo"; 9 bảng mới có sẵn ô `ngodao` |
+| 2 Đạo Ảnh còn lại (`cu-nham`, `kim-giap-hau`) và 5 người Sơn Thôn, Nông Trại (`truong-thon`, `diep-thanh-hoa`, `tho-ren`, `lao-nong`, `tan-hon`) | Tạm giữ bản cắt từ sprite gốc cho tới khi bổ sung bảng vẽ `design/chan-dung-mau/<slug>.webp` và chạy lại `python3 design/chan-dung.py --sheets` |
 | 9 NPC phụ | Bán thân cắt từ sprite, một vẻ mặt duy nhất |
 
 - Tóc, mũ, áo luôn khớp sprite vì cùng một ảnh gốc. Đổi `art` trong `src/client/looks.ts` thì đổi cả bảng `CAST` hoặc `MINOR` trong `design/chan-dung.py` rồi chạy lại script.
