@@ -45,6 +45,12 @@ Từ [issue #46](https://github.com/giathanh/tu-tien-web/issues/46). Số khung,
 - Quái, boss và thú cưỡi của các bản đồ khác nằm trong `src/client/quai/`, cùng chuẩn viền và canvas.
 - Khung nằm, quỳ được phép thấp hơn khung đứng; phần còn lại chấm như trên.
 
+## Thời trang tách lớp
+
+- Tóc, y phục, đai, giày là lớp tô lại trên chính khung đi, theo bản đồ lớp cùng cỡ canvas, nên đổi đồ không làm nhảy pivot. Vũ khí và ngọc quan vẽ thẳng vào khung.
+- Cánh, hào quang, pháp bảo, dấu chân là ảnh rời quanh người. Cánh ở sau thân, trừ khi nhìn từ sau lưng.
+- Mỗi món ghi rõ nguồn: nét vẽ mới, biến thể màu, hay hình có sẵn.
+
 ## Bản đồ
 
 - Màu lấy từ ảnh mẫu: cỏ vàng ấm, đường đá màu kem, nước xanh ngọc, đèn lồng đỏ làm điểm nhấn.

@@ -1,3 +1,4 @@
+import { FASHION } from './fashion-rules.js';
 import { Router } from 'express';
 import { pool } from './db.js';
 import { authMiddleware } from './auth.js';
@@ -145,6 +146,27 @@ extrasRouter.post('/mounts/buy', async (req, res) => {
     }
     c.state[active] = c.state[active] === name ? null : name;
     return { activeMount: c.state.activeMount, activeWing: c.state.activeWing, speedBonus: (c.state.activeMount ? 50 : 0) + (c.state.activeWing ? 15 : 0) };
+  }));
+});
+
+// Fashion: looks only, kept apart from equipment and stats
+extrasRouter.post('/fashion/buy', async (req, res) => {
+  const id = req.body?.id, item = pick(FASHION, id, 'Thời trang');
+  res.json(await withMyCharacter(req, (c) => {
+    if (c.state.fashion.owned.includes(id)) throw new GameError('Đã có ' + item.name);
+    spendStones(c, item.price);
+    c.state.fashion.owned.push(id);
+    c.state.fashion.worn[item.slot] = id;
+    return { fashion: c.state.fashion };
+  }));
+});
+extrasRouter.post('/fashion/wear', async (req, res) => {
+  const id = req.body?.id, item = pick(FASHION, id, 'Thời trang');
+  res.json(await withMyCharacter(req, (c) => {
+    if (!c.state.fashion.owned.includes(id)) throw new GameError('Chưa có ' + item.name);
+    if (c.state.fashion.worn[item.slot] === id) delete c.state.fashion.worn[item.slot];
+    else c.state.fashion.worn[item.slot] = id;
+    return { fashion: c.state.fashion };
   }));
 });
 

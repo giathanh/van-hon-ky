@@ -10,6 +10,9 @@ import { monsterScale, monsterTexKey } from './monster-tex';
 import { artUrl } from './repo-art';
 import { Animator, GOLD, type Act, type Chore } from './animator';
 import { clipMs, type Pose } from './poses';
+import { composeFrame } from './dressing';
+import { dressedKey, plainFrame, readDressed, wingsFor, type Dir } from './wardrobe';
+import { bodyCode, isRare, itemsOf, parseLook } from '../server/fashion-rules';
 import { WorldLighting, type Actor, type Pond } from './lighting';
 import { SEASON_DRIFT } from './daylight';
 import { FarmView, type FarmAction } from './farm';
@@ -104,12 +107,28 @@ class WorldScene extends Phaser.Scene {
     const cbs = this.lazyCbs.get(key);
     if (cbs) { if (cb) cbs.push(cb); return; }
     this.lazyCbs.set(key, cb ? [cb] : []);
+    if (readDressed(key)) { this.sew(key); return; }
     this.flushLazy();
+  }
+  /** Dressed frames are painted here instead of loaded. A failure shows the plain clothes. */
+  sew(key: string) {
+    const done = () => { (this.lazyCbs.get(key) || []).forEach(cb => cb(key)); this.lazyCbs.delete(key); };
+    composeFrame(key).then(canvas => {
+      if (!this.textures.exists(key)) this.textures.addCanvas(key, canvas);
+      this.resolvedTex.set(key, key); done();
+    }).catch(() => { this.failedTex.add(key); done(); });
+  }
+  /** Drops the frames of a look nobody here wears any more: about 170 KB each, up to 16 for a look. */
+  unsew(code: string) {
+    if (!code || !this.room || [...(this.room.state as any).players.values()].some((p: any) => bodyCode(p.look) === code)) return;
+    for (const key of [...this.resolvedTex.keys()]) if (readDressed(key)?.code === code) { this.resolvedTex.delete(key); this.textures.remove(key); }
+    this.animator.forget(code);
   }
   flushLazy() {
     if (this.load.isLoading()) return; // sự kiện 'complete' của loader sẽ flush tiếp phần đang xếp hàng
     let added = false;
     for (const key of [...this.lazyCbs.keys()]) {
+      if (readDressed(key)) continue;
       if (this.resolvedTex.has(key) || this.failedTex.has(key)) continue;
       if ([...this.inflightTex.values()].includes(key)) continue;
       // key đã có texture procedural (sprites.ts) thì nạp art vẽ tay dưới key+'~hd' để không bị
@@ -528,7 +547,8 @@ class WorldScene extends Phaser.Scene {
   lookOf(player: any, isMe: boolean, dir = 'down'): string {
     if (isMe && this.outfit.kind === 'daoanh') return `anim-${DAO_ANH_FORMS[this.outfit.daoIdx].anim}-${dir}-0`;
     if (isMe && this.outfit.kind === 'donghua') return this.outfit.donghuaKey; // cao ~250px như char/anim -> cùng scale 0.34 mới ngang tầm
-    return `${player?.gender === 'nữ' ? 'charf' : 'char'}-${dir}-0`;
+    const plain = `${player?.gender === 'nữ' ? 'charf' : 'char'}-${dir}-0`, dressed = dressedKey(bodyCode(player?.look ?? ''), plain);
+    return this.failedTex.has(dressed) ? plain : dressed;
   }
   refreshBodyFrame() { // khung đứng yên của tạo hình đang mặc (sau đổi V / hết cast / hết nộ)
     const body = this.myBody(); if (!body) return;
@@ -726,7 +746,7 @@ class WorldScene extends Phaser.Scene {
     c.lastHp = player.hp;
     if (c.act && (now >= c.act.until || (c.act.still && c.movedAt))) c.act = undefined;
     const moving = !!c.movedAt, raging = isMe && now < this.rageUntil, sitting = isMe && this.meditating;
-    this.ride(c, player, moving, dead || sitting || !!c.act?.still, now);
+    this.ride(c, player, moving, dead || sitting || !!c.act?.still, now); this.adorn(c, player, isMe, now);
     if (!dead && raging) return; // giữ thân bóng tối Hắc Long Nộ
     if (!dead && isMe && this.outfit.kind === 'daoanh' && (sitting || now < this.castUntil)) return; // khung cast-* vẽ sẵn
     const way = dir === 'left' ? -1 : 1; let look = this.lookOf(player, isMe, dir);
@@ -742,7 +762,41 @@ class WorldScene extends Phaser.Scene {
     else if (sitting) this.animator.play(body, look, 'sit', now, way);
     else if (!moving || c.mountArt || c.sword.visible) this.animator.play(body, look, 'idle', now + player.name.length * 170, way);
     else if (isMe && this.outfit.kind === 'donghua') this.animator.play(body, look, 'walk', now, way);
-    else { const prefix = look.replace(/-(down|left|right|up)-0$/, ''); this.applyTexture(body, `${prefix}-${dir}-${walkFrame(prefix, dir, Math.floor(now / 120) % 4)}`, 0.34); }
+    else { const prefix = look.replace(/-(down|left|right|up)-0$/, ''); this.applyTexture(body, `${prefix}-${dir}-${walkFrame(plainFrame(prefix), dir, Math.floor(now / 120) % 4)}`, 0.34); }
+  }
+  /** What is worn around the body: wings, ground circle, treasure and footprints. The same for every player on the map. */
+  adorn(c: any, player: any, isMe: boolean, now: number) {
+    if (c.look !== player.look) {
+      const old = bodyCode(c.look ?? ''); c.look = player.look; c.worn = itemsOf(player.look); c.rare = isRare(parseLook(player.look)); c.wingsAt = '';
+      const { canh, quang, bao } = c.worn;
+      for (const w of c.wings) w.setVisible(!!canh).setTint(canh?.tint ?? 0xffffff);
+      c.ring.setVisible(!!quang).setTint(quang?.tint ?? 0xffffff); c.aura.setVisible(!quang);
+      this.applyTexture(c.orb, bao?.art ?? 'artifact-orb');
+      if (bao) this.ensureTexture(bao.art!, () => { if (c.active && c.look === player.look) c.orb.setScale(34 / c.orb.height); }); else c.orb.setScale(1);
+      if (old !== bodyCode(c.look)) this.unsew(old);
+    }
+    const own = isMe && this.outfit.kind !== 'default', dead = player.hp <= 0, dir: Dir = c.figure.dir || 'down', still = this.reducedMotion.matches;
+    if (c.worn.canh) {
+      const show = !dead && !own && !(isMe && now < this.rageUntil), { front, wings } = wingsFor(dir);
+      if (c.wingsAt !== dir) {
+        c.wingsAt = dir;
+        wings.forEach((w, i) => { const img = c.wings[i]; this.applyTexture(img, w.side > 0 ? 'trang-suc/canh-phai' : 'trang-suc/canh-trai'); if (front) c.moveAbove(img, c.figure); else c.moveBelow(img, c.figure); });
+      }
+      const beat = still ? 0 : Math.sin(now / (c.movedAt ? 130 : 420)) * (c.movedAt ? 9 : 5);
+      wings.forEach((w, i) => { c.wings[i].setVisible(show).setOrigin(w.side > 0 ? 0 : 1, 0.72).setDisplaySize(w.w, w.h).setPosition(w.x, w.y + c.figure.y).setAngle(w.angle - beat * w.side); });
+    }
+    if (c.worn.quang && !still) c.ring.setAlpha(0.8 + Math.sin(now / 500) * 0.2);
+    if (c.rare && !dead && !still && c.visible && now > (c.nextGlow ?? 0)) { // low around the feet, so it never covers the figure
+      c.nextGlow = now + 900;
+      this.animator.motes(c.x, c.y + FOOT - 8, 1, { spread: 22, colours: [c.worn.canh?.tint ?? c.worn.y?.hem ?? 0xffe9a8] });
+    }
+    if (c.worn.dau && c.movedAt && c.visible && !dead && Math.hypot(c.x - (c.stepX ?? 0), c.y - (c.stepY ?? 0)) > 26) {
+      const dx = c.x - (c.stepX ?? c.x), dy = c.y - (c.stepY ?? c.y); c.stepX = c.x; c.stepY = c.y; c.stepSide = -(c.stepSide ?? 1);
+      if (Math.hypot(dx, dy) < 90) {
+        const a = Math.atan2(dy, dx), print = this.lazyImg(c.x - Math.sin(a) * 6 * c.stepSide, c.y + FOOT + Math.cos(a) * 4 * c.stepSide, 'trang-suc/dau-chan').setDepth(2.9).setScale(0.36).setRotation(a - 0.45).setTint(c.worn.dau.tint ?? 0xffffff);
+        this.tweens.add({ targets: print, alpha: 0, duration: 1500, delay: 300, onComplete: () => print.destroy() });
+      }
+    }
   }
   /** Thú cưỡi đang dùng, hoặc phi kiếm dưới chân khi có cánh và đang di chuyển. */
   ride(c: any, player: any, moving: boolean, onFoot: boolean, now: number) {
@@ -1130,9 +1184,10 @@ class WorldScene extends Phaser.Scene {
       const label = this.add.text(0, -42, player.name, { ...TYPE, fontSize: '17px', color: '#fff', stroke: '#10241a', strokeThickness: 3 }).setOrigin(0.5);
       const aura = this.lazyImg(0, 34, 'aura');
       const orb = this.lazyImg(30, -18, 'artifact-orb');
+      const ring = this.lazyImg(0, FOOT, 'trang-suc/phap-tran').setScale(0.34).setVisible(false), wings = [0, 1].map(() => this.add.image(0, 0, '__clear').setVisible(false));
       const mount = this.add.image(0, 0, '__clear').setVisible(false), sword = this.lazyImg(0, FOOT, 'fx-sword').setScale(0.42).setVisible(false);
-      const c = this.add.container(player.x, player.y, [aura, sword, body, mount, orb]).setDepth(5); // the rider sits behind the mount's head
-      Object.assign(c, { figure: body, mount, sword, lift: 0, bob: 0, lastHp: player.hp, deadAt: 0 });
+      const c = this.add.container(player.x, player.y, [aura, ring, sword, ...wings, body, mount, orb]).setDepth(5); // the rider sits behind the mount's head
+      Object.assign(c, { figure: body, mount, sword, aura, ring, wings, orb, look: '', worn: {}, lift: 0, bob: 0, lastHp: player.hp, deadAt: 0 });
       label.setDepth(TAG_DEPTH); (c as any).label = label; // apart from the body, so the night does not darken it
       this.tweens.add({ targets: orb, y: -26, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
       this.tweens.add({ targets: aura, alpha: 0.45, scaleX: 1.12, duration: 1100, yoyo: true, repeat: -1 });
@@ -1153,7 +1208,7 @@ class WorldScene extends Phaser.Scene {
       };
       (c as any).animate = animate; callbacks.onChange(player, animate);
     });
-    callbacks.onRemove('players', (_p: any, id: any) => { const c: any = this.sprites.get(id); c?.label.destroy(); c?.destroy(); this.sprites.delete(id); });
+    callbacks.onRemove('players', (_p: any, id: any) => { const c: any = this.sprites.get(id); c?.label.destroy(); c?.destroy(); this.sprites.delete(id); this.unsew(bodyCode(c?.look ?? '')); });
   }
   rageUntil = 0; dragonImg?: Phaser.GameObjects.Image;
   rageMode() {
