@@ -119,20 +119,8 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 
 ## Quy ước Git: Commit & Branch
 
-### Conventional Commits 1.0.0
-- Định dạng: `<type>[optional scope]: <description>`, sau đó (nếu cần) một dòng trống, `body`, rồi `footer(s)`. Xem spec: <https://www.conventionalcommits.org/en/v1.0.0/>.
-- `type` bắt buộc: `feat` (tính năng mới), `fix` (sửa lỗi); các type khác được phép: `build`, `chore`, `ci`, `docs`, `style`, `refactor`, `perf`, `test`, `revert`.
-- `scope` tùy chọn, là danh từ trong ngoặc đơn, ví dụ `feat(parser): add ability to parse arrays`.
-- `description` viết ngay sau `: ` (colon + space), ngắn gọn, nêu thay đổi.
-- Breaking change: thêm `!` trước `:` (ví dụ `feat(api)!: send an email`) và/hoặc footer `BREAKING CHANGE: <mô tả>` (bắt buộc viết hoa đúng `BREAKING CHANGE`).
-- Footer dạng `Token: value` hoặc `Token #value`; token dùng `-` thay khoảng trắng (ví dụ `Reviewed-by: Z`, `Refs: #123`).
-
-### Conventional Branch 1.1.0
-- Nhánh gốc (`main`, `master`, `develop`) không dùng prefix.
-- Nhánh khác đặt tên `<type>/<description>`, `type` thuộc: `feature/` hoặc `feat/`, `bugfix/` hoặc `fix/`, `hotfix/`, `release/`, `chore/`; nhánh do AI agent tạo dùng thêm `ai/`, `claude/`, `codex/`, `copilot/`, `cursor/`. Xem spec: <https://conventionalbranch.org/>.
-- `description` chỉ gồm chữ thường `a-z`, số `0-9`, dấu gạch nối `-` và dấu chấm `.`; không dùng chữ hoa, khoảng trắng, gạch dưới hay ký tự đặc biệt; không có `-`/`.` liên tiếp hoặc ở đầu/cuối.
-- Nếu có số ticket thì đưa vào description viết thường, ví dụ `feature/issue-123-new-login`.
-- Ví dụ hợp lệ: `feature/add-login-page`, `fix/header-bug`, `hotfix/security-patch`, `release/v1.2.0`, `chore/update-dependencies`.
+- Commit theo [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). `type` được dùng: `feat`, `fix`, `build`, `chore`, `ci`, `docs`, `style`, `refactor`, `perf`, `test`, `revert`.
+- Nhánh theo [Conventional Branch 1.1.0](https://conventionalbranch.org/). `type` được dùng: `feature/` hoặc `feat/`, `bugfix/` hoặc `fix/`, `hotfix/`, `release/`, `chore/`; nhánh do AI agent tạo dùng thêm `ai/`, `claude/`, `codex/`, `copilot/`, `cursor/`. Có số ticket thì đưa vào tên, ví dụ `feature/issue-123-new-login`.
 
 ## Quy trình sửa & kiểm tra
 
