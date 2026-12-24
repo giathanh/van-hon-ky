@@ -31,6 +31,8 @@ import { SkillFx, type Cast } from './skill-fx';
 import { ELEMENTS, EffectBudget, LEVELS, elementOf, planFor, tierOf, type Level } from './skill-tiers';
 import village from './village.json';
 import { COOLDOWN_MS, seasonAt } from '../server/rules';
+import { realmOfLevel } from '../server/stats';
+import { sketch, type Thing } from './map-sketch';
 
 const GROUNDS = new Set(['sect', 'battlefield', 'sea', 'chutuoc', 'tuyetvuc', 'thienvan', 'lathien', 'dongphugioi', 'tiencuong', 'dapthien']); // painted by design/dung-nen.py
 const MAP_NAMES: Record<string,string> = { village:'Sơn Thôn', sect:'Cửu Tiêu Tông', battlefield:'Vực Ngoại Chiến Trường', sea:'Huyết Hải', chutuoc:'Hỏa Phượng Quốc', tuyetvuc:'Tuyết Vực · Luyện Hồn Tông', thienvan:'Thiên Cơ Tinh', lathien:'Tinh Hà Vực Tinh Vực', dongphugioi:'Động Phủ Giới', tiencuong:'Thượng Giới Đại Lục', dapthien:'Cầu Đạp Thiên', nongtrai:'Nông Trại' };
@@ -164,7 +166,9 @@ class WorldScene extends Phaser.Scene {
     if (added) this.load.start();
   }
   // add.image có lazy-load: hiện placeholder (procedural nếu có, không thì trong suốt), tải xong tự refresh
-  lazyImg(x: number, y: number, key: string): Phaser.GameObjects.Image {
+  /** An image that shows `key` as soon as it is loaded. The name stays with it as data, for the drawn map. */
+  lazyImg(x: number, y: number, key: string): Phaser.GameObjects.Image { return this.lazyArt(x, y, key).setData('art', key); }
+  private lazyArt(x: number, y: number, key: string): Phaser.GameObjects.Image {
     if (!this.textures.exists('__clear')) this.textures.createCanvas('__clear', 2, 2);
     const ready = this.resolvedTex.get(key);
     if (ready || PROCEDURAL_ONLY.has(key)) return this.add.image(x, y, ready || key);
@@ -296,6 +300,11 @@ class WorldScene extends Phaser.Scene {
       case 'quest': this.panel.toggle('Nhiệm vụ'); say('đã mở'); break;
       case 'keys': this.panel.toggle('Phím tắt'); break;
       case 'bag': this.panel.toggle('Túi đồ'); say('đã mở'); break;
+      case 'market': this.panel.toggle('Chợ'); break;
+      case 'mail': this.panel.toggle('Thư & bạn'); break;
+      case 'guild': this.panel.toggle('Tông & bang'); break;
+      case 'forms': this.panel.toggle('Đạo Ảnh'); break;
+      case 'map': this.hud.toggleMap(); this.drawMinimap(); say('đã mở hoặc đóng bản đồ'); break;
       case 'cultivate': this.panel.toggle('Tu luyện'); say('đã mở'); break;
       case 'music': this.toggleMusic(); say(this.musicOn ? 'đã bật nhạc' : 'đã tắt nhạc'); break;
       case 'effects': {
@@ -307,7 +316,7 @@ class WorldScene extends Phaser.Scene {
       case 'endtalk': this.closeDialogue(); break;
       case 'nexttalk': this.nextLine(); break;
       case 'closesheet': this.hud.closeSheet(); break;
-      case 'escape': this.closeDialogue(); this.hud.closeSheet(); document.getElementById('system')!.hidden = true; break;
+      case 'escape': this.closeDialogue(); this.hud.closeSheet(); this.hud.toggleMap(false); document.getElementById('system')!.hidden = true; break;
       default: this.sendSkill(action, ask);
     }
   }
@@ -672,7 +681,7 @@ class WorldScene extends Phaser.Scene {
     const ratio = Math.max(0, Math.min(1, m.maxHp ? m.hp / m.maxHp : 0));
     v.hpBar.width = Math.max(0, (v.barW - 2) * ratio);
     v.hpBar.fillColor = ratio > 0.5 ? 0x6bd96b : ratio > 0.25 ? 0xffc46b : 0xff5a4a;
-    v.hpText.setText(`${Math.max(0, Math.ceil(m.hp))}/${m.maxHp}`);
+    v.hpText.setText(`${realmOfLevel(m.level)} · ${Math.max(0, Math.ceil(m.hp))}/${m.maxHp}`);
     v.label.setText(`${m.boss ? '👑 ' : ''}${m.name} Lv${m.level}`);
     const far = Math.hypot(m.x - v.c.x, m.y - v.c.y);
     if (!shown || far > 120) v.c.setPosition(m.x, m.y); // hồi sinh, đổi map: tới thẳng chỗ mới
@@ -971,11 +980,17 @@ class WorldScene extends Phaser.Scene {
     this.hud.time(`${phase}, ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`, WEATHER_NAMES[this.sky.now]);
     if (this.lighting.awake) this.lighting.awake = housesAwake(now);
     this.lighting.tick(now);
+    document.body.classList.toggle('dem', this.lighting.now.lamp > 0.6); // the interface turns dark with the world
   }
   drawMinimap() {
     const st: any = this.room?.state, me: any = st?.players.get(this.room!.sessionId); if (!me) return;
+    let boss: any, near = 760;
+    st.monsters.forEach((m: any) => { const d = m.boss && m.alive && m.map === me.map ? Math.hypot(m.x - me.x, m.y - me.y) : near; if (d < near) { near = d; boss = m; } });
+    this.hud.boss(boss);
     const painted = me.map === 'village' ? 'village/ground' : `nen/${themeOf(me.map)}`; // the map shows the ground we walk on, once it is loaded
-    this.hud.minimap(me, st, baseMap(me.map) === FARM_MAP ? this.farm.ground : this.textures.exists(painted) ? this.textures.get(painted).getSourceImage() as HTMLImageElement : undefined, groundColour(me.map));
+    const image = baseMap(me.map) === FARM_MAP ? this.farm.ground : this.textures.exists(painted) ? this.textures.get(painted).getSourceImage() as HTMLImageElement : undefined;
+    const things = (this.worldObjects as any[]).filter(o => o.getData?.('art')).map((o): Thing => ({ art: o.getData('art').replace(/^\w+\//, ''), x: o.x, y: o.y }));
+    this.hud.minimap(me, st, `${me.map} ${things.length} ${!!image}`, (w, h) => sketch(w, h, groundColour(me.map), things, image));
   }
   toggleMusic() {
     if (this.musicOn) { this.musicOn = false; clearInterval(this.musicTimer); this.audioCtx?.close(); this.audioCtx = undefined; return; }

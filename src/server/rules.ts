@@ -11,6 +11,10 @@ export const SKILLS: Record<string, Record<string,string>> = {
   'Thương':{normal:'Thương Mang',q:'Phá Quân Thương',w:'Long Nha Đột Thứ',e:'Kim Chung Tráo',r:'Thiên Long Phá'},
   'Bút':{normal:'Mặc Kiếm',q:'Cấm Chế Phù',w:'Sơn Hà Đồ',e:'Định Thân Thuật',r:'Nhân Quả Bút Ý'}
 };
+/** Base damage, spirit power spent and reach of each skill. `e` heals instead. Level and gear are added on the server. */
+export const SKILL_STATS: Record<string, { damage: number; mp: number; range: number; heal?: number }> = {
+  normal: { damage: 16, mp: 0, range: 190 }, q: { damage: 24, mp: 6, range: 190 }, w: { damage: 20, mp: 10, range: 190 }, e: { damage: 0, mp: 12, range: 0, heal: 25 }, r: { damage: 52, mp: 24, range: 260 },
+};
 export const COOLDOWN_MS: Record<string, number> = { normal: 450, q: 900, w: 1600, e: 5000, r: 9000, artifact: 5000 };
 export const TOP_LAYER = 15; // layers of Ngưng Khí, the only realm that has them
 export const LAYER_CULTIVATION = 120; // total cultivation needed per layer
