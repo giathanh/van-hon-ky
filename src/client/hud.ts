@@ -4,6 +4,7 @@ import { COOLDOWN_MS, SKILLS, TOP_LAYER, realmProgress } from '../server/rules';
 import { REALMS } from '../server/stats';
 import { baseMap } from '../server/farm-rules';
 import village from './village.json';
+import { byDevice, onDevice } from './keys';
 
 export const hudIcon = (name: string) => `assets/hud/${name}.webp`;
 const sheet = ['Kiếm', 'Đao', 'Thương', 'Trượng', 'Cung', 'Quạt', 'Bút']; // column order of the weapon2..4 icon sheets
@@ -12,11 +13,6 @@ export const weaponIcons = (weapon: string) => {
   const i = sheet.indexOf(weapon);
   return i < 0 ? ['armor3-5', 'armor4-5', 'icon-quyen'] : [`weapon4-${i}`, `weapon3-${i}`, `weapon2-${i}`];
 };
-export const KEYS: [key: string, action: string, text: string][] = [
-  ['F', 'interact', 'Nói chuyện, qua cổng'], ['V', 'outfit', 'Đổi tạo hình'], ['X', 'meditate', 'Thiền định (cần mặc Đạo Ảnh)'],
-  ['T', 'farm', 'Bật hoặc tắt treo máy đánh quái'], ['P', 'pvp', 'Bật hoặc tắt PvP'], ['B', 'boss', 'Gọi boss thế giới'],
-  ['C', 'char', 'Nhân vật'], ['I', 'bag', 'Túi đồ'], ['K', 'cultivate', 'Tu luyện'], ['L', 'quest', 'Nhiệm vụ'], ['M', 'music', 'Bật hoặc tắt nhạc'],
-];
 
 const $ = (id: string) => document.getElementById(id)!;
 const put = (node: Element, text: string) => { if (node.textContent !== text) node.textContent = text; };
@@ -37,10 +33,13 @@ export function mountHud(run: (action: string) => void) {
 
   const tablet = (action: string, key: string, name: string, icon: string, big = false) => {
     const b = make('button', '', big ? 'bai lon' : 'bai') as HTMLButtonElement, img = new Image();
-    b.type = 'button'; b.dataset.do = action; b.title = name; b.setAttribute('aria-label', `${name}, phím ${key}`);
+    b.type = 'button'; b.dataset.do = action; b.title = name; b.setAttribute('aria-label', byDevice(`${name}, phím ${key}`, name));
     img.src = hudIcon(icon); img.alt = ''; b.append(img, make('kbd', key));
     return b;
   };
+  // Tooltips in index.html end with their key, as in "Nhân vật (C)".
+  const tips = [...hud.querySelectorAll<HTMLElement>('[title]')].map(node => [node, node.title] as const);
+  onDevice(() => { for (const [node, title] of tips) node.title = byDevice(title, title.replace(/ \([A-Z]\)$/, '')); });
   const pill = tablet('pill', 'H', 'Hồi Xuân Đan', 'item4-0');
   pill.append(make('em', '0')); pill.classList.add('het');
   const drawSkills = () => {
@@ -50,6 +49,7 @@ export function mountHud(run: (action: string) => void) {
       tablet('e', '3', names.e, 'ui4-3'), tablet('r', '4', names.r, 'ui2-2', true),
       make('span', '', 'cach'), tablet('artifact', 'G', 'Pháp bảo', 'icon-ding'), pill);
   };
+  onDevice(() => { if (weapon) drawSkills(); });
   const drawBeads = () => {
     let svg = '<circle cx="72" cy="72" r="62" fill="none" stroke="#1d4a44" stroke-width="18"/>'; // numbers only, no outside text
     for (let i = 0; i < TOP_LAYER; i++) {

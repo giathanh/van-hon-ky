@@ -3,6 +3,7 @@ import { Client, Room, Callbacks } from '@colyseus/sdk';
 import { groundColour, makeTextures, themeOf } from './sprites';
 import { logReport, me as loadMe, mountPanel, runAction, type Ask, type Report } from './panel';
 import { mountHud } from './hud';
+import { KEY_ACTIONS, byDevice } from './keys';
 import { monsterTexKey } from './monster-tex';
 import { FarmView, type FarmAction } from './farm';
 import { FARM_MAP, baseMap } from '../server/farm-rules';
@@ -22,7 +23,7 @@ const DAO_ANH_FORMS = [
 ];
 // mục tiêu chính tuyến khớp CHAPTERS phía server (progression.ts), chỉ để hiển thị tracker
 const CHAPTER_OBJECTIVES = [
-  'Gặp người trong thôn (đứng gần, bấm F), rồi mở Nhiệm vụ để nhận thưởng',
+  '', // depends on the device, see objective()
   'Bái nhập Cửu Tiêu Tông (Nhiều hơn > Tông & bang)',
   'Hạ 5 quái trên đường tu luyện',
   'Đạt Ngưng Khí tầng 3 hoặc đột phá Trúc Cơ',
@@ -35,8 +36,6 @@ const PROCEDURAL_ONLY = new Set(['aura', 'artifact-orb', 'fx-fireball', 'tree-au
 const MAX_VIEW_W = 1600;
 const viewWidth = () => Math.round(Phaser.Math.Clamp(800 * window.innerWidth / window.innerHeight, 1280, MAX_VIEW_W));
 const VILLAGERS: Record<string, string> = { 'npc-truong': 'npc3-sect-10', 'npc-ly': 'npc3-sect-12', 'npc-thuong': 'npc3-town-10', 'npc-vuong': 'donghua-nu-9', 'npc-laonong': 'npc3-town-9' };
-const KEY_ACTIONS: Record<string, string> = { SPACE: 'normal', ONE: 'q', TWO: 'w', THREE: 'e', FOUR: 'r', G: 'artifact', H: 'pill', F: 'interact', V: 'outfit', X: 'meditate',
-  T: 'farm', P: 'pvp', B: 'boss', C: 'char', J: 'keys', I: 'bag', E: 'bag', K: 'cultivate', L: 'quest', M: 'music', ESC: 'escape' };
 const TYPE = { fontFamily: '"Alegreya Sans"', fontStyle: '500' };
 class WorldScene extends Phaser.Scene {
   room?: Room;
@@ -208,7 +207,7 @@ class WorldScene extends Phaser.Scene {
       case 'farm': {
         this.autoFarm = !this.autoFarm;
         if (ask) say(this.autoFarm ? 'đã bật' : 'đã tắt');
-        else (window as any).__sysLog?.(this.autoFarm ? 'Bật treo máy đánh quái (T)' : 'Tắt treo máy');
+        else (window as any).__sysLog?.(this.autoFarm ? byDevice('Bật treo máy đánh quái (T)', 'Bật treo máy đánh quái') : 'Tắt treo máy');
         break;
       }
       case 'pvp': this.ask('pvp', undefined, ask); break;
@@ -507,10 +506,10 @@ class WorldScene extends Phaser.Scene {
   /** Returns what happened, for whoever asked. */
   toggleMeditate(): string {
     if (this.meditating) { this.stopMeditate(true); return 'đã đứng dậy'; }
-    if (this.outfit.kind !== 'daoanh') { const need = 'Thiền định cần mặc Đạo Ảnh (phím V)'; this.showToast(need); return need; }
+    if (this.outfit.kind !== 'daoanh') { const need = byDevice('Thiền định cần mặc Đạo Ảnh (phím V)', 'Thiền định cần mặc Đạo Ảnh (Nhiều hơn > Đạo Ảnh)'); this.showToast(need); return need; }
     this.startMeditate();
     if (!this.meditating) return 'chưa thiền được lúc này';
-    const text = '🧘 Thiền định · di chuyển hoặc bấm X để đứng dậy';
+    const text = byDevice('🧘 Thiền định · di chuyển hoặc bấm X để đứng dậy', '🧘 Thiền định · di chuyển để đứng dậy');
     this.showToast(text);
     return text;
   }
@@ -596,14 +595,17 @@ class WorldScene extends Phaser.Scene {
   }
   updateQuestTracker() {
     const me: any = this.room?.state.players.get(this.room.sessionId);
-    if (!this.storyInfo) { this.hud.quest('Nhiệm vụ thôn', 'Gặp Trưởng thôn ở quảng trường, đứng gần rồi bấm F'); return; }
+    if (!this.storyInfo) { this.hud.quest('Nhiệm vụ thôn', `Gặp Trưởng thôn ở quảng trường, đứng gần rồi ${byDevice('bấm F', 'chạm Nói chuyện')}`); return; }
     const { chapter, total, current } = this.storyInfo;
     const progress = chapter === 3 ? `Đã hạ ${Math.min(5, this.sessionKills)}/5 quái từ lúc vào game`
       : chapter === 4 && me ? `Đang ở ${me.realm} tầng ${me.layer}`
       : chapter === 6 && me ? `Chiến công ${me.honor}/100` : '';
     this.hud.quest(`Chính tuyến ${Math.min(chapter, total)}/${total}: ${current}`, this.objective(), progress);
   }
-  objective() { return this.storyInfo ? CHAPTER_OBJECTIVES[this.storyInfo.chapter - 1] || 'Đã hoàn thành chính tuyến' : ''; }
+  objective() {
+    if (this.storyInfo?.chapter === 1) return `Gặp người trong thôn (đứng gần, ${byDevice('bấm F', 'chạm Nói chuyện')}), rồi mở Nhiệm vụ để nhận thưởng`;
+    return this.storyInfo ? CHAPTER_OBJECTIVES[this.storyInfo.chapter - 1] || 'Đã hoàn thành chính tuyến' : '';
+  }
   // ---- NPC tương tác phím F ----
   nearestNpc(): { npc: any; dist: number } | null {
     if (!this.room) return null;
