@@ -54,6 +54,7 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 | `src/client/quai/` | Quái, boss và thú cưỡi đã chuẩn hóa, cũng do `repo-art.ts` nạp; sinh bằng `design/chuan-hoa-sprite.py` |
 | `src/client/looks.ts`, `story-lines.ts`, `portraits.ts`, `chan-dung/` | Hội thoại: sprite và chân dung của từng NPC, lời thoại kèm biểu cảm theo 6 chương, ảnh sinh bằng `design/chan-dung.py` (`test/story-lines.test.mjs`) |
 | `src/client/held-keys.ts` | Phím di chuyển đang giữ, tự nhả khi trình duyệt có thể nuốt mất `keyup` (Cmd trên macOS, menu chuột phải, mất focus) |
+| `src/client/walk-target.ts` | Điểm đến khi click chuột: hướng đi, dừng khi tới, giới hạn vùng đi được, đổi tọa độ trang sang bản đồ (luật thuần) |
 | `src/client/region.ts` | Cây, nhà, đạo cụ, người và thú nhỏ của từng bản đồ (`REGIONS`), chỗ đặt chúng (`dress`), art của NPC (`npcArt`) |
 | `src/client/atlas.ts`, `atlas/` | Nạp và giải phóng atlas theo bản đồ. Ảnh trong atlas vẫn gọi bằng tên sprite cũ; sinh bằng `design/dong-atlas.py` |
 | `src/client/icon/` | Icon trang bị và linh thú cho bảng, cũng do `design/dong-atlas.py` sinh |
