@@ -159,7 +159,7 @@ class WorldScene extends Phaser.Scene {
     this.atlases.map = next;
     for (const v of this.monsterViews.values()) { v.img.setTexture('__clear'); v.mobKey = ''; } // syncMonster() dresses those who live here
     const lost = new Set(this.atlases.release());
-    this.animator.forget(lost);
+    this.animator.drop(lost);
     for (const [key, texKey] of this.resolvedTex) if (lost.has(texKey)) this.resolvedTex.delete(key);
   }
   // add.image có lazy-load: hiện placeholder (procedural nếu có, không thì trong suốt), tải xong tự refresh

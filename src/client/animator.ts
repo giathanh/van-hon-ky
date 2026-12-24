@@ -91,7 +91,7 @@ export class Animator {
   }
 
   /** These textures are gone: so are the frames baked from them. */
-  forget(lost: Set<string>) {
+  drop(lost: Set<string>) {
     for (const name of [...this.used.keys()]) if (lost.has(name.slice(5, name.lastIndexOf('/')))) { this.used.delete(name); this.scene.textures.remove(name); }
     for (const key of lost) { this.stills.delete(key); this.met.delete(key); }
   }
