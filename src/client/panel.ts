@@ -5,8 +5,9 @@ import { hudIcon, KEYS, weaponIcons } from './hud';
 import { FARM_ART, ITEM_ART } from './farm-art';
 import { ANIMALS, CROPS, FARM_PRICES, FERTILIZE_COST, MILK_TASK_GOAL, MILK_TASK_REWARD, PEN_SIZE, PLOTS, animalSellValue, beastStage, cropStage, expandCost, todayKey, type Farm } from '../server/farm-rules';
 
-/** `act` sends a room message instead of calling the API. `quiet` is a secondary button, `on` marks the choice already taken. */
-type Action = { label: string; body?: Record<string, unknown>; quiet?: boolean; on?: boolean; off?: boolean }
+/** `act` sends a room message instead of calling the API. `quiet` is a secondary button, `on` marks the choice already taken,
+ *  `off` disables it and `why` tells the player what is missing. Set `off` only when the data at hand proves the server would refuse. */
+type Action = { label: string; body?: Record<string, unknown>; quiet?: boolean; on?: boolean; off?: boolean; why?: string }
   & ({ path: string; act?: undefined } | { path?: undefined; act: [string, string?] });
 type Field = { name: string; label: string; type?: 'number' | 'email' | 'password'; options?: string[]; optional?: boolean };
 type Item = { name: string; icon: string; badge?: string; text: string; empty?: boolean; actions?: Action[] };
@@ -66,15 +67,16 @@ const TABS: Record<string, () => Promise<Row[]>> = {
   'Nhiệm vụ': async () => {
     const [q, story, c] = await Promise.all([get('/extras/quests'), get('/progression/story'), me()]);
     const quest = (title: string, kind: 'daily' | 'weekly'): Row => {
-      const x = q[kind], done = x.doneKills >= x.kills && x.doneHerbs >= x.herbs;
+      const x = q[kind];
+      const lacks = ([[x.kills - x.doneKills, 'quái'], [x.herbs - x.doneHerbs, 'Linh Thảo']] as [number, string][]).filter(([n]) => n > 0).map(([n, unit]) => `${n} ${unit}`), done = !lacks.length;
       return { title, icon: 'ui4-10', tag: x.claimed ? 'Đã nhận' : done ? 'Hoàn thành' : undefined, on: done && !x.claimed,
         text: `Thưởng ${x.reward} Linh Thạch và ${x.reward} tu vi.`,
         meters: [['Hạ quái', x.doneKills, x.kills], ['Linh Thảo', x.doneHerbs, x.herbs]],
-        actions: x.claimed ? [] : [{ label: 'Nhận thưởng', path: '/extras/quests/claim', body: { kind }, off: !done }] };
+        actions: x.claimed ? [] : [{ label: 'Nhận thưởng', path: '/extras/quests/claim', body: { kind }, off: !done, why: `Còn thiếu ${lacks.join(' và ')}` }] };
     };
     return [
-      { title: 'Chính tuyến', icon: 'item4-10', text: story.current, meters: [['Chương', story.chapter, story.total]],
-        actions: [{ label: 'Nhận thưởng chương', path: '/progression/story/claim' }] },
+      { title: 'Chính tuyến', icon: 'item4-10', text: story.objective ? `${story.current}. Mục tiêu: ${story.objective}.` : story.current, meters: [['Chương', story.chapter, story.total]],
+        actions: [{ label: 'Nhận thưởng chương', path: '/progression/story/claim', off: !story.claimable, why: story.lack }] },
       { head: 'Định kỳ' },
       { title: 'Điểm danh', icon: 'ui4-7', text: 'Mỗi ngày một lần. Đi liền nhiều ngày, thưởng càng lớn (tối đa 7).', actions: [{ label: 'Điểm danh', path: '/extras/checkin' }] },
       quest('Nhiệm vụ ngày', 'daily'), quest('Nhiệm vụ tuần', 'weekly'),
@@ -142,8 +144,8 @@ const TABS: Record<string, () => Promise<Row[]>> = {
       'Luyện đan': Object.entries<any>(r.recipes).map(([name, x]) => {
         const lacks = [['Linh Thảo', x.herbs], ['Linh Ngư', x.fish]].filter(([k, n]) => (have[k] ?? 0) < n).map(([k, n]) => `${n - (have[k] ?? 0)} ${k}`);
         return { name, icon: ICONS[name] ?? 'item4-10', empty: lacks.length > 0,
-          text: `${effect(name)} Cần ${x.herbs} Linh Thảo${x.fish ? ` và ${x.fish} Linh Ngư` : ''}. ${lacks.length ? `Còn thiếu ${lacks.join(' và ')}.` : 'Đủ nguyên liệu.'}`,
-          actions: [{ label: 'Luyện', path: '/life/alchemy/craft', body: { pill: name } }] };
+          text: `${effect(name)} Cần ${x.herbs} Linh Thảo${x.fish ? ` và ${x.fish} Linh Ngư` : ''}. ${lacks.length ? '' : 'Đủ nguyên liệu.'}`.trim(),
+          actions: [{ label: 'Luyện', path: '/life/alchemy/craft', body: { pill: name }, off: lacks.length > 0, why: `Còn thiếu ${lacks.join(' và ')}` }] };
       }),
     } }];
   },
@@ -331,7 +333,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', cls = '') 
 /** Builds the panel and returns a function that opens it on a given tab. `stones` reads the live Linh Thạch, the API only knows the last save; `press` runs a HUD action and `send` a room message; both report back through `ask`. */
 export function mountPanel(stones: () => number, press: (action: string, ask: Ask) => void, send: (type: string, payload: string | undefined, ask: Ask) => void) {
   const root = document.getElementById('system')!, title = document.getElementById('sysname')!, more = document.getElementById('more')!, list = document.getElementById('sysrows')!, status = document.getElementById('sysstatus')!;
-  let current = 'Nhiệm vụ', loadId = 0, shelf = 'Vật phẩm', picked = 0; // shelf and picked keep the bag where it was after an action
+  let current = 'Nhiệm vụ', loadId = 0, shelf = 'Vật phẩm', picked = 0, reasonId = 0, shown = ''; // shelf and picked keep the bag where it was after an action
 
   const report: Report = (label, text, ok) => {
     status.className = ok ? '' : 'loi';
@@ -339,14 +341,23 @@ export function mountPanel(stones: () => number, press: (action: string, ask: As
   };
   const waiting = (label: string) => { status.className = ''; status.textContent = `${label}: đang thực hiện…`; };
   const clearStatus = () => { status.className = ''; status.textContent = 'Kết quả thao tác sẽ hiện ở đây.'; };
-  const load = async () => {
-    const id = ++loadId;
+  /** `quiet` keeps the list as it is unless the data changed, so a refresh never swallows a click or the focus. */
+  const load = async (quiet = false) => {
+    const id = quiet ? loadId : ++loadId; // a quiet refresh must not cancel a real load
     const art = el('img'); art.src = BAR_ICONS[current] ? hudIcon(BAR_ICONS[current]) : menuArt(current); art.alt = '';
     title.replaceChildren(art, current);
-    let nodes: Node[];
-    try { nodes = (await TABS[current]()).map(renderRow); }
-    catch (e) { const p = el('p', (e as Error).message, 'err'); p.setAttribute('role', 'alert'); nodes = [p]; }
+    let nodes: Node[], data = '';
+    try {
+      const rows = await TABS[current]();
+      data = JSON.stringify(rows);
+      if (quiet && data === shown) return;
+      nodes = rows.map(renderRow);
+    } catch (e) {
+      if (quiet) return;
+      const p = el('p', (e as Error).message, 'err'); p.setAttribute('role', 'alert'); nodes = [p];
+    }
     if (id !== loadId) return; // another tab was opened meanwhile
+    shown = data;
     list.replaceChildren(...(nodes.length ? nodes : [el('p', 'Chưa có gì ở đây')]));
   };
   const run = async (label: string, path: string, body: Record<string, unknown>, button: HTMLButtonElement) => {
@@ -368,6 +379,13 @@ export function mountPanel(stones: () => number, press: (action: string, ask: As
     };
     return b;
   };
+  /** Visible lines that say why a button is off, each tied to its button for screen readers. */
+  const reasons = (actions: Action[], buttons: HTMLButtonElement[]) => actions.flatMap((a, i) => {
+    if (!a.off || !a.why) return [];
+    const line = el('p', a.why, 'thieu');
+    line.id = `why-${++reasonId}`; buttons[i].setAttribute('aria-describedby', line.id);
+    return [line];
+  });
   const picture = (name: string) => { const img = el('img'); img.src = FARM_ART[name] ?? (name.includes('/') ? name : hudIcon(name)); img.alt = ''; return img; };
   const renderBag = (bag: Record<string, Item[]>): Node => {
     const box = el('div'), shelves = el('div', '', 'the'), grid = el('div', '', 'luoi'), detail = el('div', '', 'ta');
@@ -388,7 +406,7 @@ export function mountPanel(stones: () => number, press: (action: string, ask: As
       if (!item) { detail.replaceChildren(el('p', 'Túi trống. Hái Linh Thảo hoặc câu cá ở mục Hằng ngày.')); return; }
       const words = el('div'); words.append(el('p', item.name, 'ten'), el('p', item.text));
       const buttons = (item.actions ?? []).map(a => actionButton(a, item.name));
-      if (shelf === 'Luyện đan') buttons.forEach(b => { b.disabled = !!item.empty; });
+      words.append(...reasons(item.actions ?? [], buttons));
       detail.replaceChildren(picture(item.icon), words, ...buttons);
     };
     draw(); box.append(shelves, grid, detail);
@@ -422,7 +440,10 @@ export function mountPanel(stones: () => number, press: (action: string, ask: As
     for (const m of card.meters ?? []) words.append(renderMeter(m));
     box.append(words);
     if (card.chips?.length) { const set = el('div', '', 'chips'); set.append(...card.chips.map(a => chip(a, card.title))); box.append(set); }
-    if (card.actions?.length) { const set = el('div', '', 'nut'); set.append(...card.actions.map(a => actionButton(a, card.title))); box.append(set); }
+    if (card.actions?.length) {
+      const set = el('div', '', 'nut'), buttons = card.actions.map(a => actionButton(a, card.title));
+      set.append(...buttons); words.append(...reasons(card.actions, buttons)); box.append(set);
+    }
     return box;
   };
   const renderRow = (row: Row): Node => {
@@ -479,6 +500,8 @@ export function mountPanel(stones: () => number, press: (action: string, ask: As
     b.onclick = () => show(name);
     more.append(b);
   }
+  // Kills and herbs count up while the panel is open, and a disabled button cannot be pressed to find out.
+  setInterval(() => { if (!root.hidden && !document.hidden && current === 'Nhiệm vụ' && !list.contains(document.activeElement)) void load(true); }, 10_000);
   document.getElementById('sysclose')!.onclick = () => { root.hidden = true; };
   return (tab: string) => { if (!root.hidden && current === tab) root.hidden = true; else show(tab); };
 }

@@ -93,6 +93,37 @@ test('features', async (t) => {
     assert.equal(joins.filter((r) => r.status === 200).length, 4, 'a party holds 5 including its leader');
   });
 
+  await t.test('story and quests: the claimable flag flips with the goal and the server still refuses early claims', async () => {
+    const a = await player(), story = async () => (await a.get('/api/progression/story')).data;
+    const claim = () => a.post('/api/progression/story/claim');
+    const grow = (path, value) => pool.query(`update characters set state = jsonb_set(state, $2, $3) where name=$1`, [a.name, path, JSON.stringify(value)]);
+    // Each step: what reaches the goal of that chapter.
+    const reach = [null, () => a.post('/api/social/sect/join', { sect: 'Cửu Tiêu Tông' }), () => grow('{stats,kills}', 5),
+      () => pool.query('update characters set layer=3 where name=$1', [a.name]), () => grow('{stats,herbs}', 6), () => grow('{honor}', 100)];
+    for (const [i, go] of reach.entries()) {
+      let s = await story();
+      assert.equal(s.chapter, i + 1); assert.ok(s.objective);
+      if (go) {
+        assert.equal(s.claimable, false, s.current); assert.ok(s.lack, s.current);
+        await refused(claim());
+        await go();
+        s = await story();
+      }
+      assert.deepEqual([s.claimable, s.lack], [true, ''], s.current);
+      await ok(claim());
+    }
+    const end = await story();
+    assert.deepEqual([end.claimable, end.objective], [false, '']); assert.match(end.lack, /hoàn thành/);
+    await refused(claim());
+
+    const b = await player();
+    await b.get('/api/extras/quests'); // starts the period
+    await refused(b.post('/api/extras/quests/claim', { kind: 'daily' }));
+    await pool.query(`update characters set state = jsonb_set(jsonb_set(state, '{stats,kills}', '5'), '{stats,herbs}', '3') where name=$1`, [b.name]);
+    await ok(b.post('/api/extras/quests/claim', { kind: 'daily' }));
+    await refused(b.post('/api/extras/quests/claim', { kind: 'daily' }));
+  });
+
   await t.test('progression: story, Đạo Ảnh and tribulation limits', async () => {
     const a = await player({ spirit_stones: 200 });
     await ok(a.post('/api/progression/story/claim'));
