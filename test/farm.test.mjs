@@ -18,7 +18,8 @@ async function enter(token) {
   const room = await new Client(ws).joinOrCreate('world', { token });
   const toasts = [], talks = [];
   for (const type of ['vfx', 'chat', 'syncState']) room.onMessage(type, () => {});
-  room.onMessage('toast', (m) => toasts.push(m)); room.onMessage('npcTalk', (m) => talks.push(m));
+  room.onMessage('toast', (m) => toasts.push(m)); room.onMessage('result', (m) => toasts.push(m.text));
+  room.onMessage('npcTalk', (m) => talks.push(m));
   const self = () => room.state?.players?.get(room.sessionId);
   await waitFor(self, 'join');
   return { room, self, toasts, talks };

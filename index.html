@@ -126,12 +126,16 @@ window.__joy={x:0,y:0};
   window.dispatchEvent(new CustomEvent('cuutieu-chat',{detail:t}))};
  document.getElementById('chatsend').onclick=send;
  input.addEventListener('keydown',e=>{if(e.key==='Enter'){send();input.blur()}});
- window.__chatLog=(from,text)=>{const log=document.getElementById('chatlog');
-  const div=document.createElement('div');const b=document.createElement('b');b.textContent=from+': ';
-  div.append(b,document.createTextNode(text));log.appendChild(div);log.scrollTop=log.scrollHeight};
+ // Two kinds of line, told apart by shape and label and not by the sender's name: a player may be called "Hệ thống".
+ const line=(label,text,system)=>{const log=document.getElementById('chatlog');
+  const div=document.createElement('div');if(system)div.className='tin-he';
+  const b=document.createElement('b');b.textContent=label;
+  div.append(b,document.createTextNode(' '+text));log.appendChild(div);log.scrollTop=log.scrollHeight};
+ window.__chatLog=(from,text)=>line(from+':',text,false);
+ window.__sysLog=text=>line('Hệ thống',text,true);
 })();
 </script>
-<section id="system" class="men" aria-labelledby="sysname" hidden><header><h2 id="sysname"></h2><button id="sysclose" class="dong" type="button" aria-label="Đóng">×</button></header><div id="sysrows"></div></section>
+<section id="system" class="men" aria-labelledby="sysname" hidden><header><h2 id="sysname"></h2><button id="sysclose" class="dong" type="button" aria-label="Đóng">×</button></header><div id="sysrows"></div><p id="sysstatus" role="status" aria-live="polite"></p></section>
 <div id="lost" role="alertdialog" aria-labelledby="losttext" hidden><div class="card men"><p id="losttext"></p><button class="btn" id="reconnect" type="button">Kết nối lại</button></div></div>
 <script>
 window.addEventListener('cuutieu-lost',e=>{document.getElementById('losttext').textContent=e.detail;document.getElementById('lost').hidden=false});

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { Client, Room, Callbacks } from '@colyseus/sdk';
 import { groundColour, makeTextures, themeOf } from './sprites';
-import { me as loadMe, mountPanel, runAction } from './panel';
+import { logReport, me as loadMe, mountPanel, runAction, type Ask, type Report } from './panel';
 import { mountHud } from './hud';
 import { monsterTexKey } from './monster-tex';
 import { FarmView, type FarmAction } from './farm';
@@ -153,7 +153,7 @@ class WorldScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#183826'); this.cameras.main.setBounds(0,0,1600,1100); this.cameras.main.setZoom(1);
     this.keys = this.input.keyboard!.addKeys('W,A,S,D') as Record<string, Phaser.Input.Keyboard.Key>;
     this.hud = mountHud(action => this.act(action));
-    this.openTab = mountPanel(() => (this.room?.state as any)?.players.get(this.room!.sessionId)?.spiritStones ?? 0, action => this.act(action));
+    this.openTab = mountPanel(() => (this.room?.state as any)?.players.get(this.room!.sessionId)?.spiritStones ?? 0, (action, ask) => this.act(action, ask), (type, payload, ask) => this.ask(type, payload, ask));
     for (const [key, action] of Object.entries(KEY_ACTIONS)) // holding a key repeats attacks only, never a toggle or a pill
       this.input.keyboard!.on('keydown-' + key, (e: KeyboardEvent) => { if (!e.repeat || action in COOLDOWN_MS) this.act(action); });
     this.updateQuestTracker();
@@ -176,36 +176,59 @@ class WorldScene extends Phaser.Scene {
     window.addEventListener('resize', () => { if (viewWidth() !== this.scale.width) this.scale.setGameSize(viewWidth(), 800); });
     void this.connect();
   }
-  /** One entry for keys, HUD buttons and the key list. */
-  act(action: string) {
-    if (!this.room) return;
+  /** The panel request whose answer (room message 'result') is still due. */
+  asked?: Ask & { action: string; timer: number };
+  /** Sends a room message for the panel and routes the server's answer back to it. */
+  ask(type: string, payload: unknown, ask?: Ask, action = type) {
+    if (ask) {
+      clearTimeout(this.asked?.timer);
+      const timer = window.setTimeout(() => { this.asked = undefined; ask.report(ask.label, 'máy chủ chưa trả lời, hãy thử lại', false); }, 5000);
+      this.asked = { ...ask, action, timer };
+      if (!this.room) { this.onResult({ action, ok: false, text: 'chưa kết nối máy chủ' }); return; }
+    }
+    this.room?.send(type, payload);
+  }
+  onResult(m: { action: string; ok: boolean; text: string }) {
+    const { asked } = this;
+    if (asked?.action !== m.action) { (window as any).__sysLog?.(m.text); return; }
+    clearTimeout(asked.timer); this.asked = undefined;
+    asked.report(asked.label, m.text, m.ok);
+  }
+  /** One entry for keys, HUD buttons and the key list. `ask` is set when the panel wants to show the outcome. */
+  act(action: string, ask?: Ask) {
+    const say = (text: string, ok = true) => ask?.report(ask.label, text, ok);
+    if (!this.room) { say('chưa kết nối máy chủ', false); return; }
     const me: any = (this.room.state as any).players.get(this.room.sessionId);
     switch (action) {
-      case 'artifact': this.room.send('artifact'); this.castAttack('cast'); break;
-      case 'pill': void this.usePill(); break;
-      case 'interact': this.interactOrTravel(); break;
-      case 'outfit': this.cycleOutfit(); break; // default, then owned Đạo Ảnh, then 32 still looks
-      case 'meditate': this.toggleMeditate(); break;
-      case 'farm': this.autoFarm = !this.autoFarm;
-        (window as any).__chatLog?.('Hệ thống', this.autoFarm ? 'Bật treo máy đánh quái (T)' : 'Tắt treo máy'); break;
-      case 'pvp': this.room.send('pvp'); break;
-      case 'boss': this.room.send('worldBoss'); break;
-      case 'char': this.hud.toggleSheet(me); break;
-      case 'quest': this.openTab('Nhiệm vụ'); break;
+      case 'artifact': this.ask('artifact', undefined, ask); this.castAttack('cast'); break;
+      case 'pill': void this.usePill(ask?.report); break;
+      case 'interact': this.interactOrTravel(ask); break;
+      case 'outfit': say(this.cycleOutfit()); break; // default, then owned Đạo Ảnh, then 32 still looks
+      case 'meditate': { const was = this.meditating, text = this.toggleMeditate(); say(text, was !== this.meditating); break; }
+      case 'farm': {
+        this.autoFarm = !this.autoFarm;
+        if (ask) say(this.autoFarm ? 'đã bật' : 'đã tắt');
+        else (window as any).__sysLog?.(this.autoFarm ? 'Bật treo máy đánh quái (T)' : 'Tắt treo máy');
+        break;
+      }
+      case 'pvp': this.ask('pvp', undefined, ask); break;
+      case 'boss': this.ask('worldBoss', undefined, ask); break;
+      case 'char': this.hud.toggleSheet(me); say('đã mở hoặc đóng bảng Nhân vật'); break;
+      case 'quest': this.openTab('Nhiệm vụ'); say('đã mở'); break;
       case 'keys': this.openTab('Phím tắt'); break;
-      case 'bag': this.openTab('Túi đồ'); break;
-      case 'cultivate': this.openTab('Tu luyện'); break;
-      case 'music': this.toggleMusic(); break;
+      case 'bag': this.openTab('Túi đồ'); say('đã mở'); break;
+      case 'cultivate': this.openTab('Tu luyện'); say('đã mở'); break;
+      case 'music': this.toggleMusic(); say(this.musicOn ? 'đã bật nhạc' : 'đã tắt nhạc'); break;
       case 'endtalk': this.closeDialogue(); break;
       case 'closesheet': this.hud.closeSheet(); break;
       case 'escape': this.closeDialogue(); this.hud.closeSheet(); document.getElementById('system')!.hidden = true; break;
-      default: this.sendSkill(action);
+      default: this.sendSkill(action, ask);
     }
   }
-  async usePill() {
+  async usePill(report?: Report) {
     if (this.pillBusy) return;
     this.pillBusy = true;
-    await runAction('Hồi Xuân Đan', '/life/alchemy/use', { pill: 'Hồi Xuân Đan' });
+    await runAction('Hồi Xuân Đan', '/life/alchemy/use', { pill: 'Hồi Xuân Đan' }, report);
     this.pillBusy = false;
   }
   async countPills() {
@@ -420,19 +443,22 @@ class WorldScene extends Phaser.Scene {
     if (!this.room) return undefined;
     return (this.sprites.get(this.room.sessionId) as any)?.list?.[1] as Phaser.GameObjects.Image | undefined;
   }
-  cycleOutfit() { // mặc định -> các Đạo Ảnh đã mở (anim/cast) -> 32 tạo hình tĩnh -> quay vòng
+  /** Returns the name of the new look. */
+  cycleOutfit(): string { // mặc định -> các Đạo Ảnh đã mở (anim/cast) -> 32 tạo hình tĩnh -> quay vòng
     const owned = DAO_ANH_FORMS.map((f, i) => ({ ...f, i })).filter(f => (this.storyInfo?.daoAnh ?? ['Lâm Nghịch', 'Uyển Nhi']).includes(f.name));
     this.outfitStep = (this.outfitStep + 1) % (1 + owned.length + 32);
     const step = this.outfitStep;
-    if (step >= 1 && step <= owned.length) { this.wearDaoAnh(owned[step - 1].i); return; }
+    if (step >= 1 && step <= owned.length) { this.wearDaoAnh(owned[step - 1].i); return `Đạo Ảnh ${owned[step - 1].name}`; }
     this.stopMeditate(false);
-    if (step === 0) { this.outfit = { kind: 'default', daoIdx: 0, donghuaKey: '' }; this.showToast('Tạo hình mặc định'); }
+    if (step === 0) { this.outfit = { kind: 'default', daoIdx: 0, donghuaKey: '' }; }
     else {
       const idx = step - 1 - owned.length;
       this.outfit = { kind: 'donghua', daoIdx: 0, donghuaKey: `${['donghua-huyen', 'donghua-nu'][Math.floor(idx / 16)]}-${idx % 16}` };
-      this.showToast(`Tạo hình tĩnh ${idx + 1}/32`);
     }
+    const look = step === 0 ? 'Tạo hình mặc định' : `Tạo hình tĩnh ${step - owned.length}/32`;
+    this.showToast(look);
     this.refreshBodyFrame();
+    return look;
   }
   wearDaoAnh(index: number) {
     const form = DAO_ANH_FORMS[index]; if (!form) return;
@@ -451,9 +477,14 @@ class WorldScene extends Phaser.Scene {
     else if (this.outfit.kind === 'donghua') this.applyTexture(body, this.outfit.donghuaKey, 0.34); // donghua ~250px cao như char/anim -> cùng scale 0.34 mới ngang tầm
     else this.applyTexture(body, `${(this.room!.state as any).players.get(this.room!.sessionId)?.gender === 'nữ' ? 'charf' : 'char'}-${dir}-0`, 0.34);
   }
-  sendSkill(skill: string) {
+  sendSkill(skill: string, ask?: Ask) {
     this.stopMeditate(false);
     this.room?.send('skill', skill);
+    if (ask) { // the server answers only a miss, a heal or missing MP
+      clearTimeout(this.asked?.timer);
+      this.asked = { ...ask, action: skill, timer: window.setTimeout(() => { this.asked = undefined; }, 1500) };
+      ask.report(ask.label, 'đã ra chiêu', true);
+    }
     this.castAttack(skill === 'e' ? 'cast' : 'attack');
   }
   castAttack(pose: 'attack' | 'cast') { this.castPose(pose, 95, 1); }
@@ -473,11 +504,15 @@ class WorldScene extends Phaser.Scene {
     this.time.delayedCall(total * frameMs + 60, () => { if (this.time.now >= this.castUntil && this.time.now >= this.rageUntil && !this.meditating) this.refreshBodyFrame(); });
   }
   // ---- thiền định: phím X bật/tắt, hoặc tự vào khi đứng yên lâu (xem update) ----
-  toggleMeditate() {
-    if (this.meditating) { this.stopMeditate(true); return; }
-    if (this.outfit.kind !== 'daoanh') { this.showToast('Thiền định cần mặc Đạo Ảnh (phím V)'); return; }
+  /** Returns what happened, for whoever asked. */
+  toggleMeditate(): string {
+    if (this.meditating) { this.stopMeditate(true); return 'đã đứng dậy'; }
+    if (this.outfit.kind !== 'daoanh') { const need = 'Thiền định cần mặc Đạo Ảnh (phím V)'; this.showToast(need); return need; }
     this.startMeditate();
-    this.showToast('🧘 Thiền định · di chuyển hoặc bấm X để đứng dậy');
+    if (!this.meditating) return 'chưa thiền được lúc này';
+    const text = '🧘 Thiền định · di chuyển hoặc bấm X để đứng dậy';
+    this.showToast(text);
+    return text;
   }
   startMeditate() {
     if (this.meditating || this.outfit.kind !== 'daoanh' || this.time.now < this.rageUntil) return;
@@ -594,25 +629,26 @@ class WorldScene extends Phaser.Scene {
     });
     return best ? { portal: best, dist: bestDist } : null;
   }
-  interactOrTravel() { // F: đang mở thoại thì đóng; gần NPC (và gần hơn cổng) thì nói chuyện; còn lại qua cổng
-    if (this.hud.talking) { this.closeDialogue(); return; }
+  interactOrTravel(ask?: Ask) { // F: đang mở thoại thì đóng; gần NPC (và gần hơn cổng) thì nói chuyện; còn lại qua cổng
+    if (this.hud.talking) { this.closeDialogue(); ask?.report(ask.label, 'đã đóng hội thoại', true); return; }
     const near = this.nearestNpc(), gate = this.nearestPortal();
-    if (near && near.dist <= 115 && (!gate || gate.dist > 120 || near.dist <= gate.dist)) this.openDialogue(near.npc);
+    if (near && near.dist <= 115 && (!gate || gate.dist > 120 || near.dist <= gate.dist)) { this.openDialogue(near.npc); ask?.report(ask.label, `đang nói chuyện với ${near.npc.name}`, true); }
     else {
       const spot = gate && gate.dist <= 120 ? undefined : this.farmSpot();
-      if (!spot) this.room?.send('travel');
-      else if (spot.primary) void this.runFarm(spot.primary); // otherwise the prompt only informs, for example how long a crop still needs
+      if (!spot) this.ask('travel', undefined, ask, 'interact');
+      else if (spot.primary) void this.runFarm(spot.primary, ask?.report);
+      else ask?.report(ask.label, spot.text, true); // otherwise the prompt only informs, for example how long a crop still needs
     }
   }
   farmSpot() {
     const me: any = this.room?.state.players.get(this.room.sessionId);
     return me && baseMap(me.map) === FARM_MAP ? this.farm.spot(this.pos.x, this.pos.y) : undefined;
   }
-  async runFarm(action: FarmAction) {
+  async runFarm(action: FarmAction, report: Report = logReport) {
     if (this.farmBusy) return; // a second press would act on what the first one is about to change
     this.farmBusy = true;
     this.farm.used(action);
-    if (!await runAction('Nông trại', action.path, action.body)) this.showToast('Chưa làm được, xem lý do trong khung chat');
+    if (!await runAction('Nông trại', action.path, action.body, report) && report === logReport) this.showToast('Chưa làm được, xem lý do trong khung chat');
     this.farmBusy = false;
   }
   openDialogue(npc: any) {
@@ -839,9 +875,10 @@ class WorldScene extends Phaser.Scene {
     room.onMessage('vfx', (v: any) => this.playVfx(v));
     room.onMessage('npcTalk', (m: any) => this.onNpcTalk(m));
     room.onMessage('syncState', () => { this.updateQuestTracker(); void this.fetchStory(); });
-    room.onMessage('toast', (m: any) => (window as any).__chatLog?.('Hệ thống', String(m)));
+    room.onMessage('toast', (m: any) => (window as any).__sysLog?.(String(m)));
+    room.onMessage('result', (m: any) => this.onResult(m));
     room.onMessage('chat', (m: any) => (window as any).__chatLog?.(m.from, m.text));
-    room.onDrop(() => this.showToast('Mất kết nối, đang thử lại…'));
+    room.onDrop(() => { this.showToast('Mất kết nối, đang thử lại…'); (window as any).__sysLog?.('Mất kết nối, đang thử lại…'); });
     room.onReconnect(() => this.showToast('Đã kết nối lại'));
     room.onLeave((_code: number, reason?: string) => {
       this.room = undefined;
@@ -855,7 +892,6 @@ class WorldScene extends Phaser.Scene {
     this.renderWorld(me.map);
     if (this.pendingSyncState) { this.pendingSyncState = false; room.send('syncState'); }
     window.addEventListener('cuutieu-chat', (e: any) => this.room?.send('chat', e.detail));
-    window.addEventListener('cuutieu-act', (e: any) => { const [type, payload] = [e.detail].flat(); this.room?.send(type, payload); });
     const callbacks = Callbacks.get(room) as any;
     this.myName = me.name; this.lastMoveAt = this.time.now;
     // quái spawn động sau khi vào game (boss thế giới/bí cảnh): onAdd tạo view HP ngay khi xuất hiện

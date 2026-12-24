@@ -124,6 +124,8 @@ export class WorldRoom extends Room<{ state: WorldState }> {
   private vfx(map: string, payload: Record<string, unknown>) {
     for (const c of this.clients) if (this.state.players.get(c.sessionId)?.map === map) c.send('vfx', { ...payload, map });
   }
+  /** Direct answer to one request. The client shows it where the request was made: in the open panel, otherwise in the log. */
+  private reply(client: Client, action: string, ok: boolean, text: string) { client.send('result', { action, ok, text }); }
   private toast(sessionId: string, message: string) { this.clients.getById(sessionId)?.send('toast', message); }
   private applyStats(p: Player, state: any) { Object.assign(p, derivedStats(p.realm, p.layer, state)); p.hp = Math.min(p.hp, p.maxHp); p.mp = Math.min(p.mp, p.maxMp); }
   private levelUp(sessionId: string, p: Player) {
@@ -165,11 +167,11 @@ export class WorldRoom extends Room<{ state: WorldState }> {
     this.onMessage('travel', (client) => {
       const p = this.state.players.get(client.sessionId); if (!p) return;
       const portal = PORTALS.find(pt => pt.map === baseMap(p.map) && Math.hypot(pt.x - p.x, pt.y - p.y) < 120);
-      if (!portal) { client.send('toast', 'Hãy đứng gần cổng truyền tống'); return; }
+      if (!portal) { this.reply(client, 'interact', false, 'Hãy đứng gần cổng truyền tống'); return; }
       // Nông trại là bản đồ riêng của từng nhân vật (khách chưa có nhân vật thì theo phiên).
       p.map = portal.to === FARM_MAP ? `${FARM_MAP}:${this.characterIds.get(client.sessionId) ?? client.sessionId}` : portal.to;
       p.x = portal.tx; p.y = portal.ty;
-      client.send('toast', 'Đã tới ' + (MAPS as any)[portal.to].name);
+      this.reply(client, 'interact', true, 'Đã tới ' + (MAPS as any)[portal.to].name);
     });
     this.onMessage('skill', (client, skill: string) => {
       const p = this.state.players.get(client.sessionId); if (!p) return;
@@ -182,10 +184,10 @@ export class WorldRoom extends Room<{ state: WorldState }> {
       // Chỉ trừ MP + vào cooldown khi chiêu thật sự có mục tiêu (chiêu 'e'
       // tự hồi máu nên mục tiêu là chính mình). Đánh hụt không mất gì.
       const payCost = (): boolean => {
-        if (p.mp < mpCost) { client.send('toast', 'Không đủ linh lực (MP)'); return false; }
+        if (p.mp < mpCost) { this.reply(client, skill, false, 'Không đủ linh lực (MP)'); return false; }
         p.mp -= mpCost; this.cooldowns.set(key, now); return true;
       };
-      if (skill === 'e') { if (!payCost()) return; p.hp = Math.min(p.maxHp, p.hp + 25); client.send('toast', skillName + ': hồi 25 HP'); this.vfx(p.map, { skillName, skill, weapon: p.weapon, from: p.name, dmg: -25, x: p.x, y: p.y, tx: p.x, ty: p.y }); return; }
+      if (skill === 'e') { if (!payCost()) return; p.hp = Math.min(p.maxHp, p.hp + 25); this.reply(client, skill, true, skillName + ': hồi 25 HP'); this.vfx(p.map, { skillName, skill, weapon: p.weapon, from: p.name, dmg: -25, x: p.x, y: p.y, tx: p.x, ty: p.y }); return; }
       const range = skill === 'r' ? 260 : 190;
       const dmgBase = ({ normal:16, q:24, w:20, r:42 } as Record<string,number>)[skill] + p.power + (skill === 'r' ? 10 : 0);
       const pvpZone = ['battlefield','sea'].includes(p.map);
@@ -199,7 +201,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
       let target: Monster | undefined; let best = 1e9;
       this.state.monsters.forEach(m => { if (m.alive && m.map === p.map) { const d = Math.hypot(m.x-p.x,m.y-p.y); if (d < best) { best = d; target = m; } } });
       const hasFoe = !!foe && foeDist <= range;
-      if (!hasFoe && (!target || best > range)) { client.send('toast', skillName + ': không có quái trong tầm'); return; }
+      if (!hasFoe && (!target || best > range)) { this.reply(client, skill, false, skillName + ': không có quái trong tầm'); return; }
       if (!payCost()) return;
       if (hasFoe && foe) {
         const pvpDmg = dmgBase + Math.floor(p.bonus / 2); // nửa bonus để trang bị có ích mà không hạ gục trong 1-2 chiêu
@@ -272,10 +274,10 @@ export class WorldRoom extends Room<{ state: WorldState }> {
     this.onMessage('artifact', (client) => {
       const p = this.state.players.get(client.sessionId); if (!p) return;
       const now = Date.now(); const key = client.sessionId + 'artifact';
-      if (now - (this.cooldowns.get(key) || 0) < COOLDOWN_MS.artifact) { client.send('toast', 'Pháp bảo đang hồi chiêu'); return; }
+      if (now - (this.cooldowns.get(key) || 0) < COOLDOWN_MS.artifact) { this.reply(client, 'artifact', false, 'Pháp bảo đang hồi chiêu'); return; }
       this.cooldowns.set(key, now);
-      if (p.artifact === 'Nghịch Mệnh Châu') { p.cultivation += 10; p.hp = Math.min(p.maxHp, p.hp + 30); this.levelUp(client.sessionId, p); client.send('toast', 'Nghịch Mệnh Châu: +10 tu vi, hồi 30 HP'); }
-      else { p.hp = Math.min(p.maxHp, p.hp + 45); client.send('toast', p.artifact + ': hộ thể hồi 45 HP'); }
+      if (p.artifact === 'Nghịch Mệnh Châu') { p.cultivation += 10; p.hp = Math.min(p.maxHp, p.hp + 30); this.levelUp(client.sessionId, p); this.reply(client, 'artifact', true, 'Nghịch Mệnh Châu: +10 tu vi, hồi 30 HP'); }
+      else { p.hp = Math.min(p.maxHp, p.hp + 45); this.reply(client, 'artifact', true, p.artifact + ': hộ thể hồi 45 HP'); }
       this.vfx(p.map, { skillName: p.artifact, skill: 'artifact', weapon: p.weapon, from: p.name, x: p.x, y: p.y, tx: p.x, ty: p.y });
     });
     this.onMessage('equipArtifact', (client, name: string) => {
@@ -283,12 +285,12 @@ export class WorldRoom extends Room<{ state: WorldState }> {
       if (['Nghịch Mệnh Châu','Phá Hồn Tiên','Phong Tiên Ấn'].includes(name)) {
         p.artifact = name;
         void this.savePlayer(client.sessionId);
-        client.send('toast', 'Đã trang bị pháp bảo: ' + name);
-      }
+        this.reply(client, 'equipArtifact', true, 'Đã trang bị pháp bảo: ' + name);
+      } else this.reply(client, 'equipArtifact', false, 'Không có pháp bảo này');
     });
     this.onMessage('pvp', (client) => {
       const p = this.state.players.get(client.sessionId); if (!p) return;
-      p.pvp = !p.pvp; client.send('toast', p.pvp ? '⚔ Đã bật luận kiếm' : 'Đã tắt luận kiếm');
+      p.pvp = !p.pvp; this.reply(client, 'pvp', true, p.pvp ? '⚔ Đã bật luận kiếm' : 'Đã tắt luận kiếm');
     });
     // AI quái: đuổi theo và đánh trả người chơi gần nhất cùng map; hồi MP dần.
     // Leash: bị kéo xa điểm spawn > MONSTER_LEASH_RANGE thì bỏ đuổi, chạy về
@@ -362,23 +364,25 @@ export class WorldRoom extends Room<{ state: WorldState }> {
     this.onMessage('worldBoss', (client) => {
       let boss: Monster | undefined;
       this.state.monsters.forEach(m => { if (m.id === 'world-boss') boss = m; });
-      if (boss?.alive) { client.send('toast', 'Thái Cổ Lôi Long đang ở Huyết Hải'); return; }
+      if (boss?.alive) { this.reply(client, 'worldBoss', false, 'Thái Cổ Lôi Long đang ở Huyết Hải'); return; }
       const waitMs = this.worldBossReadyAt - Date.now();
-      if (waitMs > 0) { client.send('toast', `Boss thế giới vừa bị hạ, còn ${Math.ceil(waitMs / 60_000)} phút mới triệu hồi lại được`); return; }
+      if (waitMs > 0) { this.reply(client, 'worldBoss', false, `Boss thế giới vừa bị hạ, còn ${Math.ceil(waitMs / 60_000)} phút mới triệu hồi lại được`); return; }
       if (!boss) { boss = new Monster(); boss.id = 'world-boss'; this.state.monsters.push(boss); }
       Object.assign(boss, { name:'Thái Cổ Lôi Long', map:'sea', level:18, hp:2500, maxHp:2500, x:800, y:500, alive:true, boss:true });
       markSpawn(boss);
       this.bossDamage.delete('world-boss'); // chỉ reset boss thế giới, giữ nguyên các boss khác
-      this.broadcast('toast', '🐉 Boss thế giới Thái Cổ Lôi Long xuất hiện ở Huyết Hải!');
+      const news = '🐉 Boss thế giới Thái Cổ Lôi Long xuất hiện ở Huyết Hải!';
+      this.reply(client, 'worldBoss', true, news);
+      this.broadcast('toast', news, { except: client });
     });
     this.onMessage('dungeon', (client, action: string) => {
       const p = this.state.players.get(client.sessionId); if (!p) return;
       if (action === 'enter') {
-        if (p.map.startsWith('bicanh:')) { client.send('toast', 'Đang ở trong bí cảnh'); return; }
+        if (p.map.startsWith('bicanh:')) { this.reply(client, 'dungeon', false, 'Đang ở trong bí cảnh'); return; }
         // Khóa theo nhân vật để đăng nhập lại giữa chừng vẫn ở đúng bí cảnh đó.
         const key = this.characterIds.get(client.sessionId) ?? client.sessionId;
         const waitMs = (this.dungeonReadyAt.get(key) || 0) - Date.now();
-        if (waitMs > 0) { client.send('toast', `Bí cảnh đang hồi phục, còn ${Math.ceil(waitMs / 60_000)} phút`); return; }
+        if (waitMs > 0) { this.reply(client, 'dungeon', false, `Bí cảnh đang hồi phục, còn ${Math.ceil(waitMs / 60_000)} phút`); return; }
         this.clearDungeon(client.sessionId, 'bicanh:' + key);
         this.dungeonReadyAt.set(key, Date.now() + DUNGEON_COOLDOWN_MS);
         this.dungeonReturn.set(client.sessionId, { map: p.map, x: p.x, y: p.y });
@@ -390,22 +394,22 @@ export class WorldRoom extends Room<{ state: WorldState }> {
           markSpawn(mob);
           this.state.monsters.push(mob);
         });
-        client.send('toast', 'Đã vào Bí Cảnh Tiên Khư');
+        this.reply(client, 'dungeon', true, 'Đã vào Bí Cảnh Tiên Khư');
       } else if (action === 'chest') {
-        if (!p.map.startsWith('bicanh:') || this.dungeonClaimed.has(client.sessionId)) { client.send('toast', 'Rương đã mở hoặc chưa vào bí cảnh'); return; }
+        if (!p.map.startsWith('bicanh:') || this.dungeonClaimed.has(client.sessionId)) { this.reply(client, 'dungeon', false, 'Rương đã mở hoặc chưa vào bí cảnh'); return; }
         let alive = 0; this.state.monsters.forEach(m => { if (m.map === p.map && m.alive) alive++; });
-        if (alive > 0) { client.send('toast', 'Còn ' + alive + ' quái trong bí cảnh'); return; }
+        if (alive > 0) { this.reply(client, 'dungeon', false, 'Còn ' + alive + ' quái trong bí cảnh'); return; }
         this.dungeonClaimed.add(client.sessionId);
         p.spiritStones += 300; p.cultivation += 300; this.levelUp(client.sessionId, p);
         p.pendingItems['Ngưng Khí Đan'] = (p.pendingItems['Ngưng Khí Đan'] || 0) + 3;
         void this.savePlayer(client.sessionId);
-        client.send('toast', 'Mở rương bí cảnh: +300 Linh Thạch, +300 tu vi, +3 Ngưng Khí Đan');
+        this.reply(client, 'dungeon', true, 'Mở rương bí cảnh: +300 Linh Thạch, +300 tu vi, +3 Ngưng Khí Đan');
       } else if (action === 'leave') {
-        if (!p.map.startsWith('bicanh:')) { client.send('toast', 'Bạn không ở trong bí cảnh'); return; }
+        if (!p.map.startsWith('bicanh:')) { this.reply(client, 'dungeon', false, 'Bạn không ở trong bí cảnh'); return; }
         const back = this.dungeonReturn.get(client.sessionId) ?? { map: 'village', x: 800, y: 620 };
         this.clearDungeon(client.sessionId, p.map);
         Object.assign(p, back);
-        client.send('toast', 'Đã rời bí cảnh');
+        this.reply(client, 'dungeon', true, 'Đã rời bí cảnh');
       }
     });
     // 'setBonus' từ client bị bỏ qua hoàn toàn: bonus do server tự tính từ
