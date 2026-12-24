@@ -53,6 +53,7 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 | `src/client/looks.ts`, `story-lines.ts`, `portraits.ts`, `chan-dung/` | Hội thoại: sprite và chân dung của từng NPC, lời thoại kèm biểu cảm theo 6 chương, ảnh sinh bằng `design/chan-dung.py` (`test/story-lines.test.mjs`) |
 | `src/client/held-keys.ts` | Phím di chuyển đang giữ, tự nhả khi trình duyệt có thể nuốt mất `keyup` (Cmd trên macOS, menu chuột phải, mất focus) |
 | `src/client/poses.ts`, `animator.ts` | Khung chuyển động của mọi nhân vật (số liệu thuần và phần chạy trong scene) |
+| `src/client/skill-tiers.ts`, `skill-fx.ts`, `chieu/` | Lớp hiệu ứng chiêu theo cảnh giới, màu theo hệ, mức hiệu ứng (số liệu thuần, phần vẽ, và ảnh sinh bằng `design/chieu-canh-gioi.py`) |
 | `src/client/daylight.ts`, `lighting.ts` | Ánh sáng, bóng đổ và đèn theo giờ, theo mùa (số liệu thuần và phần vẽ) |
 | `db/schema.sql` | Schema idempotent chạy lại mỗi lần server khởi động |
 | `test/review-fixes.test.mjs` | Test hồi quy cho các lỗi review đã sửa |
@@ -93,6 +94,7 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 - Không để vật trang trí trên bản đồ che spawn, cổng, NPC hoặc quái:
   - Sơn Thôn (`village.json`) được kiểm tra tự động bởi `test/village.test.mjs` (và không dùng tên từ nguyên tác).
   - Các bản đồ ngoài làng trong `renderScatter` phải dùng đúng đạo cụ/hạt theo theme (không đặt tre/hoa đào/liễu ở Huyết Hải, Tuyết Vực, Hỏa Phượng, map vũ trụ/bí cảnh) và đi qua kiểm tra vùng thoáng `isClear`.
+- Hiệu ứng chiêu đi qua `planFor` trong `skill-tiers.ts`: đánh thường không dùng lớp lớn, lĩnh vực chỉ phủ mặt đất (dưới nhân vật và vùng đỏ của boss). Vùng cảnh báo chạy theo giờ thật và tắt khi đòn nổ.
 - Chiêu 4 (`rageMode`) không được phủ tối hoặc đặt chân dung lớn che giữa màn hình trong lúc boss đánh.
 - Cửa sổ nhỏ dùng chuột (`@media(max-width:1000px),(max-height:560px)`): `#system` phải chừa khoảng trống phía dưới (`calc(100vh - 108px)` / `100dvh`) để không che hàng nút chiêu `.chieu`. Trên cảm ứng (`pointer: coarse`) `#system` chiếm toàn màn hình, cách mép 8px.
 - Điện thoại chơi ngang: cầm dọc chỉ hiện `#rotate`; bố cục ngang thấp (từ 667×375) nằm trong một khối `@media(pointer:coarse) and (orientation:landscape) and (max-height:560px)` của `hud.css`.

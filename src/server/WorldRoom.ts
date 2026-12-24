@@ -197,7 +197,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
         if (p.mp < mpCost) { this.reply(client, skill, false, 'Không đủ linh lực (MP)'); return false; }
         p.mp -= mpCost; this.cooldowns.set(key, now); return true;
       };
-      if (skill === 'e') { if (!payCost()) return; p.hp = Math.min(p.maxHp, p.hp + 25); this.reply(client, skill, true, skillName + ': hồi 25 HP'); this.vfx(p.map, { skillName, skill, weapon: p.weapon, from: p.name, dmg: -25, x: p.x, y: p.y, tx: p.x, ty: p.y }); return; }
+      if (skill === 'e') { if (!payCost()) return; p.hp = Math.min(p.maxHp, p.hp + 25); this.reply(client, skill, true, skillName + ': hồi 25 HP'); this.vfx(p.map, { skillName, skill, weapon: p.weapon, realm: p.realm, from: p.name, dmg: -25, x: p.x, y: p.y, tx: p.x, ty: p.y }); return; }
       const range = skill === 'r' ? 260 : 190;
       const dmgBase = ({ normal:16, q:24, w:20, r:42 } as Record<string,number>)[skill] + p.power + (skill === 'r' ? 10 : 0);
       const pvpZone = ['battlefield','sea'].includes(p.map);
@@ -216,7 +216,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
       if (hasFoe && foe) {
         const pvpDmg = dmgBase + Math.floor(p.bonus / 2); // nửa bonus để trang bị có ích mà không hạ gục trong 1-2 chiêu
         foe.hp -= pvpDmg;
-        this.vfx(p.map, { skillName, skill, weapon: p.weapon, from: p.name, target: foe.name, dmg: pvpDmg, pvp: true, x: p.x, y: p.y, tx: foe.x, ty: foe.y });
+        this.vfx(p.map, { skillName, skill, weapon: p.weapon, realm: p.realm, from: p.name, target: foe.name, dmg: pvpDmg, pvp: true, x: p.x, y: p.y, tx: foe.x, ty: foe.y });
         if (foe.hp <= 0) {
           this.defeat(foeId, foe);
           const winnerId = this.characterIds.get(client.sessionId);
@@ -236,7 +236,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
         perBoss.set(client.sessionId, (perBoss.get(client.sessionId) || 0) + Math.min(dmg, Math.max(0, target.hp)));
       }
       target.hp -= dmg;
-      this.vfx(p.map, { skillName, skill, weapon: p.weapon, from: p.name, target: target.name, dmg, x: p.x, y: p.y, tx: target.x, ty: target.y });
+      this.vfx(p.map, { skillName, skill, weapon: p.weapon, realm: p.realm, from: p.name, target: target.name, dmg, x: p.x, y: p.y, tx: target.x, ty: target.y });
       if (target.hp <= 0) {
         target.alive = false; p.kills += 1;
         let partySameMap = 0;
@@ -288,7 +288,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
       this.cooldowns.set(key, now);
       if (p.artifact === 'Nghịch Mệnh Châu') { p.cultivation += 10; p.hp = Math.min(p.maxHp, p.hp + 30); this.levelUp(client.sessionId, p); this.reply(client, 'artifact', true, 'Nghịch Mệnh Châu: +10 tu vi, hồi 30 HP'); }
       else { p.hp = Math.min(p.maxHp, p.hp + 45); this.reply(client, 'artifact', true, p.artifact + ': hộ thể hồi 45 HP'); }
-      this.vfx(p.map, { skillName: p.artifact, skill: 'artifact', weapon: p.weapon, from: p.name, x: p.x, y: p.y, tx: p.x, ty: p.y });
+      this.vfx(p.map, { skillName: p.artifact, skill: 'artifact', weapon: p.weapon, realm: p.realm, from: p.name, x: p.x, y: p.y, tx: p.x, ty: p.y });
     });
     this.onMessage('equipArtifact', (client, name: string) => {
       const p = this.state.players.get(client.sessionId); if (!p) return;

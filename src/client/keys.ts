@@ -2,7 +2,7 @@
 
 /** Phaser key name -> action. */
 export const KEY_ACTIONS: Record<string, string> = { SPACE: 'normal', ONE: 'q', TWO: 'w', THREE: 'e', FOUR: 'r', G: 'artifact', H: 'pill', F: 'interact', V: 'outfit', X: 'meditate',
-  T: 'farm', P: 'pvp', B: 'boss', C: 'char', J: 'keys', I: 'bag', E: 'bag', K: 'cultivate', L: 'quest', M: 'music', ESC: 'escape' };
+  T: 'farm', P: 'pvp', B: 'boss', C: 'char', J: 'keys', I: 'bag', E: 'bag', K: 'cultivate', L: 'quest', M: 'music', N: 'effects', ESC: 'escape' };
 
 /** One line of the key list. Lines with `touch` also make up the guide on touch screens, under that name and without the key. */
 export type KeyRow = { key: string; action?: string; text: string; touch?: string };
@@ -22,6 +22,7 @@ export const KEYS: KeyRow[] = [
   { key: 'K', action: 'cultivate', text: 'Tu luyện', touch: 'Tu luyện' },
   { key: 'L', action: 'quest', text: 'Nhiệm vụ', touch: 'Nhiệm vụ' },
   { key: 'M', action: 'music', text: 'Bật hoặc tắt nhạc', touch: 'Nhạc' },
+  { key: 'N', action: 'effects', text: 'Đổi mức hiệu ứng: tự động, đầy đủ, gọn', touch: 'Mức hiệu ứng' },
   { key: 'J', action: 'keys', text: 'Mở hoặc đóng Phím tắt' },
   { key: 'Esc', action: 'escape', text: 'Đóng bảng và hội thoại' },
 ];
