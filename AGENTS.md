@@ -54,6 +54,10 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 | `src/client/quai/` | Quái, boss và thú cưỡi đã chuẩn hóa, cũng do `repo-art.ts` nạp; sinh bằng `design/chuan-hoa-sprite.py` |
 | `src/client/looks.ts`, `story-lines.ts`, `portraits.ts`, `chan-dung/` | Hội thoại: sprite và chân dung của từng NPC, lời thoại kèm biểu cảm theo 6 chương, ảnh sinh bằng `design/chan-dung.py` (`test/story-lines.test.mjs`) |
 | `src/client/held-keys.ts` | Phím di chuyển đang giữ, tự nhả khi trình duyệt có thể nuốt mất `keyup` (Cmd trên macOS, menu chuột phải, mất focus) |
+| `src/client/region.ts` | Cây, nhà, đạo cụ, người và thú nhỏ của từng bản đồ (`REGIONS`), chỗ đặt chúng (`dress`), art của NPC (`npcArt`) |
+| `src/client/atlas.ts`, `atlas/` | Nạp và giải phóng atlas theo bản đồ. Ảnh trong atlas vẫn gọi bằng tên sprite cũ; sinh bằng `design/dong-atlas.py` |
+| `src/client/icon/` | Icon trang bị và linh thú cho bảng, cũng do `design/dong-atlas.py` sinh |
+| `design/sprite-dung.mjs`, `catalog.py`, `portal/` | Danh sách sprite mà game có thể gọi tới, và trang catalog ghi trạng thái từng sprite |
 | `src/client/poses.ts`, `animator.ts` | Khung chuyển động của mọi nhân vật (số liệu thuần và phần chạy trong scene) |
 | `src/client/skill-tiers.ts`, `skill-fx.ts`, `chieu/` | Lớp hiệu ứng chiêu theo cảnh giới, màu theo hệ, mức hiệu ứng (số liệu thuần, phần vẽ, và ảnh sinh bằng `design/chieu-canh-gioi.py`) |
 | `src/server/fashion-rules.ts`, `src/client/{wardrobe,dressing,fashion-panel}.ts` | Thời trang: danh mục và mã `look` dùng chung, tô lớp và vị trí đồ (số liệu thuần), ghép khung, bảng thử đồ |
@@ -99,7 +103,9 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 
 ### 5. Bản đồ, HUD & Asset
 - `public/assets/` bị gitignore và tải qua `scripts/fetch-assets.sh` (POSIX `sh`, ưu tiên `curl`/`wget`). Giữ bước tải/cache trong cả `Dockerfile` và `.github/workflows/ci.yml`.
-- Khung `anim-*`/`cast-*` cắt từ `src/client/assets-raw` bằng `design/cat-sprite.py`: mọi khung của một bộ chung một cỡ canvas, chân ở mép dưới. Sửa ảnh xong phải phát hành tag asset mới và đổi `TAG` trong `scripts/fetch-assets.sh`.
+- Khung `anim-*`/`cast-*` cắt từ `src/client/assets-raw` bằng `design/cat-sprite.py`: mọi khung của một bộ chung một cỡ canvas, chân ở mép dưới (riêng khung gốc của Đạo Ảnh lệch cỡ, `dong-atlas.py` chuẩn hóa khi đóng atlas). Sửa ảnh xong phải phát hành tag asset mới và đổi `TAG` trong `scripts/fetch-assets.sh`.
+- Thêm hoặc đổi sprite trên bản đồ (`region.ts`, `world.ts`, `monster-tex.ts`) thì chạy lại `pnpm run build:server && python design/dong-atlas.py && python design/catalog.py`. `test/atlas.test.mjs` báo nếu quên. Sprite chưa có trong atlas vẫn hiện, nhưng phải tải bằng file lẻ.
+- Rời bản đồ thì atlas của nó bị giải phóng. Đừng giữ tham chiếu tới texture của bản đồ cũ; lấy lại theo tên khi vẽ.
 - Art nhân vật, quái và bản đồ theo `design/chuan-phong-cach.md`. Chữ và thanh HP phải nằm trên lớp ánh sáng (depth 8) để đọc được ban đêm.
 - Không để vật trang trí trên bản đồ che spawn, cổng, NPC hoặc quái:
   - Sơn Thôn (`village.json`) được kiểm tra tự động bởi `test/village.test.mjs` (và không dùng tên từ nguyên tác).

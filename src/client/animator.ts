@@ -96,6 +96,11 @@ export class Animator {
     return this.stills.get(source);
   }
 
+  /** These textures are gone: so are the frames baked from them. */
+  drop(lost: Set<string>) {
+    for (const name of [...this.used.keys()]) if (lost.has(name.slice(5, name.lastIndexOf('/')))) { this.used.delete(name); this.scene.textures.remove(name); }
+    for (const key of lost) { this.stills.delete(key); this.met.delete(key); }
+  }
   /** The map was left: what still floats belongs to the old one. */
   clear() { for (const m of this.specks) { this.scene.tweens.killTweensOf(m); m.destroy(); } this.specks.clear(); }
   /** Specks of spirit energy. They drift up, or fly to `to` when it is given. */

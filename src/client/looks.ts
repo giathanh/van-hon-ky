@@ -34,3 +34,4 @@ export const LOOKS: Record<string, Look> = {
 export const UYEN_NHI: Look = { art: 'anim-uyennhi-down-0', face: 'uyen-nhi', realm: 'Kết Đan' };
 /** `id` is an NPC id or 'uyen-nhi'. */
 export const lookOfSpeaker = (id: string): Look | undefined => (id === 'uyen-nhi' ? UYEN_NHI : Object.hasOwn(LOOKS, id) ? LOOKS[id] : undefined);
+export const npcArt = (n: { id: string }): string => lookOfSpeaker(n.id)?.art ?? 'donghua-nu-10';
