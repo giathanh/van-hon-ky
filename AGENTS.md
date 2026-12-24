@@ -48,6 +48,8 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 | `src/client/hud.ts`, `hud.css`, `index.html` | HUD bằng HTML/CSS đặt trên canvas |
 | `src/client/village.json` | Bố cục vẽ tay của Sơn Thôn (kiểm tra tự động bởi `test/village.test.mjs`) |
 | `src/client/son-thon/`, `repo-art.ts` | Art của bản đồ đầu, nằm trong git và được ưu tiên hơn file cùng tên trong `public/assets`; sinh bằng `design/dung-son-thon.py` và `design/chuan-hoa-sprite.py` |
+| `src/client/quai/` | Quái, boss và thú cưỡi đã chuẩn hóa, cũng do `repo-art.ts` nạp; sinh bằng `design/chuan-hoa-sprite.py` |
+| `src/client/poses.ts`, `animator.ts` | Khung chuyển động của mọi nhân vật (số liệu thuần và phần chạy trong scene) |
 | `src/client/daylight.ts`, `lighting.ts` | Ánh sáng, bóng đổ và đèn theo giờ, theo mùa (số liệu thuần và phần vẽ) |
 | `db/schema.sql` | Schema idempotent chạy lại mỗi lần server khởi động |
 | `test/review-fixes.test.mjs` | Test hồi quy cho các lỗi review đã sửa |

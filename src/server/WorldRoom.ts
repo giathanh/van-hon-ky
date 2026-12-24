@@ -21,6 +21,7 @@ const PVP_REWARD_COOLDOWN_MS = 10 * 60_000; // cùng một đối thủ chỉ ch
 const DUNGEON_COOLDOWN_MS = 10 * 60_000; // tính từ lúc vào bí cảnh
 const MOB_RESPAWN_MS = 12000;
 const BOSS_RESPAWN_MS = 60_000;
+const DOWN_MS = 1200; // ngã xuống (hp = 0) rồi mới hồi sinh, đủ cho client diễn khung chết
 const BOSS_HONOR = 10;
 const WORLD_BOSS_HONOR = 30;
 const WORLD_BOSS_ID = 'world-boss';
@@ -60,6 +61,7 @@ export class Player extends Schema {
   @type('string') artifact = 'Nghịch Mệnh Châu';
   @type('boolean') pvp = false; @type('number') honor = 0;
   @type('string') gender = 'nam'; @type('number') speed = 240;
+  @type('string') mount = ''; @type('string') wing = ''; // đang cưỡi / đang bay, để mọi người cùng thấy
   // Không có @type nên chỉ tồn tại phía server
   bonus = 0; power = 2; kills = 0; lastMove = 0; moveBudget = 0;
   guildLevel = 0; partyId = '';
@@ -127,14 +129,22 @@ export class WorldRoom extends Room<{ state: WorldState }> {
   /** Direct answer to one request. The client shows it where the request was made: in the open panel, otherwise in the log. */
   private reply(client: Client, action: string, ok: boolean, text: string) { client.send('result', { action, ok, text }); }
   private toast(sessionId: string, message: string) { this.clients.getById(sessionId)?.send('toast', message); }
-  private applyStats(p: Player, state: any) { Object.assign(p, derivedStats(p.realm, p.layer, state)); p.hp = Math.min(p.hp, p.maxHp); p.mp = Math.min(p.mp, p.maxMp); }
+  private applyStats(p: Player, state: any) { Object.assign(p, derivedStats(p.realm, p.layer, state)); p.hp = Math.min(p.hp, p.maxHp); p.mp = Math.min(p.mp, p.maxMp); p.mount = String(state?.activeMount || ''); p.wing = String(state?.activeWing || ''); }
   private levelUp(sessionId: string, p: Player) {
     while (p.realm === 'Ngưng Khí' && p.layer < TOP_LAYER && p.cultivation >= p.layer * LAYER_CULTIVATION) {
-      p.layer += 1; p.maxHp += 12; p.power += 2; p.hp = p.maxHp; p.mp = p.maxMp;
+      p.layer += 1; p.maxHp += 12; p.power += 2; this.refill(p);
       this.toast(sessionId, '🎉 Đột phá Ngưng Khí tầng ' + p.layer + '!');
     }
   }
+  /** Người chơi đang ngã: không đi, không ra chiêu, không ai đánh được, cho tới khi hồi sinh. */
+  private isDown(p: Player) { return p.hp <= 0; }
+  /** Lên tầng, dùng đan: hồi đầy, trừ khi đang ngã (chỉ revive mới dựng dậy). */
+  private refill(p: Player) { if (!this.isDown(p)) { p.hp = p.maxHp; p.mp = p.maxMp; } }
   private defeat(sessionId: string, p: Player) {
+    p.hp = 0;
+    this.clock.setTimeout(() => { if (this.state.players.get(sessionId) === p) this.revive(sessionId, p); }, DOWN_MS);
+  }
+  private revive(sessionId: string, p: Player) {
     if (p.map.startsWith('bicanh:')) this.clearDungeon(sessionId, p.map);
     p.hp = p.maxHp; p.mp = p.maxMp; p.map = 'village'; p.x = 800; p.y = 620;
   }
@@ -153,7 +163,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
     this.setState(state);
     this.clock.setInterval(() => { this.state.players.forEach((_p, id) => void this.savePlayer(id)); }, 30000);
     this.onMessage('move', (client, data?: { x?: number; y?: number }) => {
-      const p = this.state.players.get(client.sessionId); if (!p) return;
+      const p = this.state.players.get(client.sessionId); if (!p || this.isDown(p)) return;
       const tx = Math.max(40, Math.min(1560, Number(data?.x) || p.x));
       const ty = Math.max(40, Math.min(1060, Number(data?.y) || p.y));
       // Quãng đường được phép tích lũy theo thời gian (tối đa 40px) nên gói tin đến dồn cục vẫn đi đủ.
@@ -165,7 +175,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
       p.x += (tx - p.x) / d * step; p.y += (ty - p.y) / d * step; p.moveBudget -= step;
     });
     this.onMessage('travel', (client) => {
-      const p = this.state.players.get(client.sessionId); if (!p) return;
+      const p = this.state.players.get(client.sessionId); if (!p || this.isDown(p)) return;
       const portal = PORTALS.find(pt => pt.map === baseMap(p.map) && Math.hypot(pt.x - p.x, pt.y - p.y) < 120);
       if (!portal) { this.reply(client, 'interact', false, 'Hãy đứng gần cổng truyền tống'); return; }
       // Nông trại là bản đồ riêng của từng nhân vật (khách chưa có nhân vật thì theo phiên).
@@ -174,7 +184,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
       this.reply(client, 'interact', true, 'Đã tới ' + (MAPS as any)[portal.to].name);
     });
     this.onMessage('skill', (client, skill: string) => {
-      const p = this.state.players.get(client.sessionId); if (!p) return;
+      const p = this.state.players.get(client.sessionId); if (!p || this.isDown(p)) return;
       if (!['normal', 'q', 'w', 'e', 'r'].includes(skill)) return;
       const now = Date.now(); const key = client.sessionId + skill;
       const cdMs = COOLDOWN_MS[skill];
@@ -193,7 +203,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
       const pvpZone = ['battlefield','sea'].includes(p.map);
       let foe: Player | undefined; let foeId = ''; let foeDist = 1e9;
       this.state.players.forEach((other, id) => {
-        if (id === client.sessionId || other.map !== p.map || this.disconnectedAt.has(id)) return;
+        if (id === client.sessionId || other.map !== p.map || this.isDown(other) || this.disconnectedAt.has(id)) return;
         if (!pvpZone && !(p.pvp && other.pvp)) return;
         const d = Math.hypot(other.x-p.x, other.y-p.y);
         if (d < foeDist) { foeDist = d; foe = other; foeId = id; }
@@ -272,7 +282,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
       }
     });
     this.onMessage('artifact', (client) => {
-      const p = this.state.players.get(client.sessionId); if (!p) return;
+      const p = this.state.players.get(client.sessionId); if (!p || this.isDown(p)) return;
       const now = Date.now(); const key = client.sessionId + 'artifact';
       if (now - (this.cooldowns.get(key) || 0) < COOLDOWN_MS.artifact) { this.reply(client, 'artifact', false, 'Pháp bảo đang hồi chiêu'); return; }
       this.cooldowns.set(key, now);
@@ -316,7 +326,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
         }
         let prey: Player | undefined; let preyId = ''; let best = 340;
         this.state.players.forEach((pl, id) => {
-          if (pl.map !== m.map || this.disconnectedAt.has(id)) return; // không đánh người đang rớt mạng chờ reconnect
+          if (pl.map !== m.map || this.isDown(pl) || this.disconnectedAt.has(id)) return; // không đánh người đang rớt mạng chờ reconnect
           const d = Math.hypot(pl.x - m.x, pl.y - m.y);
           if (d < best) { best = d; prey = pl; preyId = id; }
         });
@@ -354,7 +364,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
           if (!m.alive || m.map !== map) return;
           this.vfx(map, { ...area, skillName: m.name + ' tuyệt kỹ!', skill: 'r', dmg: BOSS_ULT.damage });
           this.state.players.forEach((pl, id) => {
-            if (pl.map !== map || this.disconnectedAt.has(id) || Math.hypot(pl.x - x, pl.y - y) >= BOSS_ULT.radius) return;
+            if (pl.map !== map || this.isDown(pl) || this.disconnectedAt.has(id) || Math.hypot(pl.x - x, pl.y - y) >= BOSS_ULT.radius) return;
             pl.hp -= BOSS_ULT.damage;
             if (pl.hp <= 0) this.defeat(id, pl);
           });
@@ -377,6 +387,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
     });
     this.onMessage('dungeon', (client, action: string) => {
       const p = this.state.players.get(client.sessionId); if (!p) return;
+      if (this.isDown(p)) { this.reply(client, 'dungeon', false, 'Đang trọng thương, chờ hồi sinh'); return; }
       if (action === 'enter') {
         if (p.map.startsWith('bicanh:')) { this.reply(client, 'dungeon', false, 'Đang ở trong bí cảnh'); return; }
         // Khóa theo nhân vật để đăng nhập lại giữa chừng vẫn ở đúng bí cảnh đó.
@@ -524,7 +535,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
   private adoptRealm(p: Player, row: { realm: string; layer: number }) {
     if (row.realm === p.realm) { p.layer = Math.max(p.layer, row.layer); return; }
     p.realm = row.realm; p.layer = row.layer;
-    this.applyStats(p, (row as any).state); p.hp = p.maxHp; p.mp = p.maxMp;
+    this.applyStats(p, (row as any).state); this.refill(p);
   }
   // Lưu nhân vật xuống DB với hàng đã khóa: Linh Thạch/tu vi cộng phần chênh so với savedBase,
   // state được trộn vào bản mới nhất, không bao giờ ghi realm.
@@ -598,7 +609,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
         const { map, x, y, cultivation, spiritStones, artifact, pvp, honor, kills, lastMove, pendingItems } = oldPlayer;
         Object.assign(p, { map, x, y, cultivation, spiritStones, artifact, pvp, honor, kills, lastMove, pendingItems });
         this.adoptRealm(oldPlayer, c); p.layer = oldPlayer.layer; this.applyStats(p, c.state);
-        p.hp = Math.min(oldPlayer.hp, p.maxHp); p.mp = Math.min(oldPlayer.mp, p.maxMp);
+        p.hp = this.isDown(oldPlayer) ? 0 : Math.min(oldPlayer.hp, p.maxHp); p.mp = Math.min(oldPlayer.mp, p.maxMp);
         talked = new Set([...talked, ...(this.npcTalked.get(oldSession) || [])]);
         dbBase = this.savedBase.get(oldSession) ?? dbBase;
         // Chuyển các trạng thái khóa theo session cũ sang session mới
@@ -636,10 +647,11 @@ export class WorldRoom extends Room<{ state: WorldState }> {
       this.savedBase.set(client.sessionId, dbBase);
       this.npcTalked.set(client.sessionId, talked);
       this.state.players.set(client.sessionId, p);
+      if (this.isDown(p)) this.defeat(client.sessionId, p); // hẹn giờ hồi sinh của phiên cũ không còn tác dụng
       const sessionId = client.sessionId;
       onlineCharacters.set(characterId!, {
         flush: () => this.savePlayer(sessionId), reload: () => this.reloadPlayer(sessionId),
-        heal: () => { p.hp = p.maxHp; p.mp = p.maxMp; }, isFull: () => p.hp >= p.maxHp && p.mp >= p.maxMp,
+        heal: () => this.refill(p), isFull: () => p.hp >= p.maxHp && p.mp >= p.maxMp,
       });
       });
     } else {

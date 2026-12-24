@@ -23,6 +23,28 @@ Script không đổi được tỉ lệ cơ thể. Các bộ sau là chibi:
 - `cast-uyennhi`, `cast-lamnghich` (khung ra chiêu)
 - `mob-rabbit`
 
+## Khung chuyển động
+
+Từ [issue #46](https://github.com/giathanh/tu-tien-web/issues/46). Số khung, thời lượng và tư thế nằm trong `src/client/poses.ts`; `src/client/animator.ts` chạy chúng trong scene.
+
+| Động tác | Số khung | Khi nào chạy |
+|---|---|---|
+| idle | 4, lặp | Đứng yên: người chơi, NPC, quái, boss |
+| walk | 4, lặp | Quái và boss tuần tra, đuổi |
+| attack | 4 | Quái và boss ra đòn thường |
+| charge | 3, lặp | Boss gồng, trong lúc vùng đỏ cảnh báo tuyệt kỹ |
+| cast | 4 | Bộ chưa có khung ra chiêu vẽ riêng |
+| hurt | 3 | Bị trúng đòn |
+| death | 6 | Hết máu, thân tan dần thành hạt linh khí |
+| bend, sit | 5 và 2 | Nhặt đồ, trồng cây; câu cá, thiền định |
+
+- Mặc định các khung được sinh lúc chạy bằng cách uốn một ảnh tĩnh, hàng pixel dưới chân giữ nguyên nên không nhảy pivot. Quái mới chỉ cần một ảnh là có đủ động tác.
+- Khung vẽ tay thay khung sinh khi có dòng trong bảng `DRAWN` của `poses.ts`. Hiện có `char-hurt-*`, `char-death-*` (bộ nam mặc định) và `mob-fox*`, cắt từ `design/mau-hanh-dong.png` bằng `design/chuan-hoa-sprite.py`.
+- Hàng idle trong ảnh mẫu không dùng, vì áo khác bộ khung đi hiện có.
+- Ảnh nhìn nghiêng phải khai hướng trong bảng `FACING`, nếu không sẽ không được lật theo mục tiêu.
+- Quái, boss và thú cưỡi của các bản đồ khác nằm trong `src/client/quai/`, cùng chuẩn viền và canvas.
+- Khung nằm, quỳ được phép thấp hơn khung đứng; phần còn lại chấm như trên.
+
 ## Bản đồ
 
 - Màu lấy từ ảnh mẫu: cỏ vàng ấm, đường đá màu kem, nước xanh ngọc, đèn lồng đỏ làm điểm nhấn.
