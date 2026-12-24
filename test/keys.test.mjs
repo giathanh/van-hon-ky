@@ -13,6 +13,6 @@ test('the key list names every bound key with the action it really runs', () => 
 
 test('the touch guide offers each action once and never mentions a key', () => {
   const guide = KEYS.filter((r) => r.touch);
-  assert.deepEqual(guide.map((r) => r.action), ['interact', 'outfit', 'meditate', 'farm', 'pvp', 'boss', 'char', 'bag', 'cultivate', 'quest', 'music', 'effects']);
+  assert.deepEqual(guide.map((r) => r.action), ['interact', 'outfit', 'meditate', 'farm', 'pvp', 'boss', 'char', 'bag', 'cultivate', 'quest', 'map', 'music', 'effects']);
   for (const { touch } of guide) assert.doesNotMatch(touch, /phím|\((?:[A-Z]|Space|Esc)\)/);
 });

@@ -81,6 +81,8 @@ Test dùng PostgreSQL thật vì khóa hàng và transaction là phần dễ sai
 | T, X | Treo máy, thiền |
 | V | Đổi tạo hình Đạo Ảnh |
 | C, L, J | Bảng nhân vật, nhiệm vụ, danh sách phím |
+| Z | Bản đồ lớn có chú giải |
+| Y, U, O, Q | Chợ và đấu giá, thư và bạn, tông môn cùng bang và tổ đội, Đạo Ảnh |
 | I / E, K | Túi đồ, Tu luyện trên thanh dưới |
 | M | Nhạc |
 | Esc | Đóng hội thoại, bảng nhân vật hoặc phím, bảng của từng mục |

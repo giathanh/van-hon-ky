@@ -66,3 +66,6 @@ export function derivedStats(realm: string, layer: number, state: any) {
     speed: BASE_SPEED * (1 + (state?.activeMount ? 0.5 : 0) + (state?.activeWing ? 0.15 : 0)),
   };
 }
+
+/** The realm a monster of this level stands at: one level, one realm. */
+export const realmOfLevel = (level: number) => REALMS[Math.max(0, Math.min(REALMS.length, Math.floor(level)) - 1)];

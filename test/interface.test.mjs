@@ -1,0 +1,26 @@
+// What the skill bar, the boss bar and the hot keys promise must match the rules and the panel.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import test from 'node:test';
+import { COOLDOWN_MS, SKILLS, SKILL_STATS } from '../dist-server/rules.js';
+import { REALMS, realmOfLevel } from '../dist-server/stats.js';
+import { MONSTERS } from '../dist-server/world.js';
+const source = (name) => fs.readFileSync(new URL(`../src/client/${name}`, import.meta.url), 'utf8');
+
+test('every weapon has its own row of skill icons and every skill its numbers', () => {
+  const rows = source('skill-icons.ts').match(/WEAPON_ROWS = \[(.+?)\]/)[1].split(',').map((x) => x.trim().slice(1, -1));
+  assert.deepEqual([...rows].sort(), Object.keys(SKILLS).sort());
+  for (const skills of Object.values(SKILLS)) assert.deepEqual(Object.keys(skills), Object.keys(SKILL_STATS));
+  for (const [skill, s] of Object.entries(SKILL_STATS)) assert.ok(COOLDOWN_MS[skill] > 0 && (s.damage > 0 || s.heal > 0), skill);
+});
+
+test('every monster stands at a realm', () => {
+  for (const m of MONSTERS) assert.ok(REALMS.includes(realmOfLevel(m.level)), m.name);
+  assert.deepEqual([realmOfLevel(0), realmOfLevel(1), realmOfLevel(2), realmOfLevel(99)], [REALMS[0], REALMS[0], REALMS[1], REALMS.at(-1)]);
+});
+
+test('hot keys open panels that exist', () => {
+  const opened = [...source('main.ts').matchAll(/panel\.toggle\('(.+?)'\)/g)].map((m) => m[1]);
+  assert.ok(['Chợ', 'Thư & bạn', 'Tông & bang', 'Đạo Ảnh'].every((x) => opened.includes(x)));
+  for (const tab of opened) assert.ok(source('panel.ts').includes(`'${tab}': async`), tab);
+});
