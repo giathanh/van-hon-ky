@@ -256,8 +256,8 @@ export const PORTALS = [
  {
   "id": "p-village-farm",
   "map": "village",
-  "x": 110,
-  "y": 650,
+  "x": 420,
+  "y": 810,
   "to": "nongtrai",
   "tx": 1360,
   "ty": 650,
@@ -269,8 +269,8 @@ export const PORTALS = [
   "x": 1490,
   "y": 650,
   "to": "village",
-  "tx": 240,
-  "ty": 650,
+  "tx": 515,
+  "ty": 800,
   "label": "Sơn Thôn"
  }
 ];
