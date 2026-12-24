@@ -123,6 +123,25 @@ test('review round 2', async (t) => {
     await two.room.leave();
   });
 
+  await t.test('a defeated player lies where they fell, cannot act, and gets up in the village', async () => {
+    const [a, b] = [await player({ realm: 'Không Kiếp', map: 'battlefield', x: 800, y: 700 }), await player({ map: 'battlefield', x: 830, y: 700 })];
+    const [one, two] = [await enter(a.token), await enter(b.token)];
+    const strike = async (who) => waitFor(() => { one.room.send('skill', 'normal'); return who.self().hp <= 0; }, 'the fall');
+    await strike(two);
+    assert.deepEqual([two.self().hp, two.self().map], [0, 'battlefield'], 'still on the battlefield');
+    two.room.send('move', { x: 900, y: 700 }); two.room.send('artifact'); // walking away or healing would cancel the defeat
+    await sleep(300);
+    assert.deepEqual([two.self().hp, Math.round(two.self().x)], [0, 830]);
+    await waitFor(() => two.self().map === 'village' && two.self().hp === two.self().maxHp, 'revived in the village');
+
+    // Logging in again while down moves the player to a new session, which has to get up as well.
+    const c = await player({ map: 'battlefield', x: 830, y: 700 }), three = await enter(c.token);
+    await strike(three);
+    const again = await enter(c.token);
+    await waitFor(() => again.self().map === 'village' && again.self().hp === again.self().maxHp, 'the new session revived');
+    for (const { room } of [one, two, again]) await room.leave();
+  });
+
   await t.test('boss telegraph: staggers red zones on maps with multiple bosses', async () => {
     const a = await player({ realm: 'Đạp Thiên', map: 'sea', x: 820, y: 560 });
     const one = await enter(a.token);
