@@ -39,10 +39,12 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 | `src/server/character.ts` | Đọc, khóa hàng và ghi nhân vật (`withMyCharacter`, `withCharacters`, `lockCharacters`, `withDefaults`) |
 | `src/server/stats.ts` | Nguồn chân lý cho `REALMS`, `TITLE_BONUSES`, `beastBonus`, `computeBonus`, `derivedStats`, `guildBonusPct`, `partyBonusPct` |
 | `src/server/rules.ts` | Luật thuần dùng chung giữa server và client (`SKILLS`, `COOLDOWN_MS`, `TOP_LAYER`, `LAYER_CULTIVATION`, `tribulationNeed`, `realmProgress`) — không import module chỉ có ở server |
-| `src/server/world.ts` | Dữ liệu 11 bản đồ, cổng, NPC và quái (`bicanh:*` tạo động trong room) |
+| `src/server/world.ts` | Dữ liệu 12 bản đồ, cổng, NPC và quái (`bicanh:*` tạo động trong room, `nongtrai:<characterId>` là nông trại riêng) |
+| `src/server/farm.ts`, `farm-rules.ts` | Nông trại: API `/api/farm/*` và luật thuần dùng chung với client (giống cây, vật nuôi, giá, vị trí ô ruộng và chuồng, `baseMap`) |
+| `src/client/farm.ts`, `farm.json`, `farm/*.png` | Cảnh nông trại, bố cục trang trí và hình pixel art (sinh bằng `pixel-art/nong-trai/build.py`, nằm trong git) |
 | `src/server/{auth,economy,social,progression,life,extras}.ts` | REST routers theo từng hệ |
 | `src/client/main.ts` | Phaser scene, bản đồ, VFX, điều khiển |
-| `src/client/panel.ts` | Bảng Hệ thống (13 tab) gọi REST API và gửi room message |
+| `src/client/panel.ts` | Bảng Hệ thống (14 tab) gọi REST API và gửi room message |
 | `src/client/hud.ts`, `hud.css`, `index.html` | HUD bằng HTML/CSS đặt trên canvas |
 | `src/client/village.json` | Bố cục vẽ tay của Sơn Thôn (kiểm tra tự động bởi `test/village.test.mjs`) |
 | `db/schema.sql` | Schema idempotent chạy lại mỗi lần server khởi động |
@@ -73,6 +75,7 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 - **Bí cảnh**: tính thời gian chờ (`DUNGEON_COOLDOWN_MS`) ngay khi vào (`dungeon enter`), không chờ tới lúc mở rương.
 - **PvP**: chỉ thưởng chiến công và Linh Thạch khi **cả hai** đều có `characterId` (không tính khách). Khóa hồi chiêu theo `winnerId|loserId`, không dùng tên nhân vật.
 - **Tương thích chỉ số khởi đầu**: `test/worldroom.test.mjs` kiểm tra sát thương/bonus khởi đầu chính xác (chưa danh hiệu, chưa bang, chưa đội, linh thú cấp 1). `beastBonus` chỉ cộng khi `level > 1` hoặc đã tiến hóa.
+- **Nông trại**: mỗi nhân vật một bản đồ riêng; so tên bản đồ của người chơi với cổng/NPC phải qua `baseMap()`. Tiến độ nằm ở `state.farm`, thời gian chín do server tính. Phím F không bao giờ mua vật nuôi.
 - **Xếp hạng**: luôn sắp theo `bridge desc`, thứ tự cảnh giới trong `REALMS`, `layer desc`, rồi mới tới `cultivation desc`.
 - **Thành tựu**: mọi điều kiện danh hiệu phải đạt được trong dữ liệu hiện có (ví dụ `Đạo Tâm Kiên Định` = `4` khớp 4 trải nghiệm `HOA_PHAM`).
 

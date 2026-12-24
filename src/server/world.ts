@@ -46,6 +46,10 @@ export const MAPS = {
  "dapthien": {
   "name": "Cầu Đạp Thiên",
   "theme": "dapthien"
+ },
+ "nongtrai": {
+  "name": "Nông Trại",
+  "theme": "nongtrai"
  }
 } as const;
 export const PORTALS = [
@@ -248,9 +252,39 @@ export const PORTALS = [
   "tx": 1360,
   "ty": 220,
   "label": "Thượng Giới"
+ },
+ {
+  "id": "p-village-farm",
+  "map": "village",
+  "x": 110,
+  "y": 650,
+  "to": "nongtrai",
+  "tx": 1360,
+  "ty": 650,
+  "label": "Nông Trại"
+ },
+ {
+  "id": "p-farm-village",
+  "map": "nongtrai",
+  "x": 1490,
+  "y": 650,
+  "to": "village",
+  "tx": 240,
+  "ty": 650,
+  "label": "Sơn Thôn"
  }
 ];
 export const NPCS = [
+ {
+  "id": "npc-laonong",
+  "name": "Lão Nông",
+  "role": "Trông coi nông trại",
+  "map": "nongtrai",
+  "x": 800,
+  "y": 530,
+  "color": "#d8c078",
+  "dialogue": "Đất này là của ngươi. Lại gần ô ruộng để gieo hạt, chín thì gặt. Heo ăn lúa, dê ăn rau cải, bò ăn bắp; cho ăn rồi chờ một lúc là có thịt, có sữa. Nông sản thừa cứ bán ở bảng Nông trại."
+ },
  {
   "id": "npc-ly",
   "name": "Diệp Thanh Hòa",

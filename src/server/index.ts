@@ -13,6 +13,7 @@ import { socialRouter } from './social.js';
 import { progressionRouter } from './progression.js';
 import { lifeRouter } from './life.js';
 import { extrasRouter } from './extras.js';
+import { farmRouter } from './farm.js';
 
 const app = express();
 // Number of reverse proxies in front (Render/Caddy: 1). Wrong values make every player share one login limit.
@@ -24,6 +25,7 @@ app.use('/api/social', socialRouter);
 app.use('/api/progression', progressionRouter);
 app.use('/api/life', lifeRouter);
 app.use('/api/extras', extrasRouter);
+app.use('/api/farm', farmRouter);
 app.use('/api', () => { throw new GameError('API không tồn tại', 404); });
 app.get('/health', async (_req, res) => {
   try { res.json({ ok: true, db: await healthcheck() }); }

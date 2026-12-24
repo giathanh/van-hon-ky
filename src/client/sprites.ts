@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { baseMap } from '../server/farm-rules';
 
 // Pixel-art textures drawn from pixel maps + detailed procedural tiles/decor.
 // Warm late-afternoon xianxia palette, Stardew-like readability, original art.
@@ -9,6 +10,7 @@ const THEMES: Record<string, [number, number, number]> = {
   thienvan: [0x4a3a7a, 0x554588, 0xd9d2ff], lathien: [0x3a4a7a, 0x455588, 0x8fa3ff],
   dongphugioi: [0x5f4a7a, 0x6b5588, 0xf2d38a], tiencuong: [0x7a4a6b, 0x88557a, 0xf2a7c3],
   dapthien: [0x23234a, 0x2c2c58, 0xffffff], cave: [0x4a5a4a, 0x556655, 0x8affb0],
+  nongtrai: [0x4a9a3e, 0x55a846, 0xffd98a],
 };
 function shade(c: number, f: number) {
   const r = Math.min(255, ((c >> 16) & 255) * f), g = Math.min(255, ((c >> 8) & 255) * f), b = Math.min(255, (c & 255) * f);
@@ -298,6 +300,7 @@ export function makeTextures(scene: Phaser.Scene) {
 }
 export const groundColour = (map: string) => '#' + THEMES[themeOf(map)][0].toString(16).padStart(6, '0');
 export function themeOf(map: string) {
+  map = baseMap(map);
   if (map.startsWith('bicanh:')) return 'lathien';
   return THEMES[map] ? map : 'village';
 }

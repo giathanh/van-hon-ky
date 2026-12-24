@@ -1,6 +1,7 @@
 import type { Request } from 'express';
 import type { PoolClient } from 'pg';
 import { pool } from './db.js';
+import { newFarm } from './farm-rules.js';
 
 /** An error whose message is safe to show to the player. Everything else becomes a generic 500. */
 export class GameError extends Error {
@@ -61,6 +62,7 @@ export function withDefaults(c: Character): Character {
   ];
   s.activeBeast ??= 'Văn Thú';
   s.cave ??= { level: 1, plots: [null, null, null, null] };
+  s.farm ??= newFarm();
   s.stats.kills ??= 0; s.stats.herbs ??= 0;
   const stamps = periodStamps();
   for (const kind of ['daily', 'weekly'] as const) {
