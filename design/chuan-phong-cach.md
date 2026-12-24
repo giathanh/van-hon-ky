@@ -45,6 +45,20 @@ Từ [issue #46](https://github.com/giathanh/tu-tien-web/issues/46). Số khung,
 - Quái, boss và thú cưỡi của các bản đồ khác nằm trong `src/client/quai/`, cùng chuẩn viền và canvas.
 - Khung nằm, quỳ được phép thấp hơn khung đứng; phần còn lại chấm như trên.
 
+## Chân dung hội thoại
+
+Từ [issue #51](https://github.com/giathanh/tu-tien-web/issues/51). Mỗi ảnh 160x190 pixel, sáu biểu cảm: `vui`, `gian`, `buon`, `ngacnhien`, `lanh`, `ngodao`.
+
+| Nhóm | Nguồn ảnh |
+|---|---|
+| Uyển Nhi | Vẽ riêng: cắt từ ảnh mẫu của chủ dự án (`design/chan-dung-mau/uyen-nhi.webp`). Ô thứ sáu của ảnh mẫu là vẻ thẹn, được thêm ánh sáng và ấn trên trán để dùng làm "ngộ đạo" |
+| 11 Đạo Ảnh còn lại và 5 người Sơn Thôn, Nông Trại | Bán thân cắt từ chính sprite đứng trên bản đồ rồi phóng lớn; lông mày, mắt, miệng vẽ lại bằng script theo từng biểu cảm |
+| 9 NPC phụ | Bán thân cắt từ sprite, một vẻ mặt duy nhất |
+
+- Tóc, mũ, áo luôn khớp sprite vì cùng một ảnh gốc. Đổi `art` trong `src/client/looks.ts` thì đổi cả bảng `CAST` hoặc `MINOR` trong `design/chan-dung.py` rồi chạy lại script.
+- Tọa độ mắt, lông mày, miệng trong `CAST` đo tay trên sprite gốc.
+- Biểu cảm đi theo từng câu trong `src/client/story-lines.ts`, không theo nhân vật.
+
 ## Bản đồ
 
 - Màu lấy từ ảnh mẫu: cỏ vàng ấm, đường đá màu kem, nước xanh ngọc, đèn lồng đỏ làm điểm nhấn.

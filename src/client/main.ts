@@ -15,6 +15,9 @@ import { SEASON_DRIFT } from './daylight';
 import { FarmView, type FarmAction } from './farm';
 import { FARM_MAP, baseMap } from '../server/farm-rules';
 import { FOOT, HIT_FX, depthAt, flightAngle, flightMs, hitFx, walkFrame } from './fx';
+import { LOOKS, lookOfSpeaker } from './looks';
+import { linesFor, sceneOf, type Line } from './story-lines';
+import { warmPortraits } from './portraits';
 import village from './village.json';
 import { COOLDOWN_MS, seasonAt } from '../server/rules';
 
@@ -42,7 +45,6 @@ const PROCEDURAL_ONLY = new Set(['aura', 'artifact-orb', 'fx-fireball', 'tree-au
 // shortcut: FIT leaves bars on windows narrower than 16:10 or wider than 2:1 (the map is 1600 px wide), enlarge the maps to go wider
 const MAX_VIEW_W = 1600;
 const viewWidth = () => Math.round(Phaser.Math.Clamp(800 * window.innerWidth / window.innerHeight, 1280, MAX_VIEW_W));
-const VILLAGERS: Record<string, string> = { 'npc-truong': 'npc3-sect-10', 'npc-ly': 'npc3-sect-12', 'npc-thuong': 'npc3-town-10', 'npc-vuong': 'donghua-nu-9', 'npc-laonong': 'npc3-town-9' };
 const FLAT = new Set(['tree4-7', 'tree3-11']); // lotus leaves lie on the water and cast nothing
 const MOUNT_ART: Record<string, string> = { 'Tiên Hạc': 'mount-crane', 'Cửu Vĩ Hồ Cưỡi': 'mount-fox', 'Hỏa Phượng Linh Cưỡi': 'mount-phoenix', 'Thái Cổ Lôi Long Cưỡi': 'mount-dragon' };
 const WING_TINT: Record<string, number> = { 'Hỏa Diễm Chi Dực': 0xffa060, 'Thất Thải Tiên Dực': 0xffb0f0 }; // the flying sword of the others keeps its own blue
@@ -265,6 +267,7 @@ class WorldScene extends Phaser.Scene {
       case 'cultivate': this.panel.toggle('Tu luyện'); say('đã mở'); break;
       case 'music': this.toggleMusic(); say(this.musicOn ? 'đã bật nhạc' : 'đã tắt nhạc'); break;
       case 'endtalk': this.closeDialogue(); break;
+      case 'nexttalk': this.nextLine(); break;
       case 'closesheet': this.hud.closeSheet(); break;
       case 'escape': this.closeDialogue(); this.hud.closeSheet(); document.getElementById('system')!.hidden = true; break;
       default: this.sendSkill(action, ask);
@@ -467,12 +470,7 @@ class WorldScene extends Phaser.Scene {
       this.worldObjects.push(this.add.text(p.x, p.y - 62, '→ ' + p.label, { ...TYPE, fontSize: '18px', color: '#bff3ff', stroke: '#10241a', strokeThickness: 3 }).setOrigin(0.5).setDepth(labelDepth));
     });
     st.npcs.forEach((n: any) => { if (n.map !== map) return;
-      const art = VILLAGERS[n.id] ?? (n.name.includes('Nam Cung Liệt') ? 'daoanh-tudonam' : n.name.includes('Điệp Vũ') ? 'daoanh-hongdiep'
-        : n.name.includes('Tử Mị Nhi') ? 'daoanh-lieumi' : n.name.includes('Bạch Kiếm Sinh') ? 'daoanh-chudat' : n.name.includes('Thanh Lôi') ? 'daoanh-thanhthuy'
-        : n.name.includes('Cự Nham') ? 'daoanh-thacsam' : n.name.includes('Thiên Cơ') ? 'daoanh-thienvantu' : n.name.includes('Ảnh Vô Tung') ? 'daoanh-donthien'
-        : n.name.includes('Kim Giáp Hầu') ? 'daoanh-langthienhau' : n.name.includes('Tuyết Vũ Dao') ? 'daoanh-dieutichthuyet'
-        : n.name.includes('Lâm Nghịch') ? 'daoanh-vuonglam'
-        : `${['donghua-huyen','donghua-nu'][n.name.length % 2]}-${[...n.name].reduce((a,c)=>a+c.charCodeAt(0),0) % 16}`);
+      const art = LOOKS[n.id]?.art ?? 'donghua-nu-10'; // looks.ts pairs the sprite with the portrait of the same person
       const img = this.lazyImg(n.x, n.y, art);
       this.idlers.push({ img, art, from: n.x * 7 % 1000 }); // out of step with each other
       this.worldObjects.push(img.setDepth(inVillage ? depthAt(n.y) : 2).setData('shadow', true).setScale(0.34).setAlpha(n.id === 'npc-vuong' ? 0.6 : 1)); // the pearl's remnant soul is see-through
@@ -796,7 +794,8 @@ class WorldScene extends Phaser.Scene {
     const progress = chapter === 3 ? `Đã hạ ${Math.min(5, this.sessionKills)}/5 quái từ lúc vào game`
       : chapter === 4 && me ? `Đang ở ${me.realm} tầng ${me.layer}`
       : chapter === 6 && me ? `Chiến công ${me.honor}/100` : '';
-    this.hud.quest(`Chính tuyến ${Math.min(chapter, total)}/${total}: ${current}`, this.objective(), progress);
+    const scene = sceneOf(chapter), giver = scene && this.npcById(scene.giver);
+    this.hud.quest(`Chính tuyến ${Math.min(chapter, total)}/${total}: ${current}`, this.objective(), progress || (giver ? `Nghe chuyện: ${giver.name} ở ${scene.where}` : ''));
   }
   objective() {
     if (this.storyInfo?.chapter === 1) return `Gặp người trong thôn (đứng gần, ${byDevice('bấm F', 'chạm Nói chuyện')}), rồi mở Nhiệm vụ để nhận thưởng`;
@@ -828,7 +827,7 @@ class WorldScene extends Phaser.Scene {
     return best ? { portal: best, dist: bestDist } : null;
   }
   interactOrTravel(ask?: Ask) { // F: đang mở thoại thì đóng; gần NPC (và gần hơn cổng) thì nói chuyện; còn lại qua cổng
-    if (this.hud.talking) { this.closeDialogue(); ask?.report(ask.label, 'đã đóng hội thoại', true); return; }
+    if (this.hud.talking) { const more = this.nextLine(); ask?.report(ask.label, more ? 'câu tiếp theo' : 'đã đóng hội thoại', true); return; }
     const near = this.nearestNpc(), gate = this.nearestPortal();
     if (near && near.dist <= 115 && (!gate || gate.dist > 120 || near.dist <= gate.dist)) { this.openDialogue(near.npc); ask?.report(ask.label, `đang nói chuyện với ${near.npc.name}`, true); }
     else {
@@ -851,24 +850,42 @@ class WorldScene extends Phaser.Scene {
   }
   openDialogue(npc: any) {
     this.dialogueNpcId = npc.id;
-    this.showTalk(npc);
+    this.startTalk(npc, npc.dialogue || '…');
     this.hud.prompt('');
     this.stopMeditate(true);
     this.room?.send('npcTalk', { npcId: npc.id }); // server trả thoại + thưởng lần đầu qua onMessage('npcTalk')
   }
-  showTalk(m: { name: string; role?: string; dialogue?: string }, reward = '') {
-    this.hud.talk(m.name, m.role || '', m.dialogue || '…', reward, this.storyInfo ? `${this.storyInfo.current}: ${this.objective()}` : '');
+  talk = { npc: undefined as any, lines: [] as Line[], at: 0, reward: '' };
+  /** The greeting comes from the server, what follows from story-lines.ts. */
+  startTalk(npc: any, greeting: string) {
+    const lines = linesFor(npc.id, greeting, this.storyInfo?.chapter ?? 0);
+    this.talk = { npc, lines, at: 0, reward: '' };
+    warmPortraits(lines.map(l => [lookOfSpeaker(l.by ?? npc.id)?.face ?? '', l.mood]));
+    this.drawTalk();
   }
+  drawTalk() {
+    const { npc, lines, at, reward } = this.talk, line = lines[at], id = line.by ?? npc.id;
+    const who = id === npc.id ? npc : id === 'uyen-nhi' ? { name: 'Uyển Nhi', role: 'Đan sư Cửu Tiêu Tông' } : this.npcById(id) ?? npc;
+    const look = lookOfSpeaker(id), last = at === lines.length - 1;
+    this.hud.talk({ name: who.name, role: who.role || '', realm: look?.realm ?? '', face: look?.face, mood: line.mood, line: line.text, more: !last,
+      reward: at === 0 ? reward : '', step: last && this.storyInfo ? `${this.storyInfo.current}: ${this.objective()}` : '' });
+  }
+  /** Returns false when the conversation is over and closes. */
+  nextLine(): boolean {
+    if (!this.hud.talking) return false;
+    if (this.talk.at >= this.talk.lines.length - 1) { this.closeDialogue(); return false; }
+    this.talk.at++; this.drawTalk(); return true;
+  }
+  npcById(id: string): any { let found: any; this.room?.state && (this.room.state as any).npcs.forEach((n: any) => { if (n.id === id) found = n; }); return found; }
   onNpcTalk(m: any) {
     if (!m) return;
     const open = this.hud.talking && m.npcId === this.dialogueNpcId;
     if (m.error) {
-      const npc = this.nearestNpc()?.npc;
-      if (open && npc) this.showTalk({ ...npc, name: npc.name, role: npc.role, dialogue: m.error === 'too_far' ? 'Hãy lại gần hơn rồi nói chuyện.' : String(m.error) });
+      if (open) { this.talk.lines = [{ mood: 'lanh', text: m.error === 'too_far' ? 'Hãy lại gần hơn rồi nói chuyện.' : String(m.error) }]; this.talk.at = 0; this.drawTalk(); }
       return;
     }
     const reward = m.reward ? `+${m.reward.spiritStones} Linh Thạch, +${m.reward.cultivation} tu vi` : '';
-    if (open) this.showTalk(m, reward && `Quà gặp mặt: ${reward}`);
+    if (open && reward) { this.talk.reward = `Quà gặp mặt: ${reward}`; this.drawTalk(); }
     if (m.reward) this.showToast(`${m.name}: ${reward}`);
     void this.fetchStory(); // gặp NPC có thể mở bước chính tuyến tiếp theo
   }

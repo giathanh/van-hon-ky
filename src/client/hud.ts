@@ -5,6 +5,8 @@ import { REALMS } from '../server/stats';
 import { baseMap } from '../server/farm-rules';
 import village from './village.json';
 import { byDevice, onDevice } from './keys';
+import { MOOD_WORDS, portraitUrl } from './portraits';
+import type { Mood } from './story-lines';
 
 export const hudIcon = (name: string) => `assets/hud/${name}.webp`;
 const sheet = ['Kiếm', 'Đao', 'Thương', 'Trượng', 'Cung', 'Quạt', 'Bút']; // column order of the weapon2..4 icon sheets
@@ -18,6 +20,8 @@ const $ = (id: string) => document.getElementById(id)!;
 const put = (node: Element, text: string) => { if (node.textContent !== text) node.textContent = text; };
 const make = (tag: string, text = '', cls = '') => { const n = document.createElement(tag); n.textContent = text; n.className = cls; return n; };
 
+/** One line of a conversation. */
+export interface Talk { name: string; role: string; realm: string; line: string; reward: string; step: string; face?: string; mood: Mood; more: boolean }
 /** `run` receives the action name of a pressed HUD button; keys go through the same names. */
 export function mountHud(run: (action: string) => void) {
   const hud = $('hud'), sheetBox = $('to'), talk = $('thoai'), prompt = $('goi');
@@ -128,9 +132,15 @@ export function mountHud(run: (action: string) => void) {
         return b;
       }));
     },
-    talk(name: string, role: string, line: string, reward: string, step: string) {
-      put($('thoainame'), name); put($('thoairole'), role); put($('thoailine'), line);
-      put($('thoaithuong'), reward); $('thoaithuong').hidden = !reward; put($('thoaibuoc'), step);
+    talk(t: Talk) {
+      put($('thoainame'), t.name); put($('thoairole'), t.role); put($('thoailine'), t.line);
+      put($('thoaicanh'), t.realm); $('thoaicanh').hidden = !t.realm;
+      put($('thoaithuong'), t.reward); $('thoaithuong').hidden = !t.reward; put($('thoaibuoc'), t.step); $('thoaibuoc').hidden = !t.step;
+      const face = t.face ? portraitUrl(t.face, t.mood) : undefined, img = $('thoaianh') as HTMLImageElement;
+      $('thoaimat').hidden = !face;
+      if (face && img.getAttribute('src') !== face) img.src = face;
+      img.alt = face ? `${t.name}, vẻ ${MOOD_WORDS[t.mood]}` : '';
+      put($('thoaitiep'), byDevice(t.more ? 'Tiếp (F)' : 'Kết thúc (F)', t.more ? 'Tiếp' : 'Kết thúc'));
       talk.hidden = false;
     },
     get talking() { return !talk.hidden; },
