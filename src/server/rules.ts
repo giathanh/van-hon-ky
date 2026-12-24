@@ -29,3 +29,8 @@ export function realmProgress(realm: string, layer: number, cultivation: number)
   if (cultivation >= need) return { beads: TOP_LAYER, goal: 'Đủ tu vi độ kiếp' };
   return { beads: index === 0 ? TOP_LAYER - 1 : TOP_LAYER * Math.max(0, cultivation) / need, goal: `${cultivation}/${need} tu vi` };
 }
+
+/** One season a week, the same for every player: gathering bonuses on the server, light and petals on the client. */
+export const SEASONS = ['Xuân', 'Hạ', 'Thu', 'Đông'] as const;
+export type Season = typeof SEASONS[number];
+export const seasonAt = (ms: number): Season => SEASONS[Math.floor(ms / (7 * 86400_000)) % 4];
