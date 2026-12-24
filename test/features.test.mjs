@@ -58,8 +58,11 @@ test('features', async (t) => {
     await refused(post('/api/auth/character', token, { ...hero, name: '<img src=x>' }));
     await ok(post('/api/auth/character', token, hero));
     await refused(post('/api/auth/character', token, { ...hero, name: 'Khác' }), 409);
+    const own = await get('/api/auth/character', token); // the login form fills this in again after a logout
+    assert.deepEqual([own.data.email, own.data.guest], [body.email, false]);
     const guest = await ok(post('/api/auth/guest'));
     await refused(post('/api/auth/character', guest.token, hero), 409);
+    assert.equal((await get('/api/auth/character', guest.token)).data.email, null);
   });
 
   await t.test('market and auction: cancelling returns the item, an expired auction settles itself', async () => {

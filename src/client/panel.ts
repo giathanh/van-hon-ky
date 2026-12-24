@@ -9,7 +9,7 @@ import { ANIMALS, CROPS, FARM_PRICES, FERTILIZE_COST, MILK_TASK_GOAL, MILK_TASK_
 /** `act` sends a room message instead of calling the API. `quiet` is a secondary button, `on` marks the choice already taken,
  *  `off` disables it and `why` tells the player what is missing. Set `off` only when the data at hand proves the server would refuse. */
 type Action = { label: string; body?: Record<string, unknown>; quiet?: boolean; on?: boolean; off?: boolean; why?: string }
-  & ({ path: string; act?: undefined } | { path?: undefined; act: [string, string?] });
+  & ({ path: string; act?: undefined; run?: undefined } | { path?: undefined; act: [string, string?]; run?: undefined } | { path?: undefined; act?: undefined; run: () => void });
 type Field = { name: string; label: string; type?: 'number' | 'email' | 'password'; options?: string[]; optional?: boolean };
 type Item = { name: string; icon: string; badge?: string; text: string; empty?: boolean; actions?: Action[] };
 /** One thing in the panel. `half` cards sit two to a line; `chips` are the choices under the text. */
@@ -295,11 +295,17 @@ const TABS: Record<string, () => Promise<Row[]>> = {
       text: `${x.realm} tầng ${x.layer} · cầu ${x.bridge}/9 · chiến công ${x.honor}`, value: x.cultivation.toLocaleString('vi') }));
   },
   'Phím tắt': async () => [{ keys: isTouch() ? KEYS.filter(row => row.touch) : KEYS }],
-  'Tài khoản': async () => !(await get('/auth/character')).guest ? [{ title: 'Tài khoản đã gắn email', icon: menuArt('Tài khoản'), text: 'Đăng nhập được trên thiết bị khác.' }] : [
-    { title: 'Tài khoản khách', icon: menuArt('Tài khoản'), text: 'Nhân vật chỉ nằm trên trình duyệt này. Gắn email để không mất.' },
-    { form: 'Gắn email', path: '/auth/upgrade', submit: 'Gắn email', fields: [
-      { name: 'email', label: 'Email', type: 'email' }, { name: 'password', label: 'Mật khẩu (từ 8 ký tự)', type: 'password' }] },
-  ],
+  'Tài khoản': async () => {
+    const { guest, email } = await get('/auth/character');
+    const leave: Row = { title: 'Đăng xuất', text: guest ? 'Tài khoản khách chưa gắn email sẽ mất nhân vật khi đăng xuất.' : 'Lưu tiến trình và về màn hình đăng nhập.',
+      actions: [{ label: 'Đăng xuất', quiet: true, run: () => window.dispatchEvent(new CustomEvent('cuutieu-ask-logout', { detail: { guest } })) }] };
+    return guest ? [
+      { title: 'Tài khoản khách', icon: menuArt('Tài khoản'), text: 'Nhân vật chỉ nằm trên trình duyệt này. Gắn email để không mất.' },
+      { form: 'Gắn email', path: '/auth/upgrade', submit: 'Gắn email', fields: [
+        { name: 'email', label: 'Email', type: 'email' }, { name: 'password', label: 'Mật khẩu (từ 8 ký tự)', type: 'password' }] },
+      leave,
+    ] : [{ title: 'Tài khoản đã gắn email', icon: menuArt('Tài khoản'), text: `${email}. Đăng nhập được trên thiết bị khác.` }, leave];
+  },
 };
 
 /** The key list has no keys to show on a touch screen, so it goes by another name there. */
@@ -334,7 +340,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', cls = '') 
   return node;
 };
 
-/** Builds the panel and returns a function that opens it on a given tab. `stones` reads the live Linh Thạch, the API only knows the last save; `press` runs a HUD action and `send` a room message; both report back through `ask`. */
+/** Builds the panel; `toggle` opens it on a given tab. `stones` reads the live Linh Thạch, the API only knows the last save; `press` runs a HUD action and `send` a room message; both report back through `ask`. */
 export function mountPanel(stones: () => number, press: (action: string, ask: Ask) => void, send: (type: string, payload: string | undefined, ask: Ask) => void) {
   const root = document.getElementById('system')!, title = document.getElementById('sysname')!, more = document.getElementById('more')!, list = document.getElementById('sysrows')!, status = document.getElementById('sysstatus')!;
   let current = 'Nhiệm vụ', loadId = 0, shelf = 'Vật phẩm', picked = 0, reasonId = 0, shown = ''; // shelf and picked keep the bag where it was after an action
@@ -374,7 +380,8 @@ export function mountPanel(stones: () => number, press: (action: string, ask: As
     const label = subject && subject !== a.label ? `${subject} · ${a.label}` : a.label;
     const b = el('button', a.label, a.quiet ? 'phu' : 'lam'); b.type = 'button'; b.disabled = !!a.off;
     b.onclick = () => {
-      if (a.act) {
+      if (a.run) a.run();
+      else if (a.act) {
         waiting(label); send(a.act[0], a.act[1], { label, report });
         if (a.act[0] === 'equipArtifact') setTimeout(() => void load(), 250);
       } else {
@@ -518,5 +525,9 @@ export function mountPanel(stones: () => number, press: (action: string, ask: As
   setInterval(() => { if (!root.hidden && !document.hidden && current === 'Nhiệm vụ' && !list.contains(document.activeElement)) void load(true); }, 10_000);
   onDevice(() => { if (!root.hidden) void load(); }); // open lists carry the wording of the old device
   document.getElementById('sysclose')!.onclick = () => { root.hidden = true; };
-  return (tab: string) => { if (!root.hidden && current === tab) root.hidden = true; else show(tab); };
+  return {
+    toggle(tab: string) { if (!root.hidden && current === tab) root.hidden = true; else show(tab); },
+    /** Forgets everything the last player saw. */
+    reset() { loadId++; root.hidden = true; if (more.matches(':popover-open')) more.hidePopover(); list.replaceChildren(); current = 'Nhiệm vụ'; shelf = 'Vật phẩm'; picked = 0; },
+  };
 }

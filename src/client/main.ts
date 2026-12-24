@@ -54,7 +54,7 @@ class WorldScene extends Phaser.Scene {
   lastHitByMonster = new Map<string, { fromMe: boolean; at: number; landAt: number }>(); // đòn gần nhất lên từng quái (theo vfx), landAt: lúc đạn chạm
   meditating = false; lastMeditateFrame = -1; lastMoveAt = 0; pendingSyncState = false;
   storyInfo?: { chapter: number; total: number; current: string; daoAnh?: string[]; activeDaoAnh?: string };
-  openTab!: (tab: string) => void;
+  panel!: ReturnType<typeof mountPanel>;
   farm = new FarmView(this); farmBusy = false;
   pos = { x: 0, y: 0 }; posMap = ''; nextSendAt = 0; // vị trí dự đoán phía client của chính mình, server vẫn quyết định
   dialogueNpcId = ''; pillBusy = false; nextPromptCheck = 0;
@@ -152,7 +152,7 @@ class WorldScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#183826'); this.cameras.main.setBounds(0,0,1600,1100); this.cameras.main.setZoom(1);
     this.keys = this.input.keyboard!.addKeys('W,A,S,D') as Record<string, Phaser.Input.Keyboard.Key>;
     this.hud = mountHud(action => this.act(action));
-    this.openTab = mountPanel(() => (this.room?.state as any)?.players.get(this.room!.sessionId)?.spiritStones ?? 0, (action, ask) => this.act(action, ask), (type, payload, ask) => this.ask(type, payload, ask));
+    this.panel = mountPanel(() => (this.room?.state as any)?.players.get(this.room!.sessionId)?.spiritStones ?? 0, (action, ask) => this.act(action, ask), (type, payload, ask) => this.ask(type, payload, ask));
     for (const [key, action] of Object.entries(KEY_ACTIONS)) // holding a key repeats attacks only, never a toggle or a pill
       this.input.keyboard!.on('keydown-' + key, (e: KeyboardEvent) => { if (!e.repeat || action in COOLDOWN_MS) this.act(action); });
     this.updateQuestTracker();
@@ -169,10 +169,38 @@ class WorldScene extends Phaser.Scene {
     });
     // Visible alpha is fillAlpha times alpha, so the fill must stay at 1 for setAlpha to darken anything.
     this.nightOverlay = this.add.rectangle(0, 0, MAX_VIEW_W, 800, 0x1a2a5f, 1).setOrigin(0).setAlpha(0).setDepth(8).setScrollFactor(0);
+    this.startTimers();
+    window.addEventListener('cuutieu-chat', (e: any) => this.room?.send('chat', e.detail));
+    window.addEventListener('cuutieu-logout', () => void this.leaveWorld());
+    window.addEventListener('resize', () => { if (viewWidth() !== this.scale.width) this.scale.setGameSize(viewWidth(), 800); });
+    void this.connect();
+  }
+  startTimers() {
     this.tickClock();
     this.time.addEvent({ delay: 1000, loop: true, callback: () => this.tickClock() });
     this.time.addEvent({ delay: 400, loop: true, callback: () => this.drawMinimap() });
-    window.addEventListener('resize', () => { if (viewWidth() !== this.scale.width) this.scale.setGameSize(viewWidth(), 800); });
+    this.time.addEvent({ delay: 20000, loop: true, callback: () => { if (this.room) void this.fetchStory(); } }); // tracker theo kịp khi nhận thưởng chính tuyến
+  }
+  /** Logs out: the server saves on leave, then the scene goes back to how create() left it and waits for the next login. */
+  async leaveWorld() {
+    const { room } = this; if (!room) return;
+    this.room = undefined; // update() and every handler stop here
+    room.removeAllListeners(); // leaving on purpose is not a lost connection
+    await Promise.race([room.leave(true).catch(() => {}), new Promise(done => setTimeout(done, 3000))]); // offline: the server saves on its own
+    if (this.musicOn) this.toggleMusic();
+    clearTimeout(this.asked?.timer); this.asked = undefined;
+    this.farm.forget(); this.panel.reset(); this.hud.reset();
+    this.tweens.killAll(); this.time.removeAllEvents();
+    this.cameras.main.stopFollow(); this.cameras.main.resetFX();
+    for (const o of this.children.getAll()) if (o !== this.nightOverlay) o.destroy();
+    this.worldObjects = []; this.dragonImg = undefined;
+    for (const store of [this.sprites, this.monsterViews, this.countedKillIds, this.lastHitByMonster]) store.clear();
+    this.storyInfo = undefined; this.sessionKills = 0; this.dialogueNpcId = ''; this.myName = ''; this.posMap = '';
+    this.autoFarm = this.meditating = this.pendingSyncState = this.pillBusy = this.farmBusy = false;
+    this.outfitStep = 0; this.outfit = { kind: 'default', daoIdx: 0, donghuaKey: '' };
+    this.castUntil = this.lastCastAt = this.rageUntil = 0;
+    this.startTimers();
+    window.dispatchEvent(new Event('cuutieu-left')); // the login form reads __auth, then clears it
     void this.connect();
   }
   /** The panel request whose answer (room message 'result') is still due. */
@@ -213,10 +241,10 @@ class WorldScene extends Phaser.Scene {
       case 'pvp': this.ask('pvp', undefined, ask); break;
       case 'boss': this.ask('worldBoss', undefined, ask); break;
       case 'char': this.hud.toggleSheet(me); say('đã mở hoặc đóng bảng Nhân vật'); break;
-      case 'quest': this.openTab('Nhiệm vụ'); say('đã mở'); break;
-      case 'keys': this.openTab('Phím tắt'); break;
-      case 'bag': this.openTab('Túi đồ'); say('đã mở'); break;
-      case 'cultivate': this.openTab('Tu luyện'); say('đã mở'); break;
+      case 'quest': this.panel.toggle('Nhiệm vụ'); say('đã mở'); break;
+      case 'keys': this.panel.toggle('Phím tắt'); break;
+      case 'bag': this.panel.toggle('Túi đồ'); say('đã mở'); break;
+      case 'cultivate': this.panel.toggle('Tu luyện'); say('đã mở'); break;
       case 'music': this.toggleMusic(); say(this.musicOn ? 'đã bật nhạc' : 'đã tắt nhạc'); break;
       case 'endtalk': this.closeDialogue(); break;
       case 'closesheet': this.hud.closeSheet(); break;
@@ -590,7 +618,9 @@ class WorldScene extends Phaser.Scene {
     if (!token) return;
     try {
       const r = await fetch('/api/progression/story', { headers: { Authorization: 'Bearer ' + token } });
-      if (r.ok) { this.storyInfo = await r.json(); this.updateQuestTracker(); }
+      if (!r.ok) return;
+      const story = await r.json();
+      if (token === (window as any).__auth?.token) { this.storyInfo = story; this.updateQuestTracker(); } // not after a logout
     } catch { /* offline/guest chưa có nhân vật: tracker dùng nhiệm vụ thôn cục bộ */ }
   }
   updateQuestTracker() {
@@ -893,7 +923,6 @@ class WorldScene extends Phaser.Scene {
     this.pos = { x: me.x, y: me.y }; this.posMap = me.map;
     this.renderWorld(me.map);
     if (this.pendingSyncState) { this.pendingSyncState = false; room.send('syncState'); }
-    window.addEventListener('cuutieu-chat', (e: any) => this.room?.send('chat', e.detail));
     const callbacks = Callbacks.get(room) as any;
     this.myName = me.name; this.lastMoveAt = this.time.now;
     // quái spawn động sau khi vào game (boss thế giới/bí cảnh): onAdd tạo view HP ngay khi xuất hiện
@@ -902,9 +931,9 @@ class WorldScene extends Phaser.Scene {
     this.initMonsterViews(callbacks); this.syncAllMonsters();
     for (const key of [...Object.values(HIT_FX[me.weapon] ?? {}), HIT_FX['Quyền'].normal, HIT_FX['Đao'].r]) this.ensureTexture(key); // chiêu của mình, đòn quái, tuyệt kỹ boss
     void this.fetchStory(); void this.countPills();
-    this.time.addEvent({ delay: 20000, loop: true, callback: () => void this.fetchStory() }); // tracker theo kịp khi nhận thưởng chính tuyến
     let lastMap = me.map;
     const refreshHud = () => {
+      if (this.room !== room) return; // a last patch after logging out
       if (me.map !== lastMap) { lastMap = me.map; this.renderWorld(me.map); }
       this.hud.update(me);
       this.updateQuestTracker(); this.syncAllMonsters();

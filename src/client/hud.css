@@ -214,9 +214,15 @@ kbd{font:700 15px/1.4 "Alegreya Sans",sans-serif}
 .brand .sub{text-align:left;margin:1px 0 0}
 h1{margin:0;text-align:center;font-size:34px;line-height:1.15}
 .sub{text-align:center;margin:2px 0 6px}
-#preview{display:block;width:92px;height:92px;margin:0 auto}
+#preview{display:block;width:72px;height:72px;margin:0 auto}
 label{display:block;margin:8px 0 0}
 .card label+input,.card label+select{margin-top:3px;height:40px}
+.che-do{display:flex;margin-top:10px;border-radius:3px;box-shadow:0 0 0 1px var(--ngoc) inset}
+.che-do button{flex:1;padding:8px 4px 9px;border-radius:3px}
+.che-do [aria-pressed=true]{background:var(--ngoc);color:#fff;font-weight:700}
+#logout{width:min(400px,calc(100vw - 32px));box-sizing:border-box;border:0;padding:18px 22px 20px;color:var(--muc)}
+#logout::backdrop{background:#0b1f1cb0}
+#logout :is(h2,p){margin:0 0 6px}#logout.canh-bao p{color:var(--son);font-weight:700}
 .row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
 .weapons{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}
 .weapons button{padding:6px 0 7px;border-radius:3px;background:var(--men-toi)}
