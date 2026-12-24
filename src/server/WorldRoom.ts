@@ -5,6 +5,7 @@ import { verifyToken } from './auth.js';
 import { lockCharacters, myCharacterId, onlineCharacters, GameError, giveItem, tx, withDefaults } from './character.js';
 import { pool } from './db.js';
 import { computeBonus, derivedStats, guildBonusPct, partyBonusPct } from './stats.js';
+import { FARM_MAP, baseMap } from './farm-rules.js';
 import { COOLDOWN_MS, LAYER_CULTIVATION, SKILLS, TOP_LAYER } from './rules.js';
 export { computeBonus };
 
@@ -163,9 +164,11 @@ export class WorldRoom extends Room<{ state: WorldState }> {
     });
     this.onMessage('travel', (client) => {
       const p = this.state.players.get(client.sessionId); if (!p) return;
-      const portal = PORTALS.find(pt => pt.map === p.map && Math.hypot(pt.x - p.x, pt.y - p.y) < 120);
+      const portal = PORTALS.find(pt => pt.map === baseMap(p.map) && Math.hypot(pt.x - p.x, pt.y - p.y) < 120);
       if (!portal) { client.send('toast', 'Hãy đứng gần cổng truyền tống'); return; }
-      p.map = portal.to; p.x = portal.tx; p.y = portal.ty;
+      // Nông trại là bản đồ riêng của từng nhân vật (khách chưa có nhân vật thì theo phiên).
+      p.map = portal.to === FARM_MAP ? `${FARM_MAP}:${this.characterIds.get(client.sessionId) ?? client.sessionId}` : portal.to;
+      p.x = portal.tx; p.y = portal.ty;
       client.send('toast', 'Đã tới ' + (MAPS as any)[portal.to].name);
     });
     this.onMessage('skill', (client, skill: string) => {
@@ -453,7 +456,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
         client.send('toast', 'Không tìm thấy NPC này');
         return;
       }
-      if (npc.map !== p.map || Math.hypot(npc.x - p.x, npc.y - p.y) > NPC_TALK_RANGE) {
+      if (npc.map !== baseMap(p.map) || Math.hypot(npc.x - p.x, npc.y - p.y) > NPC_TALK_RANGE) {
         client.send('npcTalk', { npcId, name: npc.name, role: npc.role, dialogue: null, firstTime: false, reward: null, error: 'too_far' });
         client.send('toast', 'Hãy lại gần ' + npc.name + ' rồi nói chuyện');
         return;

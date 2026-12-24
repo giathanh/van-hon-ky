@@ -15,7 +15,7 @@ test('every piece of scenery has its art', () => {
 
 test('scenery never stands in front of a spawn point, portal, NPC or monster', () => {
   const here = (list) => list.filter((o) => o.map === 'village').map((o) => ({ name: o.name ?? o.label ?? o.id, x: o.x, y: o.y }));
-  const points = [{ name: 'spawn', x: 800, y: 620 }, { name: 'arrival from the sect', x: 800, y: 240 }, ...here(NPCS), ...here(MONSTERS), ...here(PORTALS)];
+  const points = [{ name: 'spawn', x: 800, y: 620 }, { name: 'arrival from the sect', x: 800, y: 240 }, { name: 'arrival from the farm', x: 240, y: 650 }, ...here(NPCS), ...here(MONSTERS), ...here(PORTALS)];
   assert.ok(points.length >= 10, `only ${points.length} points`);
   const size = Object.fromEntries(scenery.map(([key]) => { const png = fs.readFileSync(art(key)); return [key, { w: png.readUInt32BE(16), h: png.readUInt32BE(20) }]; }));
   for (const p of points) for (const [key, x, footY, scale] of scenery) {

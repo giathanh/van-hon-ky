@@ -4,11 +4,13 @@ import { groundColour, makeTextures, themeOf } from './sprites';
 import { me as loadMe, mountPanel, runAction } from './panel';
 import { mountHud } from './hud';
 import { monsterTexKey } from './monster-tex';
-import { HIT_FX, flightAngle, flightMs, hitFx, walkFrame } from './fx';
+import { FarmView, type FarmAction } from './farm';
+import { FARM_MAP, baseMap } from '../server/farm-rules';
+import { FOOT, HIT_FX, depthAt, flightAngle, flightMs, hitFx, walkFrame } from './fx';
 import village from './village.json';
 import { COOLDOWN_MS } from '../server/rules';
 
-const MAP_NAMES: Record<string,string> = { village:'Sơn Thôn', sect:'Cửu Tiêu Tông', battlefield:'Vực Ngoại Chiến Trường', sea:'Huyết Hải', chutuoc:'Hỏa Phượng Quốc', tuyetvuc:'Tuyết Vực · Luyện Hồn Tông', thienvan:'Thiên Cơ Tinh', lathien:'Tinh Hà Vực Tinh Vực', dongphugioi:'Động Phủ Giới', tiencuong:'Thượng Giới Đại Lục', dapthien:'Cầu Đạp Thiên' };
+const MAP_NAMES: Record<string,string> = { village:'Sơn Thôn', sect:'Cửu Tiêu Tông', battlefield:'Vực Ngoại Chiến Trường', sea:'Huyết Hải', chutuoc:'Hỏa Phượng Quốc', tuyetvuc:'Tuyết Vực · Luyện Hồn Tông', thienvan:'Thiên Cơ Tinh', lathien:'Tinh Hà Vực Tinh Vực', dongphugioi:'Động Phủ Giới', tiencuong:'Thượng Giới Đại Lục', dapthien:'Cầu Đạp Thiên', nongtrai:'Nông Trại' };
 // 12 Đạo Ảnh: anim-<anim>-{down,left,right,up}-{0..3} khung đi, cast-<cast>-{attack,cast,meditate,life}-{0..3}
 const DAO_ANH_FORMS = [
   { name:'Lâm Nghịch', anim:'lamnghich', cast:'lamnghich' }, { name:'Uyển Nhi', anim:'uyennhi', cast:'uyennhi' },
@@ -29,12 +31,10 @@ const CHAPTER_OBJECTIVES = [
 ];
 // texture chỉ có bản procedural trong sprites.ts, không có file assets/<key>.png -> không lazy-load
 const PROCEDURAL_ONLY = new Set(['aura', 'artifact-orb', 'fx-fireball', 'tree-autumn']);
-const FOOT = 42; // a character's feet are this far below its centre
-const depthAt = (y: number) => 5 + y / 1000;
 // shortcut: FIT leaves bars on windows narrower than 16:10 or wider than 2:1 (the map is 1600 px wide), enlarge the maps to go wider
 const MAX_VIEW_W = 1600;
 const viewWidth = () => Math.round(Phaser.Math.Clamp(800 * window.innerWidth / window.innerHeight, 1280, MAX_VIEW_W));
-const VILLAGERS: Record<string, string> = { 'npc-truong': 'npc3-sect-10', 'npc-ly': 'npc3-sect-12', 'npc-thuong': 'npc3-town-10', 'npc-vuong': 'donghua-nu-9' };
+const VILLAGERS: Record<string, string> = { 'npc-truong': 'npc3-sect-10', 'npc-ly': 'npc3-sect-12', 'npc-thuong': 'npc3-town-10', 'npc-vuong': 'donghua-nu-9', 'npc-laonong': 'npc3-town-9' };
 const KEY_ACTIONS: Record<string, string> = { SPACE: 'normal', ONE: 'q', TWO: 'w', THREE: 'e', FOUR: 'r', G: 'artifact', H: 'pill', F: 'interact', V: 'outfit', X: 'meditate',
   T: 'farm', P: 'pvp', B: 'boss', C: 'char', J: 'keys', I: 'bag', E: 'bag', K: 'cultivate', L: 'quest', M: 'music', ESC: 'escape' };
 const TYPE = { fontFamily: '"Alegreya Sans"', fontStyle: '500' };
@@ -56,6 +56,7 @@ class WorldScene extends Phaser.Scene {
   meditating = false; lastMeditateFrame = -1; lastMoveAt = 0; pendingSyncState = false;
   storyInfo?: { chapter: number; total: number; current: string; daoAnh?: string[]; activeDaoAnh?: string };
   openTab!: (tab: string) => void;
+  farm = new FarmView(this); farmBusy = false;
   pos = { x: 0, y: 0 }; posMap = ''; nextSendAt = 0; // vị trí dự đoán phía client của chính mình, server vẫn quyết định
   dialogueNpcId = ''; pillBusy = false; nextPromptCheck = 0;
   preload() {
@@ -161,7 +162,9 @@ class WorldScene extends Phaser.Scene {
     window.addEventListener('cuutieu-api-success', (e: any) => {
       if (this.room) this.room.send('syncState'); else this.pendingSyncState = true;
       const path = String(e.detail?.path || '');
-      if (path.includes('/gather/fish') || path.includes('/cave/plant')) this.castLife();
+      if (path.includes('/gather/fish') || path.includes('/cave/plant') || path.includes('/farm/plant') || path.includes('/farm/harvest')) this.castLife();
+      this.farm.apply(e.detail.data);
+      if (path.includes('/farm/') && e.detail.data?.message) this.showToast(e.detail.data.message);
       if (path.includes('/daoanh/activate')) this.wearDaoAnh(DAO_ANH_FORMS.findIndex(f => f.name === e.detail.body?.name));
       void this.fetchStory(); void this.countPills(); // chính tuyến và túi đồ có thể vừa đổi
     });
@@ -210,9 +213,10 @@ class WorldScene extends Phaser.Scene {
   }
   renderWorld(map: string) {
     this.worldObjects.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); }); this.worldObjects = [];
-    this.hud.place(MAP_NAMES[map] || (map.startsWith('bicanh:') ? 'Bí Cảnh' : map));
-    if (map === 'village') this.renderVillage(); else this.renderScatter(map);
-    this.renderInhabitants(map);
+    this.hud.place(MAP_NAMES[baseMap(map)] || (map.startsWith('bicanh:') ? 'Bí Cảnh' : map));
+    this.farm.leave();
+    if (map === 'village') this.renderVillage(); else if (baseMap(map) === FARM_MAP) void this.farm.enter(); else this.renderScatter(map);
+    this.renderInhabitants(baseMap(map));
   }
   // Hand-placed scene: layout in village.json, art built by design/dung-son-thon.py from the same file.
   renderVillage() {
@@ -382,7 +386,7 @@ class WorldScene extends Phaser.Scene {
     this.worldObjects.push(glow);
   }
   renderInhabitants(map: string) {
-    const inVillage = map === 'village', labelDepth = 8.5; // names stay above roofs and the night overlay (8)
+    const inVillage = map === 'village' || map === FARM_MAP, labelDepth = 8.5; // names stay above roofs and the night overlay (8)
     const st: any = this.room!.state;
     st.portals.forEach((p: any) => { if (p.map !== map) return;
       this.worldObjects.push(this.lazyImg(p.x, p.y, 'portal').setDepth(-1).setScale(0.5));
@@ -572,7 +576,7 @@ class WorldScene extends Phaser.Scene {
     const me: any = st.players.get(this.room.sessionId); if (!me) return null;
     let best: any = null, bestDist = 1e9;
     st.npcs.forEach((n: any) => {
-      if (n.map !== me.map) return;
+      if (n.map !== baseMap(me.map)) return;
       const d = Math.hypot(n.x - me.x, n.y - me.y);
       if (d < bestDist) { bestDist = d; best = n; }
     });
@@ -584,7 +588,7 @@ class WorldScene extends Phaser.Scene {
     const me: any = st.players.get(this.room.sessionId); if (!me) return null;
     let best: any = null, bestDist = 1e9;
     st.portals.forEach((pt: any) => {
-      if (pt.map !== me.map) return;
+      if (pt.map !== baseMap(me.map)) return;
       const d = Math.hypot(pt.x - me.x, pt.y - me.y);
       if (d < bestDist) { bestDist = d; best = pt; }
     });
@@ -594,7 +598,22 @@ class WorldScene extends Phaser.Scene {
     if (this.hud.talking) { this.closeDialogue(); return; }
     const near = this.nearestNpc(), gate = this.nearestPortal();
     if (near && near.dist <= 115 && (!gate || gate.dist > 120 || near.dist <= gate.dist)) this.openDialogue(near.npc);
-    else this.room?.send('travel');
+    else {
+      const spot = gate && gate.dist <= 120 ? undefined : this.farmSpot();
+      if (!spot) this.room?.send('travel');
+      else if (spot.primary) void this.runFarm(spot.primary); // otherwise the prompt only informs, for example how long a crop still needs
+    }
+  }
+  farmSpot() {
+    const me: any = this.room?.state.players.get(this.room.sessionId);
+    return me && baseMap(me.map) === FARM_MAP ? this.farm.spot(this.pos.x, this.pos.y) : undefined;
+  }
+  async runFarm(action: FarmAction) {
+    if (this.farmBusy) return; // a second press would act on what the first one is about to change
+    this.farmBusy = true;
+    this.farm.used(action);
+    if (!await runAction('Nông trại', action.path, action.body)) this.showToast('Chưa làm được, xem lý do trong khung chat');
+    this.farmBusy = false;
   }
   openDialogue(npc: any) {
     this.dialogueNpcId = npc.id;
@@ -624,13 +643,18 @@ class WorldScene extends Phaser.Scene {
     if (!this.room) return;
     const near = this.nearestNpc(), gate = this.nearestPortal();
     if (this.hud.talking) { // đi xa NPC đang thoại thì tự đóng
-      if (near && near.npc.id === this.dialogueNpcId && near.dist <= 175) return;
+      if (near && near.npc.id === this.dialogueNpcId && near.dist <= 175) { this.hud.choices([]); return; }
       this.closeDialogue();
     }
-    if (near && near.dist <= 115 && (!gate || gate.dist > 120 || near.dist <= gate.dist)) this.hud.prompt(`Nói chuyện với ${near.npc.name}`);
-    else this.hud.prompt(gate && gate.dist <= 120 ? `Qua cổng tới ${gate.portal.label}` : '');
+    const atGate = !!gate && gate.dist <= 120, talk = !!near && near.dist <= 115 && (!atGate || near.dist <= gate.dist);
+    const spot = talk || atGate ? undefined : this.farmSpot();
+    this.hud.choices(spot?.choices ?? [], i => void this.runFarm(spot!.choices[i]));
+    if (talk) this.hud.prompt(`Nói chuyện với ${near.npc.name}`);
+    else if (atGate) this.hud.prompt(`Qua cổng tới ${gate.portal.label}`);
+    else this.hud.prompt(spot?.text ?? '', !!spot && !spot.primary);
   }
   tickClock() {
+    this.farm.tick();
     const now = new Date();
     const gameMin = (now.getHours() * 60 + now.getMinutes()) % (24 * 60);
     const hh = Math.floor(gameMin / 60), mm = gameMin % 60;
@@ -641,7 +665,7 @@ class WorldScene extends Phaser.Scene {
   }
   drawMinimap() {
     const st: any = this.room?.state, me: any = st?.players.get(this.room!.sessionId); if (!me) return;
-    this.hud.minimap(me, st, me.map === 'village' ? this.textures.get('village/ground').getSourceImage() as HTMLImageElement : undefined, groundColour(me.map));
+    this.hud.minimap(me, st, me.map === 'village' ? this.textures.get('village/ground').getSourceImage() as HTMLImageElement : baseMap(me.map) === FARM_MAP ? this.farm.ground : undefined, groundColour(me.map));
   }
   toggleMusic() {
     if (this.musicOn) { this.musicOn = false; clearInterval(this.musicTimer); this.audioCtx?.close(); this.audioCtx = undefined; return; }

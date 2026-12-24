@@ -2,6 +2,7 @@
 // Every value goes through textContent, because names and talk come from other players and the server.
 import { COOLDOWN_MS, SKILLS, TOP_LAYER, realmProgress } from '../server/rules';
 import { REALMS } from '../server/stats';
+import { baseMap } from '../server/farm-rules';
 import village from './village.json';
 
 export const hudIcon = (name: string) => `assets/hud/${name}.webp`;
@@ -24,6 +25,8 @@ const make = (tag: string, text = '', cls = '') => { const n = document.createEl
 /** `run` receives the action name of a pressed HUD button; keys go through the same names. */
 export function mountHud(run: (action: string) => void) {
   const hud = $('hud'), sheetBox = $('to'), talk = $('thoai'), prompt = $('goi');
+  const choiceBox = $('chon');
+  let onPick: (index: number) => void = () => {}, choiceKey = '';
   let weapon = '', beads = -1, ground: HTMLCanvasElement | undefined, groundKey = '';
 
   const press = (e: Event) => (e.target as Element).closest<HTMLElement>('[data-do]');
@@ -104,7 +107,20 @@ export function mountHud(run: (action: string) => void) {
     },
     place(name: string) { put($('hudmap'), name); },
     time(text: string) { put($('hudtime'), text); },
-    prompt(text: string) { prompt.hidden = !text; if (text) put(prompt.lastElementChild!, text); },
+    /** `info` drops the F key: there is nothing to press. */
+    prompt(text: string, info = false) { prompt.hidden = !text; prompt.classList.toggle('tin', info); if (text) put(prompt.lastElementChild!, text); },
+    /** Buttons above the prompt for places that offer more than one action. */
+    choices(list: { label: string }[], pick: (index: number) => void = () => {}) {
+      onPick = pick;
+      const key = list.map(x => x.label).join('|');
+      if (key === choiceKey) return;
+      choiceKey = key; choiceBox.hidden = !list.length;
+      choiceBox.replaceChildren(...list.map((x, i) => {
+        const b = make('button', x.label, 'lam') as HTMLButtonElement; b.type = 'button';
+        b.onclick = () => onPick(i);
+        return b;
+      }));
+    },
     talk(name: string, role: string, line: string, reward: string, step: string) {
       put($('thoainame'), name); put($('thoairole'), role); put($('thoailine'), line);
       put($('thoaithuong'), reward); $('thoaithuong').hidden = !reward; put($('thoaibuoc'), step);
@@ -121,7 +137,7 @@ export function mountHud(run: (action: string) => void) {
     minimap(me: any, state: any, image: CanvasImageSource | undefined, colour: string) {
       const canvas = $('nho') as HTMLCanvasElement, w = Math.round(canvas.clientWidth * devicePixelRatio), h = Math.round(canvas.clientHeight * devicePixelRatio);
       if (!w || !h) return;
-      const g = canvas.getContext('2d')!, X = (x: number) => x / 1600 * w, Y = (y: number) => y / 1100 * h, key = `${me.map} ${w} ${h}`;
+      const g = canvas.getContext('2d')!, X = (x: number) => x / 1600 * w, Y = (y: number) => y / 1100 * h, key = `${me.map} ${w} ${h} ${!!image}`;
       if (key !== groundKey) {
         groundKey = key; canvas.width = w; canvas.height = h;
         ground = document.createElement('canvas'); ground.width = w; ground.height = h;
@@ -129,13 +145,13 @@ export function mountHud(run: (action: string) => void) {
         b.fillStyle = colour; b.fillRect(0, 0, w, h);
         if (image) {
           b.drawImage(image, 0, 0, w, h); b.fillStyle = '#3b2a20';
-          for (const [name, x, y] of village.scenery as [string, number, number, number][])
+          if (me.map === 'village') for (const [name, x, y] of village.scenery as [string, number, number, number][])
             if (name.startsWith('building')) b.fillRect(X(x - 55), Y(y - 75), X(110), Y(75));
         }
       }
       g.drawImage(ground!, 0, 0);
       const dot = (o: any, fill: string, r: number) => {
-        if (o.map !== me.map) return;
+        if (o.map !== me.map && o.map !== baseMap(me.map)) return; // portals and people of the farm carry its bare name
         g.fillStyle = fill; g.strokeStyle = '#10251f'; g.lineWidth = 1.5 * devicePixelRatio;
         g.beginPath(); g.arc(X(o.x), Y(o.y), r * devicePixelRatio, 0, 7); g.fill(); g.stroke();
       };

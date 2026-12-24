@@ -1,5 +1,8 @@
 // No Phaser import here: test/fx.test.mjs loads this file directly.
 
+export const FOOT = 42; // a character's feet are this far below its centre
+export const depthAt = (y: number) => 5 + y / 1000;
+
 /** Art shown where a skill lands. Fixed per weapon and skill, so a move always looks the same. */
 export const HIT_FX: Record<string, { normal: string; q: string; w: string; r: string }> = {
   'Kiếm': { normal: 'fxwater-11', q: 'fxdark-15', w: 'fxdark-4', r: 'fx-swordarray' },

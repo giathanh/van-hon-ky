@@ -2,6 +2,8 @@
 // Every value goes through textContent, because names, mails and listings are typed by other players.
 
 import { hudIcon, KEYS, weaponIcons } from './hud';
+import { FARM_ART, ITEM_ART } from './farm-art';
+import { ANIMALS, CROPS, FARM_PRICES, FERTILIZE_COST, MILK_TASK_GOAL, MILK_TASK_REWARD, PEN_SIZE, PLOTS, animalSellValue, beastStage, cropStage, expandCost, todayKey, type Farm } from '../server/farm-rules';
 
 /** `act` sends a room message instead of calling the API. */
 type Action = { label: string; body?: Record<string, unknown> } & ({ path: string; act?: undefined } | { path?: undefined; act: [string, string?] });
@@ -88,7 +90,7 @@ const TABS: Record<string, () => Promise<Row[]>> = {
     const effect = (pill: string) => r.recipes[pill].cultivation ? `Tăng ${r.recipes[pill].cultivation} tu vi.` : 'Hồi đầy khí huyết, dùng nhanh bằng phím H.';
     return [{ bag: {
       'Vật phẩm': Object.entries(have).filter(([, n]) => n > 0).map(([name, n]) => ({
-        name, icon: ICONS[name] ?? 'item4-10', badge: String(n), text: r.recipes[name] ? effect(name) : SOURCES[name] ?? 'Mua bán được ở tab Chợ.',
+        name, icon: ICONS[name] ?? ITEM_ART[name] ?? 'item4-10', badge: String(n), text: r.recipes[name] ? effect(name) : SOURCES[name] ?? (FARM_PRICES[name] ? `Nông sản, bán ${FARM_PRICES[name]} Linh Thạch mỗi cái ở tab Nông trại.` : 'Mua bán được ở tab Chợ.'),
         actions: r.recipes[name] ? [{ label: 'Dùng', path: '/life/alchemy/use', body: { pill: name } }] : [] })),
       'Trang bị': Object.entries(SLOTS).map(([slot, label]) => {
         const item = c.state.equipment?.[slot];
@@ -127,6 +129,39 @@ const TABS: Record<string, () => Promise<Row[]>> = {
           { label: 'Cho ăn', path: '/life/beasts/feed', body: { name: x.name } },
           ...(x.name === b.activeBeast ? [] : [{ label: 'Cho theo', path: '/life/beasts/active', body: { name: x.name } }])] };
       }),
+    ];
+  },
+  'Nông trại': async () => {
+    const [{ farm, now }, c] = await Promise.all([get('/farm') as Promise<{ farm: Farm; now: number }>, me()]);
+    const plots = farm.plots, ripe = plots.filter(p => p && cropStage(p, now) === 'chin').length, have: Record<string, number> = c.state.inventory ?? {};
+    const needWater = plots.filter(p => p && cropStage(p, now) !== 'chin' && !p.watered).length;
+    const needFert = plots.filter(p => p && cropStage(p, now) !== 'chin' && !p.fertilized).length;
+    const today = todayKey(now), milkTask = farm.milkTask?.date === today ? farm.milkTask : { date: today, count: 0, claimed: false };
+    const minutes = (ms: number) => `${ms / 60_000} phút`;
+    const stockRows: Row[] = Object.entries(FARM_PRICES).filter(([item]) => have[item] > 0).map(([item, price]): Row => ({
+      text: `Kho: ${have[item]} ${item}, giá ${price} LT mỗi cái`, actions: [{ label: `Bán hết (+${have[item] * price} LT)`, path: '/farm/sell', body: { item } }] }));
+    return [
+      { text: `Ruộng: ${plots.length}/${PLOTS.length} ô, ${plots.filter(p => !p).length} ô trống, ${ripe} ô chín. Tưới nước (-30% giờ, miễn phí), bón phân (${FERTILIZE_COST} LT/ô, -25% giờ & +1 sản lượng).`, actions: [
+        ...(needWater ? [{ label: `Tưới nước (${needWater})`, path: '/farm/water' }] : []),
+        ...(needFert ? [{ label: `Bón phân (${needFert} · ${needFert * FERTILIZE_COST} LT)`, path: '/farm/fertilize' }] : []),
+        { label: 'Thu hoạch tất cả', path: '/farm/harvest' },
+        ...(plots.length < PLOTS.length ? [{ label: `Khai hoang (${expandCost(plots.length)} LT)`, path: '/farm/expand' }] : [])] },
+      { text: 'Gieo mọi ô trống', actions: Object.entries(CROPS).map(([crop, x]) => ({ label: `${crop} · ${x.seed} LT · ${minutes(x.ms)}`, path: '/farm/plant', body: { crop } })) },
+      { text: `Nhiệm vụ vắt sữa Bò hôm nay: ${Math.min(milkTask.count, MILK_TASK_GOAL)}/${MILK_TASK_GOAL} lần (+${MILK_TASK_REWARD} LT)${milkTask.claimed ? ' (đã nhận)' : ''}`,
+        actions: !milkTask.claimed && milkTask.count >= MILK_TASK_GOAL ? [{ label: `Nhận +${MILK_TASK_REWARD} LT`, path: '/farm/task/milk' }] : [] },
+      ...Object.entries(ANIMALS).map(([animal, x]): Row => {
+        const pen = farm.animals[animal] ?? [], count = (s: string) => pen.filter(b => beastStage(b, now, x) === s).length, body = { animal };
+        const oldCount = count('gia');
+        const oldNote = x.maxEggs ? ` · ${oldCount} già (đẻ tối đa ${x.maxEggs} lứa)` : '';
+        const collectLabel = animal === 'Bò' ? 'Vắt sữa' : animal === 'Gà' ? 'Lấy trứng' : 'Thu';
+        const sellTarget = x.sellPrice && pen.length ? (pen.find(b => beastStage(b, now, x) === 'gia') ?? pen[0]) : undefined;
+        return { text: `${animal} ${pen.length}/${PEN_SIZE}: ${count('doi')} đói, ${count('an')} đang nuôi, ${count('xong')} thu được${oldNote}. Ăn ${x.feedAmount} ${x.feed}, sau ${minutes(x.ms)} cho ${x.yield} ${x.product}${x.once ? ' rồi xuất chuồng' : ''}.`, actions: [
+          ...(count('xong') ? [{ label: collectLabel, path: '/farm/animal/collect', body }] : []),
+          ...(count('doi') ? [{ label: 'Cho ăn', path: '/farm/animal/feed', body }] : []),
+          ...(sellTarget ? [{ label: `Bán ${beastStage(sellTarget, now, x) === 'gia' ? 'gà già' : animal.toLowerCase()} (+${animalSellValue(x, sellTarget)} LT)`, path: '/farm/animal/sell', body }] : []),
+          ...(pen.length < PEN_SIZE ? [{ label: `Mua (${x.cost} LT)`, path: '/farm/animal/buy', body }] : [])] };
+      }),
+      ...(stockRows.length ? stockRows : [{ text: 'Kho nông sản: chưa có gì để bán — thu hoạch xong sẽ hiện nút Bán hết tại đây.' }]),
     ];
   },
   'Đạo Ảnh': async () => {
@@ -218,7 +253,7 @@ export async function runAction(label: string, path: string, body: Record<string
   try {
     const data = await call('POST', path, body);
     notice(`${label}: ${summarize(data)}`);
-    window.dispatchEvent(new CustomEvent('cuutieu-api-success', { detail: { path: '/api' + path, body } }));
+    window.dispatchEvent(new CustomEvent('cuutieu-api-success', { detail: { path: '/api' + path, body, data } }));
     return true;
   } catch (e) { notice(`${label}: ${(e as Error).message}`); return false; }
 }
@@ -260,7 +295,7 @@ export function mountPanel(stones: () => number, press: (action: string) => void
     };
     return b;
   };
-  const picture = (name: string) => { const img = el('img'); img.src = hudIcon(name); img.alt = ''; return img; };
+  const picture = (name: string) => { const img = el('img'); img.src = FARM_ART[name] ?? hudIcon(name); img.alt = ''; return img; };
   const renderBag = (bag: Record<string, Item[]>): Node => {
     const box = el('div'), shelves = el('div', '', 'the'), grid = el('div', '', 'luoi'), detail = el('div', '', 'ta');
     const draw = () => {
