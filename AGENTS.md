@@ -122,6 +122,13 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 - Commit theo [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). `type` được dùng: `feat`, `fix`, `build`, `chore`, `ci`, `docs`, `style`, `refactor`, `perf`, `test`, `revert`.
 - Nhánh theo [Conventional Branch 1.1.0](https://conventionalbranch.org/). `type` được dùng: `feature/` hoặc `feat/`, `bugfix/` hoặc `fix/`, `hotfix/`, `release/`, `chore/`; nhánh do AI agent tạo dùng thêm `ai/`, `claude/`, `codex/`, `copilot/`, `cursor/`. Có số ticket thì đưa vào tên, ví dụ `feature/issue-123-new-login`.
 - **Ngôn ngữ bắt buộc (tiếng Anh)**: mọi tên nhánh (branch name), commit message, và comment (comment trong code, PR/issue comment) do agent tạo phải viết bằng **tiếng Anh** (không dùng tiếng Việt có dấu hoặc không dấu).
+- **Artifacts bắt buộc khi tạo PR**: mọi PR do agent tạo phải có bằng chứng lấy từ đúng code của PR, đăng ở cả tab **Artifacts** của PR và mục `## Artifacts` trong mô tả:
+  - Thay đổi nhìn thấy được (gameplay, HUD, bản đồ, hiệu ứng): ảnh chụp màn hình, thêm GIF hoặc video nếu là chuyển động; sửa giao diện có sẵn thì kèm ảnh trước và sau.
+  - Thay đổi không nhìn thấy được (server, DB, build): phần kết quả chính của lệnh đã chạy (`pnpm test`, `node test/load.mjs`, output của API). PR chỉ sửa tài liệu thì ghi `N/A` kèm lý do trong mô tả, không cần đăng lên tab.
+  - Đăng lên tab: viết báo cáo Markdown bằng tiếng Anh rồi chạy `gh pr-artifact publish <PR> --name verification-report --body-file report.md --attach ./demo.mp4`. Mọi ảnh và video đính kèm phải được nhắc tới trong báo cáo. Push thêm commit làm đổi kết quả thì đăng lại cùng `--name` để cập nhật.
+  - Đưa ảnh và video vào mô tả: `gh pr edit <PR> --body-file body.md --attach ./demo.mp4`.
+  - Lệnh `gh pr-artifact` cần extension `github/gh-pr-artifact` (public preview). Chưa có thì hỏi người dùng trước khi cài; không dùng được thì vẫn giữ mục trong mô tả và báo người dùng.
+  - Không dùng đường dẫn trên máy cá nhân, không commit ảnh và video vào nhánh code. Không để lộ token, email hoặc dữ liệu người chơi thật.
 
 ## Quy trình sửa & kiểm tra
 
