@@ -5,14 +5,19 @@ import { hudIcon, KEYS, weaponIcons } from './hud';
 import { FARM_ART, ITEM_ART } from './farm-art';
 import { ANIMALS, CROPS, FARM_PRICES, FERTILIZE_COST, MILK_TASK_GOAL, MILK_TASK_REWARD, PEN_SIZE, PLOTS, animalSellValue, beastStage, cropStage, expandCost, todayKey, type Farm } from '../server/farm-rules';
 
-/** `act` sends a room message instead of calling the API. */
-type Action = { label: string; body?: Record<string, unknown> } & ({ path: string; act?: undefined } | { path?: undefined; act: [string, string?] });
+/** `act` sends a room message instead of calling the API. `quiet` is a secondary button, `on` marks the choice already taken. */
+type Action = { label: string; body?: Record<string, unknown>; quiet?: boolean; on?: boolean; off?: boolean }
+  & ({ path: string; act?: undefined } | { path?: undefined; act: [string, string?] });
 type Field = { name: string; label: string; type?: 'number' | 'email' | 'password'; options?: string[]; optional?: boolean };
 type Item = { name: string; icon: string; badge?: string; text: string; empty?: boolean; actions?: Action[] };
+/** One thing in the panel. `half` cards sit two to a line; `chips` are the choices under the text. */
+type Card = { title: string; text?: string; icon?: string; tag?: string; on?: boolean; half?: boolean; meters?: [label: string, have: number, need: number][]; chips?: Action[]; actions?: Action[] };
 type Row =
   | { bag: Record<string, Item[]> }
   | { keys: typeof KEYS }
-  | { text: string; actions?: Action[] }
+  | { head: string; note?: string }
+  | { rank: number; title: string; text: string; value: string; on?: boolean }
+  | Card
   | { form: string; path: string; fields: Field[]; submit: string };
 
 /** These three have their own button on the menu bar, so the "Nhiều hơn" grid leaves them out. */
@@ -47,47 +52,64 @@ const YI_JING = ['Sinh Tử', 'Nhân Quả', 'Chân Giả', 'Luân Hồi', 'Sát
 const ORIGINS = ['Kim', 'Mộc', 'Thủy', 'Hỏa', 'Thổ', 'Lôi', 'Sinh Tử', 'Nhân Quả', 'Thái Sơ'];
 const HOA_PHAM = ['Làm thợ điêu khắc', 'Mở quán trà', 'Dạy học sơn thôn', 'Ngắm tuyết hóa phàm'];
 const ARTIFACTS = ['Nghịch Mệnh Châu', 'Phá Hồn Tiên', 'Phong Tiên Ấn'];
+const BAR_ICONS: Record<string, string> = { 'Nhiệm vụ': 'ui4-10', 'Tu luyện': 'ui4-5', 'Túi đồ': 'ui4-7' };
+const BEASTS: Record<string, string> = { 'Bò': 'bo', 'Gà': 'ga', 'Heo': 'heo', 'Dê': 'de' };
+const menuArt = (name: string) => MENU_ART[`./menu/${MENU_ICONS[name]}.webp`];
+const itemIcon = (name: string) => ICONS[name] ?? ITEM_ART[name] ?? 'item4-10';
 
 const TABS: Record<string, () => Promise<Row[]>> = {
   'Nhiệm vụ': async () => {
     const [q, story, c] = await Promise.all([get('/extras/quests'), get('/progression/story'), me()]);
-    const quest = (label: string, kind: 'daily' | 'weekly'): Row => ({
-      text: `${label}: ${Math.min(q[kind].doneKills, q[kind].kills)}/${q[kind].kills} quái, ${Math.min(q[kind].doneHerbs, q[kind].herbs)}/${q[kind].herbs} Linh Thảo`
-        + (q[kind].claimed ? ' (đã nhận)' : ''),
-      actions: q[kind].claimed ? [] : [{ label: 'Nhận thưởng', path: '/extras/quests/claim', body: { kind } }],
-    });
+    const quest = (title: string, kind: 'daily' | 'weekly'): Row => {
+      const x = q[kind], done = x.doneKills >= x.kills && x.doneHerbs >= x.herbs;
+      return { title, icon: 'ui4-10', tag: x.claimed ? 'Đã nhận' : done ? 'Hoàn thành' : undefined, on: done && !x.claimed,
+        text: `Thưởng ${x.reward} Linh Thạch và ${x.reward} tu vi.`,
+        meters: [['Hạ quái', x.doneKills, x.kills], ['Linh Thảo', x.doneHerbs, x.herbs]],
+        actions: x.claimed ? [] : [{ label: 'Nhận thưởng', path: '/extras/quests/claim', body: { kind }, off: !done }] };
+    };
     return [
-      { text: `Chính tuyến ${Math.min(story.chapter, story.total)}/${story.total}: ${story.current}`, actions: [{ label: 'Nhận thưởng chương', path: '/progression/story/claim' }] },
+      { title: 'Chính tuyến', icon: 'item4-10', text: story.current, meters: [['Chương', story.chapter, story.total]],
+        actions: [{ label: 'Nhận thưởng chương', path: '/progression/story/claim' }] },
+      { head: 'Định kỳ' },
+      { title: 'Điểm danh', icon: 'ui4-7', text: 'Mỗi ngày một lần. Đi liền nhiều ngày, thưởng càng lớn (tối đa 7).', actions: [{ label: 'Điểm danh', path: '/extras/checkin' }] },
       quest('Nhiệm vụ ngày', 'daily'), quest('Nhiệm vụ tuần', 'weekly'),
-      { text: 'Điểm danh mỗi ngày', actions: [{ label: 'Điểm danh', path: '/extras/checkin' }] },
-      c.state.sect ? { text: `Nhiệm vụ tông môn: nộp 2 Linh Thảo cho ${c.state.sect}`, actions: [{ label: 'Nộp', path: '/social/sect/task' }] }
-        : { text: 'Nhiệm vụ tông môn: bái nhập tông môn ở mục Tông & bang để mở' },
+      c.state.sect ? { title: 'Nhiệm vụ tông môn', icon: 'ui4-3', text: `Nộp 2 Linh Thảo cho ${c.state.sect}.`, actions: [{ label: 'Nộp', path: '/social/sect/task' }] }
+        : { title: 'Nhiệm vụ tông môn', icon: 'ui4-3', tag: 'Chưa mở', text: 'Bái nhập tông môn ở mục Tông & bang để mở.' },
     ];
   },
   'Hằng ngày': async () => {
-    const c = await me();
+    const c = await me(), have: Record<string, number> = c.state.inventory ?? {};
     return [
-      { text: 'Thu thập (chờ 5 giây mỗi lần)', actions: [
-        { label: 'Câu cá', path: '/extras/gather/fish' }, { label: 'Hái linh thảo', path: '/extras/gather/herb' }] },
-      { text: 'Kỳ ngộ (chờ 60 giây)', actions: [{ label: 'Tìm kỳ ngộ', path: '/extras/cultivation/encounter' }] },
-      { text: 'Bí cảnh (chờ 10 phút kể từ khi vào)', actions: [
-        { label: 'Vào', act: ['dungeon', 'enter'] }, { label: 'Mở rương', act: ['dungeon', 'chest'] }, { label: 'Rời', act: ['dungeon', 'leave'] }] },
-      { text: `Danh hiệu: ${c.state.title || 'chưa đeo'} (tăng chỉ số khi đeo)`, actions: [{ label: 'Nhận thành tựu', path: '/extras/achievements/claim' },
-        ...(c.state.titles ?? []).filter((t: string) => t !== c.state.title).map((title: string) => ({ label: `Đeo ${title}`, path: '/extras/achievements/wear', body: { title } }))] },
+      { head: 'Thu thập', note: 'chờ 5 giây mỗi lần' },
+      { half: true, title: 'Câu cá', icon: 'item4-5', text: `Linh Ngư, đang có ${have['Linh Ngư'] ?? 0}`, actions: [{ label: 'Thả câu', path: '/extras/gather/fish' }] },
+      { half: true, title: 'Hái linh thảo', icon: 'item4-2', text: `Linh Thảo, đang có ${have['Linh Thảo'] ?? 0}`, actions: [{ label: 'Hái', path: '/extras/gather/herb' }] },
+      { head: 'Phiêu lưu' },
+      { title: 'Kỳ ngộ', icon: 'item4-10', text: 'Nhận tu vi, có khi thêm Linh Thạch. Chờ 60 giây.', actions: [{ label: 'Tìm kỳ ngộ', path: '/extras/cultivation/encounter' }] },
+      { title: 'Bí cảnh', icon: 'ui2-2', text: 'Chờ 10 phút kể từ khi vào.', actions: [
+        { label: 'Vào', act: ['dungeon', 'enter'] }, { label: 'Mở rương', act: ['dungeon', 'chest'], quiet: true }, { label: 'Rời', act: ['dungeon', 'leave'], quiet: true }] },
+      { head: 'Thành tựu' },
+      { title: c.state.title || 'Chưa đeo danh hiệu', icon: 'ui4-3', text: 'Danh hiệu tăng chỉ số khi đeo.',
+        chips: (c.state.titles ?? []).map((title: string) => ({ label: title, path: '/extras/achievements/wear', body: { title }, on: title === c.state.title })),
+        actions: [{ label: 'Nhận thành tựu', path: '/extras/achievements/claim' }] },
     ];
   },
   'Tu luyện': async () => {
     const c = await me();
     const origins: string[] = c.state.origins ?? [];
     const artifact = c.state.artifact || ARTIFACTS[0];
+    const done: string[] = c.state.hoaPhamDone ?? [];
     return [
-      { text: `Cảnh giới: ${c.realm} tầng ${c.layer} · tu vi ${c.cultivation}`, actions: [{ label: 'Độ thiên kiếp', path: '/progression/tribulation' }] },
-      { text: `Pháp bảo (G): ${artifact}`, actions: ARTIFACTS.filter(n => n !== artifact).map(name => ({ label: `Đeo ${name}`, act: ['equipArtifact', name] })) },
-      { text: `Cổ Thần thể: ${c.state.bodyStar || 0}/9 sao (cần 2 Thú Cốt)`, actions: [{ label: 'Luyện thể', path: '/extras/cultivation/body' }] },
-      { text: `Cầu Đạp Thiên: ${c.state.bridge || 0}/9`, actions: [{ label: 'Vượt cầu', path: '/extras/cultivation/bridge' }] },
-      { text: `Ý Cảnh: ${c.state.yiJing || 'chưa chọn'}`, actions: YI_JING.filter(n => n !== c.state.yiJing).map(name => ({ label: name, path: '/extras/cultivation/yijing', body: { name } })) },
-      { text: `Bản Nguyên (tối đa 3): ${origins.join(', ') || 'chưa có'}`, actions: ORIGINS.map(name => ({ label: (origins.includes(name) ? '− ' : '+ ') + name, path: '/extras/cultivation/origin', body: { name } })) },
-      { text: 'Hóa phàm (mỗi trải nghiệm một lần)', actions: HOA_PHAM.filter(e => !(c.state.hoaPhamDone ?? []).includes(e)).map(experience => ({ label: experience, path: '/extras/cultivation/hoapham', body: { experience } })) },
+      { title: `${c.realm}, tầng ${c.layer}`, icon: 'ui4-5', text: `Tu vi ${c.cultivation.toLocaleString('vi')}`, actions: [{ label: 'Độ thiên kiếp', path: '/progression/tribulation' }] },
+      { head: 'Rèn luyện' },
+      { title: 'Cổ Thần thể', icon: 'item4-6', text: 'Mỗi lần luyện cần 2 Thú Cốt.', meters: [['Sao', c.state.bodyStar || 0, 9]], actions: [{ label: 'Luyện thể', path: '/extras/cultivation/body' }] },
+      { title: 'Cầu Đạp Thiên', icon: 'ui4-3', meters: [['Cầu', c.state.bridge || 0, 9]], actions: [{ label: 'Vượt cầu', path: '/extras/cultivation/bridge' }] },
+      { head: 'Đạo pháp' },
+      { title: 'Pháp bảo (G)', icon: 'icon-ding', chips: ARTIFACTS.map(name => ({ label: name, act: ['equipArtifact', name], on: name === artifact })) },
+      { title: 'Ý Cảnh', text: c.state.yiJing ? undefined : 'Chưa chọn', chips: YI_JING.map(name => ({ label: name, path: '/extras/cultivation/yijing', body: { name }, on: name === c.state.yiJing })) },
+      { title: 'Bản Nguyên', tag: `${origins.length}/3`, text: 'Chọn tối đa 3, bấm lại để bỏ.',
+        chips: ORIGINS.map(name => ({ label: name, path: '/extras/cultivation/origin', body: { name }, on: origins.includes(name) })) },
+      { title: 'Hóa phàm', text: 'Mỗi trải nghiệm một lần.', tag: `${done.length}/${HOA_PHAM.length}`,
+        chips: HOA_PHAM.map(experience => ({ label: experience, path: '/extras/cultivation/hoapham', body: { experience }, on: done.includes(experience), off: done.includes(experience) })) },
     ];
   },
   'Túi đồ': async () => {
@@ -96,7 +118,7 @@ const TABS: Record<string, () => Promise<Row[]>> = {
     const effect = (pill: string) => r.recipes[pill].cultivation ? `Tăng ${r.recipes[pill].cultivation} tu vi.` : 'Hồi đầy khí huyết, dùng nhanh bằng phím H.';
     return [{ bag: {
       'Vật phẩm': Object.entries(have).filter(([, n]) => n > 0).map(([name, n]) => ({
-        name, icon: ICONS[name] ?? ITEM_ART[name] ?? 'item4-10', badge: String(n), text: r.recipes[name] ? effect(name) : SOURCES[name] ?? (FARM_PRICES[name] ? `Nông sản, bán ${FARM_PRICES[name]} Linh Thạch mỗi cái ở mục Nông trại.` : 'Mua bán được ở mục Chợ.'),
+        name, icon: itemIcon(name), badge: String(n), text: r.recipes[name] ? effect(name) : SOURCES[name] ?? (FARM_PRICES[name] ? `Nông sản, bán ${FARM_PRICES[name]} Linh Thạch mỗi cái ở mục Nông trại.` : 'Mua bán được ở mục Chợ.'),
         actions: r.recipes[name] ? [{ label: 'Dùng', path: '/life/alchemy/use', body: { pill: name } }] : [] })),
       'Trang bị': Object.entries(SLOTS).map(([slot, label]) => {
         const item = c.state.equipment?.[slot];
@@ -124,16 +146,19 @@ const TABS: Record<string, () => Promise<Row[]>> = {
     const [b, c] = await Promise.all([get('/life/beasts'), me()]);
     const plots: any[] = c.state.cave.plots;
     return [
-      { text: `Dược viên cấp ${c.state.cave.level}: ${plots.filter(Boolean).length}/${plots.length} ô đang trồng, ${plots.filter(p => p && p.readyAt <= Date.now()).length} ô chín`, actions: [
-        { label: 'Trồng (10 LT)', path: '/life/cave/plant' }, { label: 'Thu hoạch', path: '/life/cave/harvest' },
-        { label: `Nâng cấp (${c.state.cave.level * 100} LT)`, path: '/life/cave/upgrade' }] },
+      { title: `Dược viên cấp ${c.state.cave.level}`, icon: 'item4-2',
+        meters: [['Đang trồng', plots.filter(Boolean).length, plots.length], ['Đã chín', plots.filter(p => p && p.readyAt <= Date.now()).length, plots.length]],
+        actions: [{ label: 'Trồng (10 LT)', path: '/life/cave/plant' }, { label: 'Thu hoạch', path: '/life/cave/harvest' },
+          { label: `Nâng cấp (${c.state.cave.level * 100} LT)`, path: '/life/cave/upgrade', quiet: true }] },
+      { head: 'Linh thú' },
       ...b.beasts.map((x: any): Row => {
         const extraLv = Math.max(0, (x.level || 1) - 1);
         const stageAtk = x.stage === 'Tiến hóa' ? 8 : x.stage === 'Trưởng thành' ? 4 : 0;
-        const atk = extraLv * 2 + stageAtk, hp = extraLv * 15 + stageAtk * 5;
-        return { text: `${x.name} cấp ${x.level} · ${x.stage} · thân mật ${x.intimacy}${atk || hp ? ` (+${atk} công, +${hp} HP)` : ''}${x.name === b.activeBeast ? ' (đang theo)' : ''}`, actions: [
+        const atk = extraLv * 2 + stageAtk, hp = extraLv * 15 + stageAtk * 5, active = x.name === b.activeBeast;
+        return { title: x.name, tag: active ? 'Đang theo' : undefined, on: active,
+          text: `Cấp ${x.level} · ${x.stage} · thân mật ${x.intimacy}${atk || hp ? ` · +${atk} công, +${hp} HP` : ''}`, actions: [
           { label: 'Cho ăn', path: '/life/beasts/feed', body: { name: x.name } },
-          ...(x.name === b.activeBeast ? [] : [{ label: 'Cho theo', path: '/life/beasts/active', body: { name: x.name } }])] };
+          ...(active ? [] : [{ label: 'Cho theo', path: '/life/beasts/active', body: { name: x.name }, quiet: true }])] };
       }),
     ];
   },
@@ -144,100 +169,127 @@ const TABS: Record<string, () => Promise<Row[]>> = {
     const needFert = plots.filter(p => p && cropStage(p, now) !== 'chin' && !p.fertilized).length;
     const today = todayKey(now), milkTask = farm.milkTask?.date === today ? farm.milkTask : { date: today, count: 0, claimed: false };
     const minutes = (ms: number) => `${ms / 60_000} phút`;
-    const stockRows: Row[] = Object.entries(FARM_PRICES).filter(([item]) => have[item] > 0).map(([item, price]): Row => ({
-      text: `Kho: ${have[item]} ${item}, giá ${price} LT mỗi cái`, actions: [{ label: `Bán hết (+${have[item] * price} LT)`, path: '/farm/sell', body: { item } }] }));
+    const stock: Row[] = Object.entries(FARM_PRICES).filter(([item]) => have[item] > 0).map(([item, price]): Row => ({
+      half: true, title: `${have[item]} ${item}`, icon: itemIcon(item), text: `${price} LT mỗi cái`, actions: [{ label: `Bán hết (+${have[item] * price} LT)`, path: '/farm/sell', body: { item } }] }));
     return [
-      { text: `Ruộng: ${plots.length}/${PLOTS.length} ô, ${plots.filter(p => !p).length} ô trống, ${ripe} ô chín. Tưới nước (-30% giờ, miễn phí), bón phân (${FERTILIZE_COST} LT/ô, -25% giờ & +1 sản lượng).`, actions: [
+      { head: 'Ruộng' },
+      { title: `${plots.length}/${PLOTS.length} ô ruộng`, icon: 'soil', text: `Tưới nước miễn phí, giảm 30% giờ. Bón phân ${FERTILIZE_COST} LT mỗi ô, giảm 25% giờ và thêm 1 sản lượng.`,
+        meters: [['Đang trồng', plots.filter(Boolean).length, plots.length], ['Đã chín', ripe, plots.length]], actions: [
+        { label: 'Thu hoạch tất cả', path: '/farm/harvest' },
         ...(needWater ? [{ label: `Tưới nước (${needWater})`, path: '/farm/water' }] : []),
         ...(needFert ? [{ label: `Bón phân (${needFert} · ${needFert * FERTILIZE_COST} LT)`, path: '/farm/fertilize' }] : []),
-        { label: 'Thu hoạch tất cả', path: '/farm/harvest' },
-        ...(plots.length < PLOTS.length ? [{ label: `Khai hoang (${expandCost(plots.length)} LT)`, path: '/farm/expand' }] : [])] },
-      { text: 'Gieo mọi ô trống', actions: Object.entries(CROPS).map(([crop, x]) => ({ label: `${crop} · ${x.seed} LT · ${minutes(x.ms)}`, path: '/farm/plant', body: { crop } })) },
-      { text: `Nhiệm vụ vắt sữa Bò hôm nay: ${Math.min(milkTask.count, MILK_TASK_GOAL)}/${MILK_TASK_GOAL} lần (+${MILK_TASK_REWARD} LT)${milkTask.claimed ? ' (đã nhận)' : ''}`,
+        ...(plots.length < PLOTS.length ? [{ label: `Khai hoang (${expandCost(plots.length)} LT)`, path: '/farm/expand', quiet: true }] : [])] },
+      { title: 'Gieo mọi ô trống', text: `${plots.filter(p => !p).length} ô trống`,
+        chips: Object.entries(CROPS).map(([crop, x]) => ({ label: `${crop} · ${x.seed} LT · ${minutes(x.ms)}`, path: '/farm/plant', body: { crop } })) },
+      { head: 'Chuồng' },
+      { title: 'Vắt sữa Bò hôm nay', icon: 'sua-bo', text: `Thưởng ${MILK_TASK_REWARD} LT.`, tag: milkTask.claimed ? 'Đã nhận' : undefined,
+        meters: [['Số lần', milkTask.count, MILK_TASK_GOAL]],
         actions: !milkTask.claimed && milkTask.count >= MILK_TASK_GOAL ? [{ label: `Nhận +${MILK_TASK_REWARD} LT`, path: '/farm/task/milk' }] : [] },
       ...Object.entries(ANIMALS).map(([animal, x]): Row => {
         const pen = farm.animals[animal] ?? [], count = (s: string) => pen.filter(b => beastStage(b, now, x) === s).length, body = { animal };
-        const oldCount = count('gia');
-        const oldNote = x.maxEggs ? ` · ${oldCount} già (đẻ tối đa ${x.maxEggs} lứa)` : '';
+        const oldNote = x.maxEggs ? ` ${count('gia')} con già (đẻ tối đa ${x.maxEggs} lứa).` : '';
         const collectLabel = animal === 'Bò' ? 'Vắt sữa' : animal === 'Gà' ? 'Lấy trứng' : 'Thu';
         const sellTarget = x.sellPrice && pen.length ? (pen.find(b => beastStage(b, now, x) === 'gia') ?? pen[0]) : undefined;
-        return { text: `${animal} ${pen.length}/${PEN_SIZE}: ${count('doi')} đói, ${count('an')} đang nuôi, ${count('xong')} thu được${oldNote}. Ăn ${x.feedAmount} ${x.feed}, sau ${minutes(x.ms)} cho ${x.yield} ${x.product}${x.once ? ' rồi xuất chuồng' : ''}.`, actions: [
+        return { title: animal, icon: BEASTS[animal], tag: `${pen.length}/${PEN_SIZE}`, on: count('xong') > 0,
+          text: `${count('doi')} đói · ${count('an')} đang nuôi · ${count('xong')} thu được.${oldNote} Ăn ${x.feedAmount} ${x.feed}, sau ${minutes(x.ms)} cho ${x.yield} ${x.product}${x.once ? ' rồi xuất chuồng' : ''}.`, actions: [
           ...(count('xong') ? [{ label: collectLabel, path: '/farm/animal/collect', body }] : []),
           ...(count('doi') ? [{ label: 'Cho ăn', path: '/farm/animal/feed', body }] : []),
-          ...(sellTarget ? [{ label: `Bán ${beastStage(sellTarget, now, x) === 'gia' ? 'gà già' : animal.toLowerCase()} (+${animalSellValue(x, sellTarget)} LT)`, path: '/farm/animal/sell', body }] : []),
-          ...(pen.length < PEN_SIZE ? [{ label: `Mua (${x.cost} LT)`, path: '/farm/animal/buy', body }] : [])] };
+          ...(pen.length < PEN_SIZE ? [{ label: `Mua (${x.cost} LT)`, path: '/farm/animal/buy', body, quiet: true }] : []),
+          ...(sellTarget ? [{ label: `Bán ${beastStage(sellTarget, now, x) === 'gia' ? 'gà già' : animal.toLowerCase()} (+${animalSellValue(x, sellTarget)} LT)`, path: '/farm/animal/sell', body, quiet: true }] : [])] };
       }),
-      ...(stockRows.length ? stockRows : [{ text: 'Kho nông sản: chưa có gì để bán — thu hoạch xong sẽ hiện nút Bán hết tại đây.' }]),
+      { head: 'Kho nông sản' },
+      ...(stock.length ? stock : [{ title: 'Kho trống', text: 'Thu hoạch xong sẽ hiện nút Bán hết tại đây.' }]),
     ];
   },
   'Đạo Ảnh': async () => {
     const s = await get('/progression/story');
     return Object.entries<any>(s.catalog).map(([name, x]): Row => {
       const owned = s.daoAnh.includes(name), active = s.activeDaoAnh === name;
-      return { text: `${name} · ${x.daoThong}${active ? ' (đang dùng)' : owned ? '' : x.price === null ? ' (mở qua chính tuyến)' : ` · ${x.price} Linh Thạch`}`,
+      return { half: true, title: name, text: x.daoThong, on: active,
+        tag: active ? 'Đang dùng' : owned ? 'Đã có' : x.price === null ? 'Chính tuyến' : `${x.price} LT`,
         actions: active ? [] : owned ? [{ label: 'Dùng', path: '/progression/daoanh/activate', body: { name } }]
-          : x.price === null ? [] : [{ label: 'Mở', path: '/progression/daoanh/unlock', body: { name } }] };
+          : x.price === null ? [] : [{ label: 'Mở', path: '/progression/daoanh/unlock', body: { name }, quiet: true }] };
     });
   },
   'Thú cưỡi': async () => {
     const [m, c] = await Promise.all([get('/extras/mounts'), me()]);
-    const rows = (list: Record<string, number>, owned: string[], active: string | null, bonus: string): Row[] =>
-      Object.entries(list).map(([name, price]) => ({
-        text: `${name} · tốc độ +${bonus}${owned.includes(name) ? '' : ` · ${price} Linh Thạch`}`,
-        actions: [{ label: active === name ? 'Cất' : owned.includes(name) ? 'Dùng' : 'Mua', path: '/extras/mounts/buy', body: { name } }],
-      }));
-    return [...rows(m.mounts, c.state.mounts ?? [], c.state.activeMount, '50%'), ...rows(m.wings, c.state.wings ?? [], c.state.activeWing, '15%')];
+    const rows = (list: Record<string, number>, owned: string[], active: string | null): Row[] =>
+      Object.entries(list).map(([name, price]) => {
+        const using = active === name, has = owned.includes(name);
+        return { half: true, title: name, on: using, tag: using ? 'Đang dùng' : has ? 'Đã có' : `${price} LT`,
+          actions: [{ label: using ? 'Cất' : has ? 'Dùng' : 'Mua', path: '/extras/mounts/buy', body: { name }, quiet: using || !has }] };
+      });
+    return [{ head: 'Thú cưỡi', note: 'tốc độ +50%' }, ...rows(m.mounts, c.state.mounts ?? [], c.state.activeMount),
+      { head: 'Cánh', note: 'tốc độ +15%' }, ...rows(m.wings, c.state.wings ?? [], c.state.activeWing)];
   },
   'Chợ': async () => {
     const [m, a, t, c] = await Promise.all([get('/economy/market'), get('/economy/auctions'), get('/economy/trades'), me()]);
     const items = Object.entries(c.state.inventory ?? {}).filter(([, n]) => Number(n) > 0).map(([k]) => k);
     const item: Field = { name: 'item', label: 'Vật phẩm', options: items };
+    const none = (title: string): Row[] => [{ title }];
+    const listings: Row[] = m.listings.map((l: any): Row => ({ title: l.item_name, icon: itemIcon(l.item_name), tag: `${l.price} LT`, text: `Người bán: ${l.seller_name}`, actions: [
+      l.seller_character_id === c.id ? { label: 'Gỡ', path: '/economy/market/cancel', body: { id: l.id }, quiet: true } : { label: 'Mua', path: '/economy/market/buy', body: { id: l.id } }] }));
+    const auctions: Row[] = a.auctions.flatMap((x: any): Row[] => {
+      const card: Card = { title: x.item_name, icon: itemIcon(x.item_name), tag: `${x.current_bid} LT`, on: x.highest_bidder_id === c.id,
+        text: `${x.seller_name} · tới ${new Date(x.ends_at).toLocaleString('vi-VN')}${x.highest_bidder_id === c.id ? ' · bạn đang dẫn đầu' : ''}` };
+      return x.seller_character_id === c.id
+        ? [{ ...card, actions: [{ label: 'Chốt', path: '/economy/auction/close', body: { id: x.id } }] }]
+        : [card, { form: '', path: '/economy/auction/bid#' + x.id, submit: 'Trả giá', fields: [{ name: 'amount', label: 'Giá của bạn', type: 'number' }] }];
+    });
+    const trades: Row[] = t.trades.map((x: any): Row => ({ title: x.item_name, icon: itemIcon(x.item_name), tag: `${x.price} LT`, text: `${x.seller_name} → ${x.buyer_name}`, actions: [
+      ...(x.seller_character_id === c.id ? [] : [{ label: 'Nhận', path: '/economy/trade/accept', body: { id: x.id } }]),
+      { label: 'Hủy', path: '/economy/trade/cancel', body: { id: x.id }, quiet: true }] }));
     return [
-      { form: 'Đăng bán (thuế 5%)', path: '/economy/market/list', submit: 'Đăng bán', fields: [item, { name: 'price', label: 'Giá', type: 'number' }] },
-      ...m.listings.map((l: any): Row => ({ text: `${l.item_name} · ${l.price} LT · ${l.seller_name}`, actions: [
-        l.seller_character_id === c.id ? { label: 'Gỡ', path: '/economy/market/cancel', body: { id: l.id } } : { label: 'Mua', path: '/economy/market/buy', body: { id: l.id } }] })),
-      { form: 'Đấu giá', path: '/economy/auction/create', submit: 'Mở đấu giá', fields: [item, { name: 'startPrice', label: 'Giá khởi điểm', type: 'number' }] },
-      ...a.auctions.flatMap((x: any): Row[] => {
-        const text = `Đấu giá ${x.item_name} · hiện ${x.current_bid} LT · ${x.seller_name} · tới ${new Date(x.ends_at).toLocaleString('vi-VN')}${x.highest_bidder_id === c.id ? ' (bạn dẫn đầu)' : ''}`;
-        return x.seller_character_id === c.id
-          ? [{ text, actions: [{ label: 'Chốt', path: '/economy/auction/close', body: { id: x.id } }] }]
-          : [{ text }, { form: '', path: '/economy/auction/bid#' + x.id, submit: 'Trả giá', fields: [{ name: 'amount', label: 'Giá của bạn', type: 'number' }] }];
-      }),
-      { form: 'Giao dịch riêng', path: '/economy/trade/offer', submit: 'Gửi đề nghị', fields: [item, { name: 'to', label: 'Tên người mua' }, { name: 'price', label: 'Giá', type: 'number' }] },
-      ...t.trades.map((x: any): Row => ({ text: `${x.item_name} · ${x.price} LT · ${x.seller_name} → ${x.buyer_name}`, actions: [
-        ...(x.seller_character_id === c.id ? [] : [{ label: 'Nhận', path: '/economy/trade/accept', body: { id: x.id } }]),
-        { label: 'Hủy', path: '/economy/trade/cancel', body: { id: x.id } }] })),
+      { head: 'Sạp hàng', note: 'thuế 5%' },
+      { form: 'Đăng bán', path: '/economy/market/list', submit: 'Đăng bán', fields: [item, { name: 'price', label: 'Giá', type: 'number' }] },
+      ...(listings.length ? listings : none('Chưa ai đăng bán')),
+      { head: 'Đấu giá' },
+      { form: 'Mở phiên đấu giá', path: '/economy/auction/create', submit: 'Mở đấu giá', fields: [item, { name: 'startPrice', label: 'Giá khởi điểm', type: 'number' }] },
+      ...auctions,
+      { head: 'Giao dịch riêng' },
+      { form: 'Gửi đề nghị', path: '/economy/trade/offer', submit: 'Gửi đề nghị', fields: [item, { name: 'to', label: 'Tên người mua' }, { name: 'price', label: 'Giá', type: 'number' }] },
+      ...trades,
     ];
   },
   'Thư & bạn': async () => {
     const [m, c] = await Promise.all([get('/extras/mail'), me()]);
+    const friends: string[] = c.state.friends ?? [];
     return [
+      { head: 'Hộp thư' },
+      ...(m.mails.length ? m.mails.map((x: any): Row => ({ title: x.from_name, text: x.body, tag: x.spirit_stones ? `+${x.spirit_stones} LT` : undefined, on: !x.claimed_at,
+        actions: x.claimed_at ? [] : [{ label: 'Nhận', path: '/extras/mail/claim', body: { id: x.id } }] })) : [{ title: 'Chưa có thư' }]),
       { form: 'Gửi thư', path: '/extras/mail/send', submit: 'Gửi', fields: [{ name: 'to', label: 'Tên người nhận' },
         { name: 'body', label: 'Nội dung', optional: true }, { name: 'stones', label: 'Linh Thạch kèm', type: 'number', optional: true }] },
-      ...m.mails.map((x: any): Row => ({ text: `${x.from_name}: ${x.body}${x.spirit_stones ? ` (+${x.spirit_stones} LT)` : ''}`,
-        actions: x.claimed_at ? [] : [{ label: 'Nhận', path: '/extras/mail/claim', body: { id: x.id } }] })),
+      { head: 'Bạn bè', note: `${friends.length}/50` },
+      { title: friends.join(', ') || 'Chưa có bạn' },
       { form: 'Kết bạn', path: '/extras/friends/add', submit: 'Thêm bạn', fields: [{ name: 'name', label: 'Tên' }] },
-      { text: `Bạn bè: ${(c.state.friends ?? []).join(', ') || 'chưa có'}` },
     ];
   },
   'Tông & bang': async () => {
     const [g, p, c] = await Promise.all([get('/social/guilds'), get('/social/parties'), me()]);
     return [
-      c.state.sect ? { text: `Tông môn: ${c.state.sect}` }
-        : { text: 'Chưa có tông môn', actions: SECTS.map(sect => ({ label: sect, path: '/social/sect/join', body: { sect } })) },
-      { text: 'Bang hội (+5% Linh Thạch/tu vi mỗi cấp trên cấp 1)', actions: [{ label: 'Góp 20 LT', path: '/social/guild/contribute' }, { label: 'Rời bang', path: '/social/guild/leave' }] },
-      { form: '', path: '/social/guild/create', submit: 'Lập bang', fields: [{ name: 'name', label: 'Tên bang' }] },
-      ...g.guilds.map((x: any): Row => ({ text: `${x.name} · cấp ${x.level} · quỹ ${x.fund}`, actions: [{ label: 'Vào', path: '/social/guild/join', body: { id: x.id } }] })),
-      { text: 'Tổ đội (+10% Linh Thạch/tu vi mỗi đồng đội cùng bản đồ)', actions: [{ label: 'Lập đội', path: '/social/party/create' }, { label: 'Rời đội', path: '/social/party/leave' }] },
-      ...p.parties.map((x: any): Row => ({ text: `Đội: ${x.members.join(', ')}`, actions: x.members.includes(c.name) ? [] : [{ label: 'Vào', path: '/social/party/join', body: { id: x.id } }] })),
+      { head: 'Tông môn' },
+      c.state.sect ? { title: c.state.sect, icon: 'ui4-3', tag: 'Đã bái nhập', on: true }
+        : { title: 'Chưa có tông môn', text: 'Chọn một tông môn để bái nhập.', chips: SECTS.map(sect => ({ label: sect, path: '/social/sect/join', body: { sect } })) },
+      { head: 'Bang hội', note: '+5% Linh Thạch, tu vi mỗi cấp trên cấp 1' },
+      { title: 'Bang của bạn', actions: [{ label: 'Góp 20 LT', path: '/social/guild/contribute' }, { label: 'Rời bang', path: '/social/guild/leave', quiet: true }] },
+      ...g.guilds.map((x: any): Row => ({ title: x.name, tag: `Cấp ${x.level}`, text: `Quỹ ${x.fund}`, actions: [{ label: 'Vào', path: '/social/guild/join', body: { id: x.id } }] })),
+      { form: 'Lập bang mới', path: '/social/guild/create', submit: 'Lập bang', fields: [{ name: 'name', label: 'Tên bang' }] },
+      { head: 'Tổ đội', note: '+10% mỗi đồng đội cùng bản đồ' },
+      { title: 'Đội của bạn', actions: [{ label: 'Lập đội', path: '/social/party/create' }, { label: 'Rời đội', path: '/social/party/leave', quiet: true }] },
+      ...p.parties.map((x: any): Row => ({ title: x.members.join(', '), on: x.members.includes(c.name),
+        actions: x.members.includes(c.name) ? [] : [{ label: 'Vào', path: '/social/party/join', body: { id: x.id } }] })),
     ];
   },
-  'Xếp hạng': async () => (await get('/extras/leaderboard')).leaderboard.map((x: any, i: number): Row => ({
-    text: `${i + 1}. ${x.name} · ${x.realm} tầng ${x.layer} · tu vi ${x.cultivation} · cầu ${x.bridge}/9 · chiến công ${x.honor}` })),
+  'Xếp hạng': async () => {
+    const [{ leaderboard }, c] = await Promise.all([get('/extras/leaderboard'), me()]);
+    return leaderboard.map((x: any, i: number): Row => ({ rank: i + 1, title: x.name, on: x.name === c.name,
+      text: `${x.realm} tầng ${x.layer} · cầu ${x.bridge}/9 · chiến công ${x.honor}`, value: x.cultivation.toLocaleString('vi') }));
+  },
   'Phím tắt': async () => [{ keys: KEYS }],
-  'Tài khoản': async () => !(await get('/auth/character')).guest ? [{ text: 'Tài khoản đã gắn email. Đăng nhập được trên thiết bị khác.' }] : [
-    { text: 'Tài khoản khách chỉ nằm trên trình duyệt này. Gắn email để không mất nhân vật.' },
-    { form: 'Gắn email cho tài khoản khách', path: '/auth/upgrade', submit: 'Gắn email', fields: [
+  'Tài khoản': async () => !(await get('/auth/character')).guest ? [{ title: 'Tài khoản đã gắn email', icon: menuArt('Tài khoản'), text: 'Đăng nhập được trên thiết bị khác.' }] : [
+    { title: 'Tài khoản khách', icon: menuArt('Tài khoản'), text: 'Nhân vật chỉ nằm trên trình duyệt này. Gắn email để không mất.' },
+    { form: 'Gắn email', path: '/auth/upgrade', submit: 'Gắn email', fields: [
       { name: 'email', label: 'Email', type: 'email' }, { name: 'password', label: 'Mật khẩu (từ 8 ký tự)', type: 'password' }] },
   ],
 };
@@ -277,7 +329,8 @@ export function mountPanel(stones: () => number, press: (action: string) => void
 
   const load = async () => {
     const id = ++loadId;
-    title.textContent = current;
+    const art = el('img'); art.src = BAR_ICONS[current] ? hudIcon(BAR_ICONS[current]) : menuArt(current); art.alt = '';
+    title.replaceChildren(art, current);
     let nodes: Node[];
     try { nodes = (await TABS[current]()).map(renderRow); }
     catch (e) { nodes = [el('p', (e as Error).message, 'err')]; }
@@ -290,7 +343,7 @@ export function mountPanel(stones: () => number, press: (action: string) => void
     button.disabled = false;
   };
   const actionButton = (a: Action) => {
-    const b = el('button', a.label, 'lam'); b.type = 'button';
+    const b = el('button', a.label, a.quiet ? 'phu' : 'lam'); b.type = 'button'; b.disabled = !!a.off;
     b.onclick = () => {
       if (a.act) {
         window.dispatchEvent(new CustomEvent('cuutieu-act', { detail: a.act }));
@@ -301,7 +354,7 @@ export function mountPanel(stones: () => number, press: (action: string) => void
     };
     return b;
   };
-  const picture = (name: string) => { const img = el('img'); img.src = FARM_ART[name] ?? hudIcon(name); img.alt = ''; return img; };
+  const picture = (name: string) => { const img = el('img'); img.src = FARM_ART[name] ?? (name.includes('/') ? name : hudIcon(name)); img.alt = ''; return img; };
   const renderBag = (bag: Record<string, Item[]>): Node => {
     const box = el('div'), shelves = el('div', '', 'the'), grid = el('div', '', 'luoi'), detail = el('div', '', 'ta');
     const draw = () => {
@@ -336,19 +389,45 @@ export function mountPanel(stones: () => number, press: (action: string) => void
     box.append(el('p', 'W A S D để đi. Bấm vào từng dòng cũng dùng được.'), grid);
     return box;
   };
+  const chip = (a: Action) => {
+    const b = actionButton(a); b.className = 'chip'; b.setAttribute('aria-pressed', String(!!a.on));
+    return b;
+  };
+  const renderMeter = ([label, have, need]: [string, number, number]) => {
+    const bar = el('div', '', 'thanh'), shown = Math.min(have, need);
+    bar.style.setProperty('--v', String(need ? shown / need : 0));
+    bar.append(el('span', label), el('b', `${shown}/${need}`));
+    return bar;
+  };
+  const renderCard = (card: Card): Node => {
+    const box = el('article', '', `tam${card.half ? ' nua' : ''}${card.on ? ' sang' : ''}`), words = el('div', '', 'chu'), name = el('h3', card.title);
+    if (card.icon) box.append(picture(card.icon));
+    if (card.tag) name.append(el('em', card.tag));
+    words.append(name);
+    if (card.text) words.append(el('p', card.text));
+    for (const m of card.meters ?? []) words.append(renderMeter(m));
+    box.append(words);
+    if (card.chips?.length) { const set = el('div', '', 'chips'); set.append(...card.chips.map(chip)); box.append(set); }
+    if (card.actions?.length) { const set = el('div', '', 'nut'); set.append(...card.actions.map(actionButton)); box.append(set); }
+    return box;
+  };
   const renderRow = (row: Row): Node => {
     if ('bag' in row) return renderBag(row.bag);
     if ('keys' in row) return renderKeys(row.keys);
-    if (!('form' in row)) {
-      const div = el('div', '', 'row1');
-      div.append(el('span', row.text));
-      for (const a of row.actions ?? []) {
-        div.append(actionButton(a));
-      }
-      return div;
+    if ('head' in row) {
+      const head = el('h4', row.head, 'nhom');
+      if (row.note) head.append(el('small', row.note));
+      return head;
     }
-    const form = el('form', '', 'row1');
-    if (row.form) form.append(el('b', row.form));
+    if ('rank' in row) {
+      const line = el('div', '', row.on ? 'hang sang' : 'hang'), words = el('div', '', 'chu');
+      words.append(el('h3', row.title), el('p', row.text));
+      line.append(el('b', String(row.rank)), words, el('span', row.value));
+      return line;
+    }
+    if (!('form' in row)) return renderCard(row);
+    const form = el('form', '', 'mau');
+    if (row.form) form.append(el('h3', row.form));
     for (const f of row.fields) {
       const label = el('label', f.label);
       const input = f.options ? el('select') : el('input');
@@ -380,7 +459,7 @@ export function mountPanel(stones: () => number, press: (action: string) => void
   };
   for (const name of Object.keys(TABS).filter(x => !ON_BAR.includes(x))) {
     const b = el('button'), img = el('img'); b.type = 'button';
-    img.src = MENU_ART[`./menu/${MENU_ICONS[name]}.webp`]; img.alt = '';
+    img.src = menuArt(name); img.alt = '';
     b.append(img, name);
     b.onclick = () => show(name);
     more.append(b);
