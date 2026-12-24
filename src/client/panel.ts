@@ -4,13 +4,16 @@
 import { hudIcon, weaponIcons } from './hud';
 import { KEYS, byDevice, isTouch, onDevice, type KeyRow } from './keys';
 import { forgetTrying, renderWardrobe, type Wardrobe } from './fashion-panel';
+import { AUTO_SKILLS, HEAL_STEPS, PILL_STEPS, loadSettings, saveSettings, type Settings } from './auto-farm';
+import { SKILLS } from '../server/rules';
 import { FARM_ART, ITEM_ART } from './farm-art';
 import { ANIMALS, CROPS, FARM_PRICES, FERTILIZE_COST, MILK_TASK_GOAL, MILK_TASK_REWARD, PEN_SIZE, PLOTS, animalSellValue, beastStage, cropStage, expandCost, todayKey, type Farm } from '../server/farm-rules';
 
 /** `act` sends a room message instead of calling the API. `quiet` is a secondary button, `on` marks the choice already taken,
+ *  `run` stays on this machine; it returns true when the list has to be drawn again.
  *  `off` disables it and `why` tells the player what is missing. Set `off` only when the data at hand proves the server would refuse. */
 type Action = { label: string; body?: Record<string, unknown>; quiet?: boolean; on?: boolean; off?: boolean; why?: string }
-  & ({ path: string; act?: undefined; run?: undefined } | { path?: undefined; act: [string, string?]; run?: undefined } | { path?: undefined; act?: undefined; run: () => void });
+  & ({ path: string; act?: undefined; run?: undefined } | { path?: undefined; act: [string, string?]; run?: undefined } | { path?: undefined; act?: undefined; run: (press: (action: string) => void) => boolean | void });
 type Field = { name: string; label: string; type?: 'number' | 'email' | 'password'; options?: string[]; optional?: boolean };
 type Item = { name: string; icon: string; badge?: string; text: string; empty?: boolean; actions?: Action[] };
 /** One thing in the panel. `half` cards sit two to a line; `chips` are the choices under the text. */
@@ -28,7 +31,7 @@ type Row =
 const ON_BAR = ['Nhiệm vụ', 'Tu luyện', 'Túi đồ'];
 const MENU_ART = import.meta.glob<string>('./menu/*.webp', { eager: true, query: '?url', import: 'default' }); // made by design/anh-hud.py
 const MENU_ICONS: Record<string, string> = { 'Hằng ngày': 'hang-ngay', 'Động phủ': 'dong-phu', 'Nông trại': 'nong-trai', 'Đạo Ảnh': 'dao-anh', 'Thời trang': 'thoi-trang', 'Thú cưỡi': 'thu-cuoi', 'Chợ': 'cho',
-  'Thư & bạn': 'thu-ban', 'Tông & bang': 'tong-bang', 'Xếp hạng': 'xep-hang', 'Phím tắt': 'phim-tat', 'Tài khoản': 'tai-khoan' };
+  'Thư & bạn': 'thu-ban', 'Tông & bang': 'tong-bang', 'Xếp hạng': 'xep-hang', 'Treo máy': 'treo-may', 'Phím tắt': 'phim-tat', 'Tài khoản': 'tai-khoan' };
 
 const auth = () => (window as any).__auth as { token?: string } | undefined;
 /** Receives the outcome of an action: what was pressed, what came of it, and whether it worked. */
@@ -304,6 +307,25 @@ const TABS: Record<string, () => Promise<Row[]>> = {
     return leaderboard.map((x: any, i: number): Row => ({ rank: i + 1, title: x.name, on: x.name === c.name,
       text: `${x.realm} tầng ${x.layer} · cầu ${x.bridge}/9 · chiến công ${x.honor}`, value: x.cultivation.toLocaleString('vi') }));
   },
+  'Treo máy': async () => {
+    const s = loadSettings(), names = SKILLS[(window as any).__auth?.weapon] ?? {};
+    const pick = (label: string, change: Partial<Settings>, on: boolean): Action => ({ label, on, run: () => { saveSettings({ ...loadSettings(), ...change }); return true; } });
+    const percent = (n: number) => (n ? `Dưới ${n}%` : 'Không dùng');
+    return [
+      { title: 'Treo máy đánh quái', icon: menuArt('Treo máy'), text: `Tự đánh quái khi đang mở game. Tự di chuyển thì tạm nhường, thả ra thì cày tiếp.${byDevice(' Phím tắt: T.', '')}`,
+        actions: [{ label: 'Bật hoặc tắt', run: press => press('farm') }] },
+      { head: 'Cách đánh' },
+      { title: 'Phạm vi', text: 'Quanh chỗ đứng: tính từ nơi bật, hết quái thì quay về.', chips: [pick('Quanh chỗ đứng', { scope: 'spot' }, s.scope === 'spot'), pick('Cả bản đồ', { scope: 'map' }, s.scope === 'map')] },
+      { title: 'Boss', text: 'Từ Huyết Hải trở đi, các bản đồ chỉ có boss.', chips: [pick('Bỏ qua boss', { boss: false }, !s.boss), pick('Đánh boss', { boss: true }, s.boss)] },
+      { title: 'Chiêu được dùng', text: 'Chiêu đang hồi hoặc thiếu linh lực thì đánh thường.',
+        chips: AUTO_SKILLS.map(k => pick(names[k] ?? k, { skills: s.skills.includes(k) ? s.skills.filter(x => x !== k) : [...s.skills, k] }, s.skills.includes(k))) },
+      { head: 'Giữ mạng' },
+      { title: `Hồi bằng ${names.e ?? 'chiêu 3'}`, text: 'Theo phần trăm khí huyết.', chips: HEAL_STEPS.map(n => pick(percent(n), { healAt: n }, s.healAt === n)) },
+      { title: 'Dùng Hồi Xuân Đan', text: 'Theo phần trăm khí huyết. Hết đan thì báo, không tự mua.', chips: PILL_STEPS.map(n => pick(percent(n), { pillAt: n }, s.pillAt === n)) },
+      { head: 'Điểm dừng' },
+      { title: 'Khi đủ tu vi độ kiếp', text: 'Không bao giờ tự độ kiếp. Trọng thương thì luôn dừng.', chips: [pick('Cày tiếp', { stopWhenReady: false }, !s.stopWhenReady), pick('Tự dừng', { stopWhenReady: true }, s.stopWhenReady)] },
+    ];
+  },
   'Phím tắt': async () => [{ keys: isTouch() ? KEYS.filter(row => row.touch) : KEYS }],
   'Tài khoản': async () => {
     const { guest, email } = await get('/auth/character');
@@ -390,7 +412,7 @@ export function mountPanel(stones: () => number, press: (action: string, ask: As
     const label = subject && subject !== a.label ? `${subject} · ${a.label}` : a.label;
     const b = el('button', a.label, a.quiet ? 'phu' : 'lam'); b.type = 'button'; b.disabled = !!a.off;
     b.onclick = () => {
-      if (a.run) a.run();
+      if (a.run) { if (a.run(action => press(action, { label, report }))) { report(label, 'đã lưu', true); void load(true); } }
       else if (a.act) {
         waiting(label); send(a.act[0], a.act[1], { label, report });
         if (a.act[0] === 'equipArtifact') setTimeout(() => void load(), 250);

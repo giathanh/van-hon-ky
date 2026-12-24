@@ -9,7 +9,7 @@ import { lockCharacters, myCharacterId, onlineCharacters, GameError, giveItem, t
 import { pool } from './db.js';
 import { computeBonus, derivedStats, guildBonusPct, partyBonusPct } from './stats.js';
 import { FARM_MAP, baseMap } from './farm-rules.js';
-import { COOLDOWN_MS, LAYER_CULTIVATION, SKILLS, SKILL_STATS, TOP_LAYER } from './rules.js';
+import { COOLDOWN_MS, LAYER_CULTIVATION, PVP_MAPS, SKILLS, SKILL_STATS, TOP_LAYER } from './rules.js';
 export { computeBonus };
 
 // --- Hằng số dùng chung cho chat / reconnect / NPC quest ---
@@ -136,6 +136,11 @@ export class WorldRoom extends Room<{ state: WorldState }> {
   private reply(client: Client, action: string, ok: boolean, text: string) { client.send('result', { action, ok, text }); }
   private toast(sessionId: string, message: string) { this.clients.getById(sessionId)?.send('toast', message); }
   private applyStats(p: Player, state: any) { Object.assign(p, derivedStats(p.realm, p.layer, state)); p.hp = Math.min(p.hp, p.maxHp); p.mp = Math.min(p.mp, p.maxMp); p.mount = String(state?.activeMount || ''); p.wing = String(state?.activeWing || ''); p.look = lookCode(state?.fashion?.worn); }
+  /** Pays for a fight and tells the player the exact amounts, so the auto-farm totals never have to guess. */
+  private earn(sessionId: string, p: Player, stones: number, cultivation: number, kill: boolean) {
+    p.spiritStones += stones; p.cultivation += cultivation;
+    this.clients.getById(sessionId)?.send('gain', { stones, cultivation, kill });
+  }
   private levelUp(sessionId: string, p: Player) {
     while (p.realm === 'Ngưng Khí' && p.layer < TOP_LAYER && p.cultivation >= p.layer * LAYER_CULTIVATION) {
       p.layer += 1; p.maxHp += 12; p.power += 2; this.refill(p);
@@ -219,7 +224,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
       if (skill === 'e') { if (!payCost()) return; p.hp = Math.min(p.maxHp, p.hp + SKILL_STATS.e.heal!); this.reply(client, skill, true, skillName + `: hồi ${SKILL_STATS.e.heal} HP`); this.vfx(p.map, { skillName, skill, weapon: p.weapon, realm: p.realm, from: p.name, dmg: -25, x: p.x, y: p.y, tx: p.x, ty: p.y }); return; }
       const range = SKILL_STATS[skill].range;
       const dmgBase = SKILL_STATS[skill].damage + p.power;
-      const pvpZone = ['battlefield','sea'].includes(p.map);
+      const pvpZone = PVP_MAPS.includes(p.map);
       let foe: Player | undefined; let foeId = ''; let foeDist = 1e9;
       this.state.players.forEach((other, id) => {
         if (id === client.sessionId || other.map !== p.map || this.isDown(other) || this.disconnectedAt.has(id)) return;
@@ -268,7 +273,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
         const mult = 1 + extraPct / 100;
         const stoneReward = Math.round(target.level * 8 * mult);
         const cultReward = Math.round((25 + target.level * 10) * mult);
-        p.spiritStones += stoneReward; p.cultivation += cultReward;
+        this.earn(client.sessionId, p, stoneReward, cultReward, true);
         const bone = p.kills % 3 === 0; // nguồn Thú Cốt duy nhất, dùng để luyện Cổ Thần thể
         if (bone) p.pendingItems['Thú Cốt'] = (p.pendingItems['Thú Cốt'] || 0) + 1;
         const bossHonor = target.boss && target.id !== WORLD_BOSS_ID ? BOSS_HONOR : 0;
@@ -282,8 +287,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
             const total = [...perBoss.values()].reduce((a,b)=>a+b,0) || 1;
             perBoss.forEach((dmgDone, sid) => { const pl = this.state.players.get(sid);
               if (pl) {
-                pl.spiritStones += Math.round(600 * dmgDone / total);
-                pl.cultivation += Math.round(300 * dmgDone / total);
+                this.earn(sid, pl, Math.round(600 * dmgDone / total), Math.round(300 * dmgDone / total), false);
                 pl.honor += Math.max(1, Math.round(WORLD_BOSS_HONOR * dmgDone / total));
                 this.levelUp(sid, pl);
               } });

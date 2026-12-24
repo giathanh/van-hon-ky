@@ -9,12 +9,13 @@ after(close);
 
 async function enter(token) {
   const room = await new Client(ws).joinOrCreate('world', token ? { token } : { name: 'Khách thử' });
-  const toasts = [];
+  const toasts = [], gains = [];
   for (const type of ['vfx', 'chat', 'syncState']) room.onMessage(type, () => {});
+  room.onMessage('gain', (m) => gains.push(m));
   room.onMessage('toast', (m) => toasts.push(String(m))); room.onMessage('result', (m) => toasts.push(m.text)); // answers to one's own requests
   const self = () => room.state?.players?.get(room.sessionId);
   await waitFor(self, 'join');
-  return { room, self, toasts, mob: (id) => [...room.state.monsters].find((m) => m.id === id) };
+  return { room, self, toasts, gains, mob: (id) => [...room.state.monsters].find((m) => m.id === id) };
 }
 
 test('review round 2', async (t) => {
@@ -42,6 +43,8 @@ test('review round 2', async (t) => {
     }, 'world-boss killed', 15000);
     assert.equal(two.self().spiritStones, 18 * 8 + 600);
     assert.equal(two.self().cultivation, 25 + 18 * 10 + 300);
+    const paid = (key) => two.gains.reduce((sum, m) => sum + m[key], 0);
+    assert.deepEqual([paid('stones'), paid('cultivation'), two.gains.filter((m) => m.kill).length], [18 * 8 + 600, 25 + 18 * 10 + 300, 1], 'the gain messages add up to what was paid');
     assert.equal(two.self().honor, 30, 'world boss shares honor by damage');
     await two.room.leave();
   });

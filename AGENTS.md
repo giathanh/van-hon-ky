@@ -44,7 +44,7 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 | `src/client/farm.ts`, `farm.json`, `farm/*.png` | Cảnh nông trại, bố cục trang trí và hình pixel art (sinh bằng `pixel-art/nong-trai/build.py`, nằm trong git) |
 | `src/server/{auth,economy,social,progression,life,extras}.ts` | REST routers theo từng hệ |
 | `src/client/main.ts` | Phaser scene, bản đồ, VFX, điều khiển |
-| `src/client/panel.ts` | Bảng của từng mục (14 mục: 3 trên thanh dưới, 11 trong lưới "Nhiều hơn") gọi REST API và gửi room message |
+| `src/client/panel.ts` | Bảng của từng mục (16 mục: 3 trên thanh dưới, 13 trong lưới "Nhiều hơn") gọi REST API và gửi room message |
 | `src/client/hud.ts`, `hud.css`, `index.html` | HUD bằng HTML/CSS đặt trên canvas |
 | `src/client/giao-dien/`, `skill-icons.ts` | Khung gỗ, khung boss và 42 icon chiêu, sinh bằng `design/giao-dien.py` |
 | `src/client/map-sketch.ts` | Vẽ tay bản đồ nhỏ và bản đồ lớn từ cảnh vật thật, kèm ký hiệu và chú giải |
@@ -54,6 +54,7 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 | `src/client/quai/` | Quái, boss và thú cưỡi đã chuẩn hóa, cũng do `repo-art.ts` nạp; sinh bằng `design/chuan-hoa-sprite.py` |
 | `src/client/looks.ts`, `story-lines.ts`, `portraits.ts`, `chan-dung/` | Hội thoại: sprite và chân dung của từng NPC, lời thoại kèm biểu cảm theo 6 chương, ảnh sinh bằng `design/chan-dung.py` (`test/story-lines.test.mjs`) |
 | `src/client/held-keys.ts` | Phím di chuyển đang giữ, tự nhả khi trình duyệt có thể nuốt mất `keyup` (Cmd trên macOS, menu chuột phải, mất focus) |
+| `src/client/auto-farm.ts` | Treo máy: chọn mục tiêu, chiêu, hồi máu, điểm dừng (luật thuần, `test/auto-farm.test.mjs`) và cài đặt lưu trên máy người chơi |
 | `src/client/region.ts` | Cây, nhà, đạo cụ, người và thú nhỏ của từng bản đồ (`REGIONS`), chỗ đặt chúng (`dress`), art của NPC (`npcArt`) |
 | `src/client/atlas.ts`, `atlas/` | Nạp và giải phóng atlas theo bản đồ. Ảnh trong atlas vẫn gọi bằng tên sprite cũ; sinh bằng `design/dong-atlas.py` |
 | `src/client/icon/` | Icon trang bị và linh thú cho bảng, cũng do `design/dong-atlas.py` sinh |
@@ -98,6 +99,7 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 - **Đồng hồ thế giới**: người, ánh sáng, thời tiết theo `worldClock` (giờ Việt Nam). Cây trồng, thời gian chờ, giới hạn ngày vẫn theo `Date.now()`. Muốn xem trước một giờ khác thì đặt `WORLD_CLOCK=2026-12-24T18:30` và `WORLD_CLOCK_SPEED`; test chạy ở giờ trời quang (`test/helpers.mjs`).
 - **NPC Sơn Thôn đi lại**: vị trí lấy từ `state.npcs`, không lấy từ `NPCS`. Mọi điểm dừng trong `PLACES` phải thoáng, `test/village-life.test.mjs` kiểm tra. NPC có tên không bao giờ vào trong nhà, để lúc nào cũng có người nói chuyện.
 - **Mưa** tự tưới ruộng khi người chơi mở nông trại và tăng tu vi khi câu cá (mưa 1,5 lần, giông 2 lần).
+- **Treo máy** chỉ gửi đúng message và gọi đúng API như khi chơi tay; không tự bật PvP, qua cổng, vào bí cảnh hay độ kiếp. Server đánh mục tiêu gần nhất (người trước, quái sau), nên client phải kiểm tra mục tiêu đó trước khi ra chiêu. Tổng nhận được lấy từ message `gain`.
 - **Xếp hạng**: luôn sắp theo `bridge desc`, thứ tự cảnh giới trong `REALMS`, `layer desc`, rồi mới tới `cultivation desc`.
 - **Thành tựu**: mọi điều kiện danh hiệu phải đạt được trong dữ liệu hiện có (ví dụ `Đạo Tâm Kiên Định` = `4` khớp 4 trải nghiệm `HOA_PHAM`).
 
