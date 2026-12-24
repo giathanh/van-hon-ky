@@ -5,6 +5,7 @@ import { logReport, me as loadMe, mountPanel, runAction, type Ask, type Report }
 import { mountHud } from './hud';
 import { KEY_ACTIONS, byDevice } from './keys';
 import { monsterTexKey } from './monster-tex';
+import { spreadTags, type Memory, type Tag } from './labels';
 import { FarmView, type FarmAction } from './farm';
 import { FARM_MAP, baseMap } from '../server/farm-rules';
 import { FOOT, HIT_FX, depthAt, flightAngle, flightMs, hitFx, walkFrame } from './fx';
@@ -37,6 +38,8 @@ const MAX_VIEW_W = 1600;
 const viewWidth = () => Math.round(Phaser.Math.Clamp(800 * window.innerWidth / window.innerHeight, 1280, MAX_VIEW_W));
 const VILLAGERS: Record<string, string> = { 'npc-truong': 'npc3-sect-10', 'npc-ly': 'npc3-sect-12', 'npc-thuong': 'npc3-town-10', 'npc-vuong': 'donghua-nu-9', 'npc-laonong': 'npc3-town-9' };
 const TYPE = { fontFamily: '"Alegreya Sans"', fontStyle: '500' };
+const TAG_DEPTH = 8.4; // just under the names of people and gates (8.5), above roofs and the night overlay
+const TAG_TOP = -63, TAG_BOTTOM = -14; // a monster's name, bar and numbers, measured from its centre
 class WorldScene extends Phaser.Scene {
   room?: Room;
   sprites = new Map<string, Phaser.GameObjects.Container>();
@@ -49,6 +52,7 @@ class WorldScene extends Phaser.Scene {
   lazyCbs = new Map<string, ((texKey: string) => void)[]>(); inflightTex = new Map<string, string>();
   outfitStep = 0; outfit: { kind: 'default' | 'daoanh' | 'donghua'; daoIdx: number; donghuaKey: string } = { kind: 'default', daoIdx: 0, donghuaKey: '' };
   castUntil = 0; lastCastAt = 0; myName = '';
+  tagMemory: Memory = new Map(); nextTagLayout = 0;
   monsterViews = new Map<string, any>(); sessionKills = 0;
   countedKillIds = new Set<string>(); // quái đã tính kill cho mình, xóa khi quái sống lại (chống đếm trùng vfx/state)
   lastHitByMonster = new Map<string, { fromMe: boolean; at: number; landAt: number }>(); // đòn gần nhất lên từng quái (theo vfx), landAt: lúc đạn chạm
@@ -566,15 +570,18 @@ class WorldScene extends Phaser.Scene {
     const hpBg = this.add.rectangle(0, -36, barW, 9, 0x2a0f0f, 0.9).setStrokeStyle(1, 0x000000, 0.6);
     const hpBar = this.add.rectangle(-barW / 2 + 1, -36, barW - 2, 6, 0x6bd96b).setOrigin(0, 0.5);
     const hpText = this.add.text(0, -23, '', { ...TYPE, fontSize: '13px', color: '#ffe9a8', stroke: '#3a1010', strokeThickness: 3 }).setOrigin(0.5);
-    const c = this.add.container(m.x, m.y, [img, label, hpBg, hpBar, hpText]).setDepth(3).setVisible(false);
+    const c = this.add.container(m.x, m.y, [img]).setDepth(3).setVisible(false);
+    // The tag is apart from the body so that it can move away from other tags, and no other monster stands in front of it.
+    const stem = this.add.rectangle(0, 0, 2, 1, 0xffd0ca, 0.75).setOrigin(0.5, 0).setVisible(false);
+    const tag = this.add.container(m.x, m.y, [stem, label, hpBg, hpBar, hpText]).setDepth(TAG_DEPTH).setVisible(false);
     this.tweens.add({ targets: img, y: -7, duration: 620 + (Math.abs(m.x) % 300), yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    this.monsterViews.set(m.id, { c, img, label, hpBg, hpBar, hpText, barW, mobKey, lastHp: m.hp, lastAlive: m.alive });
+    this.monsterViews.set(m.id, { c, tag, stem, shift: 0, wantShift: 0, img, label, hpBg, hpBar, hpText, barW, mobKey, lastHp: m.hp, lastAlive: m.alive });
     this.syncMonster(m, true);
     callbacks.onChange(m, () => this.syncMonster(m)); // HP/alive/pos/name/boss đổi là cập nhật ngay
   }
   removeMonsterView(m: any) {
     const v = this.monsterViews.get(m?.id); if (!v) return;
-    this.tweens.killTweensOf(v.img); v.c.destroy();
+    this.tweens.killTweensOf(v.img); v.c.destroy(); v.tag.destroy();
     this.monsterViews.delete(m.id); this.countedKillIds.delete(m.id);
   }
   syncMonster(m: any, init = false, landed = false) {
@@ -602,11 +609,28 @@ class WorldScene extends Phaser.Scene {
     v.hpText.setText(`${Math.max(0, Math.ceil(m.hp))}/${m.maxHp}`);
     v.label.setText(`${m.boss ? '👑 ' : ''}${m.name} Lv${m.level}`);
     v.c.setPosition(m.x, m.y); v.c.setDepth(m.map === 'village' ? depthAt(m.y) : 3 + m.y / 1000); v.c.setVisible(visible); // chết/khác map: ẩn
+    if (visible && !v.tag.visible) { this.layoutTags(); v.shift = v.wantShift; } // appears in its free place instead of sliding there
+    v.tag.setVisible(visible); this.placeTag(v);
+    this.nextTagLayout = 0; // it may have stepped into another tag
     if (!init && visible && m.hp < v.lastHp) { // chớp đỏ khi trúng đòn
       v.img.setTint(0xff7a6b);
       this.time.delayedCall(130, () => { if (v.img.active) v.img.clearTint(); });
     }
     v.lastHp = m.hp; v.lastAlive = m.alive;
+  }
+  /** Finds a free place for every tag on this map; update() then glides the tags there. */
+  layoutTags() {
+    const tags: Tag[] = [];
+    for (const [id, v] of this.monsterViews) if (v.c.visible)
+      tags.push({ id, x: v.c.x, top: v.c.y + TAG_TOP, w: Math.max(v.label.width, v.barW, v.hpText.width), h: TAG_BOTTOM - TAG_TOP });
+    for (const [id, shift] of spreadTags(tags, this.tagMemory)) this.monsterViews.get(id).wantShift = shift;
+  }
+  placeTag(v: any) {
+    v.tag.setPosition(v.c.x, v.c.y + v.shift);
+    // A tag that had to leave is tied to its monster by a thin line.
+    const line = v.shift < 0 ? -v.shift : v.shift + TAG_TOP - 20; // up to the tag's lower edge, or from the feet down to its upper edge
+    v.stem.setVisible(line > 12);
+    if (line > 12) v.stem.setPosition(0, v.shift < 0 ? TAG_BOTTOM : TAG_TOP - line).setSize(2, line);
   }
   syncAllMonsters() {
     if (!this.room) return;
@@ -1051,6 +1075,13 @@ class WorldScene extends Phaser.Scene {
       if (Math.hypot(target.x - c.x, target.y - c.y) > 200) c.setPosition(target.x, target.y);
       c.setVisible(players.get(id)?.map === self.map); c.setDepth(depthAt(c.y)); // Y-sorting
       if (c.movedAt && now - c.movedAt > 150) c.animate(); // không còn patch vị trí: về khung đứng yên
+    });
+    if (now > this.nextTagLayout) { this.nextTagLayout = now + 120; this.layoutTags(); }
+    this.monsterViews.forEach(v => {
+      if (!v.tag.visible || v.shift === v.wantShift) return;
+      v.shift += (v.wantShift - v.shift) * (1 - Math.pow(0.82, dt * 60));
+      if (Math.abs(v.wantShift - v.shift) < 0.5) v.shift = v.wantShift;
+      this.placeTag(v);
     });
     this.fadeCovers(me);
     if (this.dragonImg?.active) { this.dragonImg.setPosition(me.x, me.y - 24); this.dragonImg.rotation += 0.36 * dt; }
