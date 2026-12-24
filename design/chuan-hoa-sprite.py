@@ -39,8 +39,8 @@ def clean(px):
     a = px[..., 3] > 110
     lab, n = nd.label(a, np.ones((3, 3))); size = nd.sum_labels(a, lab, range(n + 1)); box = nd.find_objects(lab)
     for i in range(1, n + 1):
-        ys = box[i - 1][0]
-        if size[i] < 12 or size[i] < size.max() * .1 and (ys.start == 0 or ys.stop == len(px)): a[lab == i] = False
+        ys, xs = box[i - 1]
+        if size[i] < 12 or size[i] < size.max() * .1 and (min(ys.start, xs.start) <= 1 or ys.stop >= len(px) - 1 or xs.stop >= px.shape[1] - 1): a[lab == i] = False
     depth = nd.distance_transform_edt(np.pad(a, 1))[1:-1, 1:-1]
     fringe = a & (depth <= 4) & key_colour(px)
     keep = a & ~fringe

@@ -102,3 +102,10 @@ Màu theo hệ của vũ khí: hỏa (Đao, Quyền), băng (Kiếm, Trượng),
 - Bờ nước gồm bốn dải theo cùng một đường viền: cát khô, cát ướt, bọt trắng, nước sâu dần.
 - Chuyển động riêng từng vùng nằm trong `src/client/accents.ts`: sóng đỏ Huyết Hải, bão tuyết Tuyết Vực, sao rơi ở các bản đồ sao, mây cuộn Cầu Đạp Thiên, bọt dung nham Hỏa Phượng Quốc, hồ sen và thác Sơn Thôn.
 - Sơn Thôn: sửa `src/client/village.json`, chạy `python design/dung-son-thon.py`, rồi chạy `test/village.test.mjs`.
+
+## Atlas
+
+- Mỗi bản đồ một atlas, cộng atlas `chung` (nhân vật, hiệu ứng dùng mọi nơi) và một atlas cho mỗi Đạo Ảnh. Danh sách sprite do `design/liet-ke-sprite.mjs` lấy thẳng từ luật game.
+- `python design/dong-atlas.py` khử viền tím, bỏ mảnh vụn, đưa nhân vật về cùng canvas có chân ở mép dưới. `--check` chấm lại theo thang trên; dưới 95 điểm là phải sửa.
+- Trang ảnh có cạnh là lũy thừa của 2, tối đa 2048, lưu WebP không mất dữ liệu với 128 màu. WebP nén mất dữ liệu làm lem màu tím vào viền tối và kéo điểm xuống dưới 95, nên chỉ dùng cho hiệu ứng phát sáng và Đạo Ảnh.
+- Trạng thái trong catalog: "đã vào gameplay" khi mã nguồn có thể gọi tới sprite, "đã loại" khi hình bị cắt cụt hoặc chỉ là mảnh vụn, còn lại là "chỉ catalog".

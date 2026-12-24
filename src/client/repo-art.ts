@@ -1,5 +1,5 @@
 // Art kept in git: the first map (son-thon), the monsters, bosses and mounts of the others (quai), and their painted grounds (nen).
-// Built by design/dung-son-thon.py and design/chuan-hoa-sprite.py, design/dung-nen.py.
+// Built by design/dung-son-thon.py, design/chuan-hoa-sprite.py and design/dung-nen.py.
 // Skill layers keep their folder in the key ('chieu/ring'); built by design/chieu-canh-gioi.py.
 // Fashion pieces keep their folder in the key ('lop/char-up-0', 'trang-suc/linh-chau'); built by design/tach-lop.py.
 // A key found here wins over the file of the same name in public/assets.
