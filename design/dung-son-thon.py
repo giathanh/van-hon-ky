@@ -1,13 +1,17 @@
-"""Builds public/assets/village/ (cleaned sprites + painted ground) from src/client/village.json.
-Run: python design/dung-son-thon.py (needs Pillow, numpy). The original art is only read."""
+"""Builds src/client/son-thon/village/ (cleaned sprites + painted ground) from src/client/village.json.
+Run: python design/dung-son-thon.py [preview.png] (needs Pillow, numpy, scipy and public/assets). The original art is only read.
+The result is kept in git, so a change here does not need a new asset release.
+Cast shadows and light are not painted: src/client/lighting.ts draws them from the game clock."""
 import json, math, random, re, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+from scipy import ndimage as nd
 from lam_sach import SRC, clean, seamless
 
 ROOT = SRC.parents[1]
-OUT = SRC / 'village'; OUT.mkdir(exist_ok=True)
+OUT = ROOT / 'src/client/son-thon/village'; OUT.mkdir(parents=True, exist_ok=True)
 SCENERY = json.loads((ROOT / 'src/client/village.json').read_text('utf8'))['scenery']
+LOTUS = {'tree4-7', 'tree3-11'}
 W, H = 1600, 1100
 rnd = random.Random(7).random
 
@@ -24,8 +28,57 @@ def drop_specks(im):
         if len(group) < 60: px[tuple(zip(*group))] = 0
     return Image.fromarray(px)
 
+def lift_lotus(im):
+    """The lotus art carries its own dark blue pool; without it the leaves float on the painted pond."""
+    px = np.array(im); r, g, b = (px[..., i].astype(int) for i in range(3))
+    dark = np.maximum(np.maximum(r, g), b) < 62 # outline of the pool, once the blue is gone
+    px[(b > r + 18) & (b > g + 8) | dark & (b >= g - 6) & (b > r)] = 0
+    leaf = nd.binary_opening((px[..., 3] > 0) & (np.maximum(px[..., 0], px[..., 1]) > 72), np.ones((3, 3)))
+    px[~nd.binary_dilation(leaf, iterations=3)] = 0 # what is left of the shoreline
+    lab, n = nd.label(px[..., 3] > 0, np.ones((3, 3))); size = nd.sum_labels(lab > 0, lab, range(n + 1)); px[size[lab] < 260] = 0
+    return Image.fromarray(px)
+
+def lantern_post():
+    """Red paper lantern on a wooden post, drawn at half size: one art pixel is two file pixels, like the other props."""
+    im = Image.new('RGBA', (56, 118)); d = ImageDraw.Draw(im); ink, wood, lit = '#24150f', '#6b4024', '#9a6236'
+    d.rectangle((12, 8, 19, 113), fill=ink); d.rectangle((14, 9, 17, 112), fill=wood); d.line((14, 9, 14, 112), fill=lit)
+    d.rectangle((5, 14, 48, 20), fill=ink); d.rectangle((6, 15, 47, 18), fill=wood); d.line((6, 15, 47, 15), fill=lit)
+    d.line((18, 34, 32, 20), fill=ink, width=4); d.line((18, 33, 31, 20), fill=wood, width=2)
+    d.polygon([(6, 117), (9, 108), (22, 108), (26, 117)], fill=ink); d.polygon([(9, 116), (11, 110), (20, 110), (23, 116)], fill='#74706a'); d.line((11, 110, 20, 110), fill='#a9a294')
+    d.line((40, 20, 40, 27), fill=ink, width=2)
+    d.ellipse((27, 28, 53, 58), fill=ink); d.ellipse((29, 30, 51, 56), fill='#a81f1a'); d.ellipse((31, 31, 49, 55), fill='#d8372a')
+    d.ellipse((34, 34, 46, 53), fill='#ff7a3a'); d.ellipse((37, 38, 43, 50), fill='#ffd873')
+    for x in (33, 40, 47): d.line((x, 32, x, 54), fill='#8f1a17')
+    for y in (27, 56): d.rectangle((34, y, 46, y + 3), fill=ink); d.rectangle((35, y + 1, 45, y + 2), fill='#e0a83c')
+    d.line((40, 60, 40, 72), fill='#c22a20', width=3); d.line((40, 60, 40, 63), fill='#e0a83c', width=3)
+    return im.resize((112, 236), Image.NEAREST)
+
+def waterfall():
+    """Mossy cliff stacked from the boulder art, with a fall of the pond's own water down the middle."""
+    rock = clean('rock'); rock = rock.crop(rock.getbbox()); im = Image.new('RGBA', (330, 440))
+    def put(x, foot, w, flip=False, dark=0):
+        s = rock.resize((w, round(rock.height * w / rock.width)), Image.LANCZOS)
+        if flip: s = s.transpose(Image.FLIP_LEFT_RIGHT)
+        if dark: s = Image.merge('RGBA', (*Image.blend(s.convert('RGB'), Image.new('RGB', s.size, '#26303a'), dark).split(), s.getchannel('A')))
+        im.alpha_composite(s, (x - w // 2, foot - s.height))
+    for x, foot, w, flip, dark in ((165, 200, 180, 0, .4), (95, 235, 170, 1, .3), (235, 240, 170, 0, .3), (165, 300, 190, 1, .45), (75, 330, 150, 0, .15), (258, 335, 142, 1, .15)): put(x, foot, w, flip, dark)
+    fall = np.zeros((440, 330, 4), 'uint8'); g = np.random.default_rng(3); streak = np.repeat(g.random(33), 3)
+    for y in range(74, 416):
+        half = 20 + (y > 190) * 9 + int(4 * math.sin(y / 11) + 3 * math.sin(y / 4.3)) + (y - 74) // 30 - max(0, 90 - y) // 3
+        for x in range(165 - half, 165 + half):
+            v = streak[(x - 115) % 99] * .7 + .3 * g.random(); foam = y > 392 or 184 < y < 200
+            tone = (232, 250, 252) if foam and v > .25 or v > .78 else (150, 222, 232) if v > .45 else (72, 166, 190)
+            rim = min(x - 165 + half, 165 + half - x) < 4
+            fall[y, x] = (*((46, 112, 138) if rim else tone), 255)
+    im.alpha_composite(Image.fromarray(fall))
+    for x, foot, w, flip in ((58, 422, 120, 1), (276, 424, 112, 0), (112, 434, 64, 0), (222, 436, 60, 1), (128, 120, 74, 0), (206, 126, 78, 1), (120, 262, 66, 1), (214, 268, 62, 0)): put(x, foot, w, flip)
+    return im
+
+MADE = {'den-long': lantern_post, 'thac-nuoc': waterfall}
 def sprite(name):
-    im = drop_specks(clean(name)); im = im.crop(im.getbbox()); im.save(OUT / f'{name}.png', optimize=True)
+    im = MADE[name]() if name in MADE else drop_specks(clean(name))
+    if name in LOTUS: im = drop_specks(lift_lotus(im))
+    im = im.crop(im.getbbox()); im.save(OUT / f'{name}.png', optimize=True)
     return im
 sprites = {n: sprite(n) for n in sorted({s[0] for s in SCENERY})}
 
@@ -56,12 +109,12 @@ def road(d, w, *pts):
 def blob(d, x, y, a, b, jitter=.06):
     d.polygon([(x + math.cos(k) * a * r, y + math.sin(k) * b * r) for i in range(60) for k in [i / 60 * math.tau] for r in [1 + (rnd() - .5) * jitter]], fill=255)
 
-ground = tiled('tile3-0', 192, '#5f8f4a', .35) # low contrast: characters must win
+ground = tiled('tile3-0', 192, '#a9a83e', .5) # low contrast: characters must win
 for i in range(34):
     m = Image.new('L', (W, H)); r = 110 + rnd() * 170; disc(ImageDraw.Draw(m), rnd() * W, rnd() * H, r, r * .8)
-    ground.paste(Image.new('RGB', (W, H), '#a9b85a' if i % 2 else '#1f5536'), (0, 0), m.filter(ImageFilter.GaussianBlur(60)).point(lambda v: int(v * .2)))
+    ground.paste(Image.new('RGB', (W, H), '#d0bf62' if i % 2 else '#4a6a34'), (0, 0), m.filter(ImageFilter.GaussianBlur(60)).point(lambda v: int(v * .2)))
 edge = Image.new('L', (W, H), 255); ImageDraw.Draw(edge).rounded_rectangle((110, 100, W - 110, H - 80), 160, fill=0) # forest floor
-ground.paste(Image.new('RGB', (W, H), '#17402f'), (0, 0), edge.filter(ImageFilter.GaussianBlur(60)).point(lambda v: int(v * .62)))
+ground.paste(Image.new('RGB', (W, H), '#2a4a2c'), (0, 0), edge.filter(ImageFilter.GaussianBlur(60)).point(lambda v: int(v * .62)))
 
 def dirt(d):
     blob(d, 800, 625, 250, 122)
@@ -75,10 +128,20 @@ def dirt(d):
     road(d, 14, (800, 370), (850, 345), (900, 330), (955, 312))
     road(d, 14, (430, 555), (460, 590), (520, 620), (600, 630))       # smithy
     for x, y in ((1040, 690), (1215, 500), (610, 580)): blob(d, x, y, 62, 30) # worn ground at doors
-soil, water, field = tiled('tile3-1', 192, '#8d7048', .38), tiled('tile3-3', 192, '#2c7f86', .42), tiled('tile3-4', 96, '#5a4630', .25)
-region(ground, soil, dirt, 2, '#26391f')
-region(ground, soil, lambda d: blob(d, 1255, 905, 206, 110), 2, '#26391f')
-region(ground, water, lambda d: blob(d, 1255, 902, 186, 94), 1.5, '#123a44')
+def dirt_edge(d):
+    # trodden earth shows past the paving at the plaza and in front of the doors
+    blob(d, 800, 628, 278, 140)
+    for x, y in ((1040, 690), (1215, 500), (610, 580), (480, 330), (955, 316), (655, 304)): blob(d, x, y, 78, 36)
+stone, soil, water, field = tiled('tile3-2', 160, '#f2d090', .55), tiled('tile3-1', 192, '#8d7048', .38), tiled('tile3-3', 192, '#3fc0b0', .55), tiled('tile3-4', 96, '#5a4630', .25)
+def water_shape(d, grow=0):
+    blob(d, 1255, 902, 186 + grow, 94 + grow * .8)
+    blob(d, 1455, 868, 74 + grow, 44 + grow * .8)                    # basin under the waterfall
+    road(d, 21 + grow, (1100, 930), (980, 975), (900, 945), (800, 955)) # brook to the bridge
+    road(d, 21 + grow, (800, 955), (730, 962), (712, 1010), (716, 1130))
+region(ground, soil, lambda d: dirt_edge(d), 2, '#4a4a26')
+region(ground, stone, dirt, 1.2, '#4b3d28')
+region(ground, soil, lambda d: water_shape(d, 17), 2, '#3a4a26')
+region(ground, water, water_shape, 1.5, '#124a55')
 region(ground, field, lambda d: d.polygon([(228, 758), (492, 742), (482, 892), (210, 906)], fill=255), 1.5, '#26391f')
 
 d = ImageDraw.Draw(ground); open_grass = np.asarray(ground, int); open_grass = open_grass[..., 1] - open_grass[..., [0, 2]].max(axis=2) > 22
@@ -88,8 +151,19 @@ for i in range(90): # small flower patches on open grass
         a, b = int(x + rnd() * 34 - 17), int(y + rnd() * 20 - 10)
         if open_grass[b, a]: d.rectangle((a, b, a + 1, b + 1), fill=tone); d.point((a, b + 2), fill='#2f5c33')
 
-for name, x, y, s in SCENERY: # contact shadows
-    w = sprites[name].width * s * .42; m = Image.new('L', (W, H)); disc(ImageDraw.Draw(m), x + w * .18, y - 5, w * .85, w * .26)
+def bridge(d, x=800, y=952, half=41, reach=39):
+    """Plank bridge that carries the south road over the brook, painted flat: players walk on it."""
+    d.rectangle((x - half - 5, y - reach + 6, x + half + 9, y + reach + 9), fill='#123038')
+    for i, top in enumerate(range(y - reach, y + reach, 8)):
+        d.rectangle((x - half, top, x + half, top + 7), fill='#3b2314'); d.rectangle((x - half, top, x + half, top + 5), fill=('#a4703c', '#95642f', '#ad7a45')[i * 7 % 3]); d.line((x - half, top, x + half, top), fill='#c9965a')
+    for side in (x - half - 5, x + half - 3):
+        d.rectangle((side, y - reach - 9, side + 8, y + reach + 3), fill='#2c190e'); d.rectangle((side + 1, y - reach - 8, side + 6, y + reach), fill='#7c4c26'); d.line((side + 2, y - reach - 8, side + 2, y + reach), fill='#b57b43')
+        for post in (y - reach - 12, y - 6, y + reach - 6): d.rectangle((side - 2, post, side + 10, post + 13), fill='#2c190e'); d.rectangle((side, post + 1, side + 8, post + 9), fill='#96602f'); d.line((side, post + 1, side + 8, post + 1), fill='#d3a062')
+bridge(d)
+
+for name, x, y, s in SCENERY: # contact shadow only: the sun's shadow moves with the clock
+    if name in LOTUS: continue
+    w = sprites[name].width * s * .42; m = Image.new('L', (W, H)); disc(ImageDraw.Draw(m), x, y - 5, w * .8, w * .24)
     ground.paste(Image.new('RGB', (W, H), '#0c241a'), (0, 0), m.filter(ImageFilter.GaussianBlur(max(3, w * .1))).point(lambda v: int(v * .5)))
 ground.save(OUT / 'ground.jpg', quality=86, optimize=True, progressive=True)
 

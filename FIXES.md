@@ -62,7 +62,7 @@ Mới thay một số tên trùng với nguyên tác bằng tên tạm, danh sá
 - **Một phòng cho mọi bản đồ.** Tối đa 200 người và chỉ chạy được một tiến trình server.
 - **Migration.** `db/schema.sql` chạy lại mỗi lần khởi động, chưa có migration đánh số.
 - **Client không có va chạm.** Nhân vật đi xuyên nhà và cây.
-- **Sprite còn viền hồng, tím** do tách nền.
+- **Sprite còn viền hồng, tím** do tách nền, trừ nhân vật mặc định, NPC và quái ở Sơn Thôn (đã sửa bằng `design/chuan-hoa-sprite.py`).
 - **Sự kiện cốt truyện chỉ xảy ra một lần.** Người bỏ lỡ có thể không đủ điểm cho kết cục nào.
 - **Gộp tài liệu cũ.** Các file ở thư mục gốc giữ nguyên.
 - **Bản quyền hình ảnh.** Tên file như `daoanh-vuonglam`, `daoanh-lymouyen`, `daoanh-tudonam`, `daoanh-hongdiep` vẫn theo nguyên tác, và chưa ai xác nhận hình vẽ đủ khác. Cần xem lại trước khi phát hành. 32 ảnh `donghua-tiennghich-*` và `donghua-daupha-*` đã chuyển sang `assets-unused/`.

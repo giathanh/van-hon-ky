@@ -6,10 +6,10 @@ import { MAPS, NPCS, MONSTERS, PORTALS } from '../dist-server/world.js';
 
 const root = new URL('../', import.meta.url);
 const { scenery } = JSON.parse(fs.readFileSync(new URL('src/client/village.json', root), 'utf8'));
-const art = (key) => new URL(`public/assets/village/${key}.png`, root);
+const art = (key) => new URL(`src/client/son-thon/village/${key}.png`, root);
 
 test('every piece of scenery has its art', () => {
-  assert.ok(fs.existsSync(new URL('public/assets/village/ground.jpg', root)));
+  assert.ok(fs.existsSync(new URL('src/client/son-thon/village/ground.jpg', root)));
   for (const [key] of scenery) assert.ok(fs.existsSync(art(key)), key);
 });
 

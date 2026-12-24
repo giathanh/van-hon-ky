@@ -241,7 +241,7 @@ test('farm layout: pictures exist, and scenery covers neither plots, gate, farme
   const people = [{ name: 'arrival', x: arrival.tx, y: arrival.ty }, ...[...NPCS, ...PORTALS].filter((o) => o.map === rules.FARM_MAP).map((o) => ({ name: o.id, x: o.x, y: o.y }))];
   const spots = [...people, ...PLOTS.map((p, i) => ({ name: 'plot ' + i, x: p.x, y: p.y - 42 })), ...Object.entries(PENS).map(([name, p]) => ({ name, x: p.x, y: p.y - 42 }))];
   for (const [key, x, footY, scale] of scenery) {
-    const png = fs.readFileSync(new URL(`public/assets/${key}.png`, root)), w = png.readUInt32BE(16) * scale, h = png.readUInt32BE(20) * scale;
+    const png = fs.readFileSync(new URL(key.startsWith('village/') ? `src/client/son-thon/${key}.png` : `public/assets/${key}.png`, root)), w = png.readUInt32BE(16) * scale, h = png.readUInt32BE(20) * scale;
     for (const p of spots) assert.ok(!(footY > p.y + 42 && footY - h < p.y + 42 && Math.abs(p.x - x) < w / 2), `${key} at ${x},${footY} covers ${p.name}`);
   }
   for (const p of people) for (const plot of PLOTS) assert.ok(Math.abs(p.x - plot.x) > PLOT_SIZE.w / 2 || Math.abs(p.y + 42 - plot.y) > PLOT_SIZE.h / 2, `${p.name} stands on a plot`);

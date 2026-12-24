@@ -10,6 +10,10 @@ const REGULAR: [RegExp, string][] = [
   [/Hỏa Linh/, 'mob-element-0'],
 ];
 
+/** Drawn size next to a person (0.34 is a grown-up): a rabbit reaches the knee, a fox the waist. */
+const SMALL: Record<string, number> = { 'mob-rabbit': 0.2, 'mob-fox': 0.26 };
+export const monsterScale = (key: string, boss: boolean) => boss ? 0.55 : Object.hasOwn(SMALL, key) ? SMALL[key] : 0.36;
+
 export function monsterTexKey(m: { name?: string; boss?: boolean }): string {
   const name = String(m.name || '');
   const hash = [...name].reduce((a, c) => a + c.charCodeAt(0), 0);

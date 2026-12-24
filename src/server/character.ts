@@ -1,3 +1,4 @@
+import { seasonAt } from './rules.js';
 import type { Request } from 'express';
 import type { PoolClient } from 'pg';
 import { pool } from './db.js';
@@ -163,7 +164,7 @@ export function spendStones(c: Character, cost: number) {
   c.spirit_stones -= cost;
 }
 
-export const season = () => ['Xuân', 'Hạ', 'Thu', 'Đông'][Math.floor(Date.now() / (7 * 86400_000)) % 4];
+export const season = () => seasonAt(Date.now());
 
 /** Throws while the named action is cooling down, otherwise starts its cooldown. */
 export function cooldown(c: Character, action: string, ms: number) {
