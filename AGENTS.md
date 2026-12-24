@@ -48,6 +48,7 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 | `src/client/hud.ts`, `hud.css`, `index.html` | HUD bằng HTML/CSS đặt trên canvas |
 | `src/client/village.json` | Bố cục vẽ tay của Sơn Thôn (kiểm tra tự động bởi `test/village.test.mjs`) |
 | `src/client/son-thon/`, `repo-art.ts` | Art của bản đồ đầu, nằm trong git và được ưu tiên hơn file cùng tên trong `public/assets`; sinh bằng `design/dung-son-thon.py` và `design/chuan-hoa-sprite.py` |
+| `src/client/nen/`, `accents.ts` | Nền vẽ liền của 10 bản đồ ngoài làng (`design/dung-nen.py`), ô nào là nước hoặc hư không (`nen.json`, kiểm tra bởi `test/ground.test.mjs`) và chuyển động riêng từng vùng |
 | `src/client/quai/` | Quái, boss và thú cưỡi đã chuẩn hóa, cũng do `repo-art.ts` nạp; sinh bằng `design/chuan-hoa-sprite.py` |
 | `src/client/looks.ts`, `story-lines.ts`, `portraits.ts`, `chan-dung/` | Hội thoại: sprite và chân dung của từng NPC, lời thoại kèm biểu cảm theo 6 chương, ảnh sinh bằng `design/chan-dung.py` (`test/story-lines.test.mjs`) |
 | `src/client/held-keys.ts` | Phím di chuyển đang giữ, tự nhả khi trình duyệt có thể nuốt mất `keyup` (Cmd trên macOS, menu chuột phải, mất focus) |

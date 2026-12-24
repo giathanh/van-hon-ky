@@ -6,6 +6,7 @@ import json, math, random, re, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as nd
+from chat_lieu import cloth, grade
 from lam_sach import SRC, clean, seamless
 
 ROOT = SRC.parents[1]
@@ -109,7 +110,7 @@ def road(d, w, *pts):
 def blob(d, x, y, a, b, jitter=.06):
     d.polygon([(x + math.cos(k) * a * r, y + math.sin(k) * b * r) for i in range(60) for k in [i / 60 * math.tau] for r in [1 + (rnd() - .5) * jitter]], fill=255)
 
-ground = tiled('tile3-0', 192, '#a9a83e', .5) # low contrast: characters must win
+ground = grade(cloth('grass'), '#6f8a2c', '#95a83a', '#b8bf52', .35) # drawn grass of the terrain sheet, in low contrast: characters must win
 for i in range(34):
     m = Image.new('L', (W, H)); r = 110 + rnd() * 170; disc(ImageDraw.Draw(m), rnd() * W, rnd() * H, r, r * .8)
     ground.paste(Image.new('RGB', (W, H), '#d0bf62' if i % 2 else '#4a6a34'), (0, 0), m.filter(ImageFilter.GaussianBlur(60)).point(lambda v: int(v * .2)))
@@ -132,7 +133,8 @@ def dirt_edge(d):
     # trodden earth shows past the paving at the plaza and in front of the doors
     blob(d, 800, 628, 278, 140)
     for x, y in ((1040, 690), (1215, 500), (610, 580), (480, 330), (955, 316), (655, 304)): blob(d, x, y, 78, 36)
-stone, soil, water, field = tiled('tile3-2', 160, '#f2d090', .55), tiled('tile3-1', 192, '#8d7048', .38), tiled('tile3-3', 192, '#3fc0b0', .55), tiled('tile3-4', 96, '#5a4630', .25)
+stone, soil, water, field = grade(cloth('stone'), '#7d6846', '#c2a878', '#e6d09e', .1), grade(cloth('dirt'), '#80592e', '#b98a4c', '#dcb474', .2), cloth('water'), tiled('tile3-4', 96, '#5a4630', .25)
+sand = grade(cloth('dirt'), '#b58a50', '#e2bd7e', '#f6e0ac')
 def water_shape(d, grow=0):
     blob(d, 1255, 902, 186 + grow, 94 + grow * .8)
     blob(d, 1455, 868, 74 + grow, 44 + grow * .8)                    # basin under the waterfall
@@ -140,11 +142,21 @@ def water_shape(d, grow=0):
     road(d, 21 + grow, (800, 955), (730, 962), (712, 1010), (716, 1130))
 region(ground, soil, lambda d: dirt_edge(d), 2, '#4a4a26')
 region(ground, stone, dirt, 1.2, '#4b3d28')
-region(ground, soil, lambda d: water_shape(d, 17), 2, '#3a4a26')
-region(ground, water, water_shape, 1.5, '#124a55')
+def shore():
+    """Sand, wet line, water, foam: one outline cut at several heights, so the bands follow each other round the pond and the brook."""
+    m = Image.new('L', (W, H)); water_shape(ImageDraw.Draw(m), 2)
+    near = np.asarray(m.filter(ImageFilter.GaussianBlur(11)), float); field = near + NOISE * .5 * np.clip(np.minimum(near, 255 - near) / 60, 0, 1)
+    def lay(tile, low, high=999, blur=.8, power=1):
+        part = Image.fromarray((((field > low) & (field <= high)) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(blur))
+        ground.paste(tile if not isinstance(tile, str) else Image.new('RGB', (W, H), tile), (0, 0), part.point(lambda v: int(v * power)))
+    lay('#3a4a26', 6, blur=6, power=.5); lay(sand, 14, blur=1.4); lay('#a07a44', 84, 118, .8, .6); lay(water, 118)
+    deep = np.asarray(Image.fromarray(((field > 118) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(24)), float)
+    ground.paste(Image.new('RGB', (W, H), '#176c78'), (0, 0), Image.fromarray(np.clip((deep - 170) * 1.6, 0, 105).astype('uint8')))
+    lay('#f2fff4', 118, 131, .6, .95); lay('#d8fbf0', 156, 163, .6, .45)
+shore()
 region(ground, field, lambda d: d.polygon([(228, 758), (492, 742), (482, 892), (210, 906)], fill=255), 1.5, '#26391f')
 
-d = ImageDraw.Draw(ground); open_grass = np.asarray(ground, int); open_grass = open_grass[..., 1] - open_grass[..., [0, 2]].max(axis=2) > 22
+d = ImageDraw.Draw(ground); open_grass = np.asarray(ground, int); open_grass = open_grass[..., 1] - open_grass[..., [0, 2]].max(axis=2) > 14
 for i in range(90): # small flower patches on open grass
     x, y = 130 + rnd() * (W - 260), 130 + rnd() * (H - 230); tone = ('#f3ead0', '#f0c14b', '#e79ab0')[int(rnd() * 3)]
     for j in range(5):

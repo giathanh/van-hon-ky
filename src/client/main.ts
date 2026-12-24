@@ -18,9 +18,11 @@ import { FOOT, HIT_FX, depthAt, flightAngle, flightMs, hitFx, walkFrame } from '
 import { LOOKS, lookOfSpeaker } from './looks';
 import { linesFor, sceneOf, type Line } from './story-lines';
 import { warmPortraits } from './portraits';
+import { addAccents, isWet } from './accents';
 import village from './village.json';
 import { COOLDOWN_MS, seasonAt } from '../server/rules';
 
+const GROUNDS = new Set(['sect', 'battlefield', 'sea', 'chutuoc', 'tuyetvuc', 'thienvan', 'lathien', 'dongphugioi', 'tiencuong', 'dapthien']); // painted by design/dung-nen.py
 const MAP_NAMES: Record<string,string> = { village:'Sơn Thôn', sect:'Cửu Tiêu Tông', battlefield:'Vực Ngoại Chiến Trường', sea:'Huyết Hải', chutuoc:'Hỏa Phượng Quốc', tuyetvuc:'Tuyết Vực · Luyện Hồn Tông', thienvan:'Thiên Cơ Tinh', lathien:'Tinh Hà Vực Tinh Vực', dongphugioi:'Động Phủ Giới', tiencuong:'Thượng Giới Đại Lục', dapthien:'Cầu Đạp Thiên', nongtrai:'Nông Trại' };
 // 12 Đạo Ảnh: anim-<anim>-{down,left,right,up}-{0..3} khung đi, cast-<cast>-{attack,cast,meditate,life}-{0..3}
 const DAO_ANH_FORMS = [
@@ -292,7 +294,7 @@ class WorldScene extends Phaser.Scene {
   }
   // Hand-placed scene: layout in village.json, art built by design/dung-son-thon.py from the same file.
   renderVillage() {
-    this.worldObjects.push(this.add.image(0, 0, 'village/ground').setOrigin(0).setDepth(-3));
+    this.worldObjects.push(this.add.image(0, 0, 'village/ground').setOrigin(0).setDepth(-3), ...addAccents(this, 'village'));
     for (const [key, x, footY, scale] of village.scenery as [string, number, number, number][])
       this.worldObjects.push(this.lazyImg(x, footY, `village/${key}`).setOrigin(0.5, 1).setScale(scale).setDepth(depthAt(footY - FOOT)).setData('cover', true).setData('flat', FLAT.has(key)));
     const season = seasonAt(Date.now()), snow = season === 'Đông';
@@ -321,16 +323,10 @@ class WorldScene extends Phaser.Scene {
     const theme = themeOf(map);
     const st: any = this.room!.state;
     const isCosmic = ['thienvan', 'lathien', 'dapthien', 'dongphugioi'].includes(theme) || map.startsWith('bicanh:');
-    const bgKey = theme === 'sea' ? 'bg-sea' : theme === 'tuyetvuc' ? 'bg-snow' : isCosmic ? 'bg-cosmic' : 'bg-village';
-    for (const bx of [256, 768, 1280])
-      this.worldObjects.push(this.lazyImg(bx, 90, bgKey).setDepth(-2.8).setDisplaySize(512, 300).setAlpha(0.5));
-    const groundKey: Record<string, string> = {
-      village: 'tile-grass', sect: 'tile-grass', battlefield: 'tile-autumn', sea: 'tile-sand',
-      chutuoc: 'tile-lava', tuyetvuc: 'tile-snow', thienvan: 'tile-cosmic', lathien: 'tile-cosmic',
-      dongphugioi: 'tile-dungeon', tiencuong: 'tile-autumn', dapthien: 'tile-cosmic', cave: 'tile-wood',
-    };
-    for (let x = 0; x < 1600; x += 64) for (let y = 0; y < 1100; y += 64)
-      this.worldObjects.push(this.lazyImg(x + 32, y + 32, groundKey[theme] || 'tile-grass').setDepth(-3).setDisplaySize(64, 64));
+    // One painted ground per map (design/dung-nen.py), so shores, roads and snow meet without square steps.
+    if (theme !== 'cave') this.worldObjects.push(this.lazyImg(0, 0, `nen/${GROUNDS.has(theme) ? theme : 'lathien'}`).setOrigin(0).setDepth(-3), ...addAccents(this, theme));
+    else for (let x = 0; x < 1600; x += 64) for (let y = 0; y < 1100; y += 64)
+      this.worldObjects.push(this.lazyImg(x + 32, y + 32, 'tile-wood').setDepth(-3).setDisplaySize(64, 64));
 
     // Giữ thoáng quanh spawn, cổng, NPC và quái để không vật trang trí nào che mục tiêu.
     const clearPoints: { x: number; y: number }[] = [{ x: 800, y: 620 }, { x: 800, y: 240 }];
@@ -338,9 +334,9 @@ class WorldScene extends Phaser.Scene {
     st.npcs.forEach((n: any) => { if (n.map === map) clearPoints.push({ x: n.x, y: n.y }); });
     st.monsters.forEach((m: any) => { if (m.map === map) clearPoints.push({ x: m.x, y: m.y }); });
     const onPath = (x: number, y: number) => (theme === 'sect' || theme === 'cave') && (Math.abs(x - 800) < 105 || Math.abs(y - 606) < 88);
-    const isClear = (x: number, y: number, pad = 115) => !onPath(x, y) && clearPoints.every(p => Math.hypot(p.x - x, p.y - y) >= pad);
+    const isClear = (x: number, y: number, pad = 115) => !onPath(x, y) && !isWet(theme, x, y) && clearPoints.every(p => Math.hypot(p.x - x, p.y - y) >= pad);
     const placeCover = (x: number, y: number, key: string, scale: number) => {
-      const o = this.lazyImg(x, y, key).setOrigin(0.5, 1).setScale(scale).setDepth(depthAt(y - FOOT)).setData('cover', true);
+      const o = this.lazyImg(x, y, key === 'rock' ? 'village/rock' : key).setOrigin(0.5, 1).setScale(scale).setDepth(depthAt(y - FOOT)).setData('cover', true);
       this.worldObjects.push(o);
       return o;
     };
@@ -350,11 +346,6 @@ class WorldScene extends Phaser.Scene {
 
     if (theme === 'sect') {
       // Cửu Tiêu Tông: bố cục sân đá đối xứng theo mẫu gọn gàng của Sơn Thôn.
-      for (let x = 0; x < 1600; x += 64) this.worldObjects.push(this.lazyImg(x + 32, 606, 'tile-stone').setDepth(-2).setDisplaySize(64, 64));
-      for (let y = 128; y < 1040; y += 64) this.worldObjects.push(this.lazyImg(800, y + 32, 'tile-stone').setDepth(-2).setDisplaySize(64, 64));
-      for (let x = 576; x <= 1024; x += 64) for (let y = 320; y <= 448; y += 64)
-        this.worldObjects.push(this.lazyImg(x, y, 'tile-stone').setDepth(-2.1).setDisplaySize(64, 64));
-      for (const x of [220, 800, 1380]) this.worldObjects.push(this.lazyImg(x, 84, 'mountains').setDepth(-2.5).setAlpha(0.9).setScale(0.85));
       placeCover(800, 210, 'gate', 0.9);
       placeCover(420, 310, 'pavilion', 0.72);
       placeCover(1180, 310, 'pavilion', 0.72);
@@ -379,18 +370,11 @@ class WorldScene extends Phaser.Scene {
       }
     } else if (theme === 'sea') {
       // Huyết Hải: bãi cát + mặt biển viền + đá/thuyền, không có tre hay hoa đào.
-      for (let x = 0; x < 1600; x += 64) {
-        this.worldObjects.push(this.lazyImg(x + 32, 32, 'tile-water').setDepth(-2.2).setDisplaySize(64, 64));
-        this.worldObjects.push(this.lazyImg(x + 32, 96, 'tile-water').setDepth(-2.2).setDisplaySize(64, 64));
-        this.worldObjects.push(this.lazyImg(x + 32, 1068, 'tile-water').setDepth(-2.2).setDisplaySize(64, 64));
-      }
       for (let i = 0; i < 18; i++) {
         const x = 100 + rnd() * 1400, y = 160 + rnd() * 800;
         if (isClear(x, y, 120)) placeCover(x, y, i % 4 === 0 ? 'stele' : 'rock', 0.45 + rnd() * 0.2);
       }
-      for (const [x, y] of [[280, 260], [1280, 920]] as const) {
-        if (isClear(x, y, 120)) placeCover(x, y, 'boat', 0.5);
-      }
+      for (const [x, y] of [[360, 150], [1290, 1010]] as const) placeCover(x, y, 'boat', 0.5); // afloat in the two bays
       if (isClear(310, 340, 120)) placeCover(310, 340, 'pavilion', 0.68);
       for (const [x, y] of [[340, 620], [1220, 420]] as const) {
         if (isClear(x, y, 100)) placeCover(x, y, 'lantern', 0.34);
@@ -417,9 +401,6 @@ class WorldScene extends Phaser.Scene {
         tiencuong: ['stele', 'rock', 'lantern'],
       };
       const props = isCosmic ? ['stele', 'rock', 'lantern'] : (propsByTheme[theme] || ['tree-pine', 'rock']);
-      if (!isCosmic && theme !== 'chutuoc') {
-        for (const x of [240, 800, 1360]) this.worldObjects.push(this.lazyImg(x, 84, 'mountains').setDepth(-2.5).setAlpha(0.85).setScale(0.82));
-      }
       if (isCosmic) {
         for (let i = 0; i < 4; i++) {
           const isl = this.lazyImg(200 + i * 400, 120 + (i % 2) * 50, 'island').setDepth(-0.6).setScale(0.48).setAlpha(0.88);
@@ -915,7 +896,8 @@ class WorldScene extends Phaser.Scene {
   }
   drawMinimap() {
     const st: any = this.room?.state, me: any = st?.players.get(this.room!.sessionId); if (!me) return;
-    this.hud.minimap(me, st, me.map === 'village' ? this.textures.get('village/ground').getSourceImage() as HTMLImageElement : baseMap(me.map) === FARM_MAP ? this.farm.ground : undefined, groundColour(me.map));
+    const painted = me.map === 'village' ? 'village/ground' : `nen/${themeOf(me.map)}`; // the map shows the ground we walk on, once it is loaded
+    this.hud.minimap(me, st, baseMap(me.map) === FARM_MAP ? this.farm.ground : this.textures.exists(painted) ? this.textures.get(painted).getSourceImage() as HTMLImageElement : undefined, groundColour(me.map));
   }
   toggleMusic() {
     if (this.musicOn) { this.musicOn = false; clearInterval(this.musicTimer); this.audioCtx?.close(); this.audioCtx = undefined; return; }
