@@ -27,7 +27,12 @@ const MENU_ICONS: Record<string, string> = { 'Hằng ngày': 'hang-ngay', 'Độ
   'Thư & bạn': 'thu-ban', 'Tông & bang': 'tong-bang', 'Xếp hạng': 'xep-hang', 'Phím tắt': 'phim-tat', 'Tài khoản': 'tai-khoan' };
 
 const auth = () => (window as any).__auth as { token?: string } | undefined;
-const notice = (text: string) => (window as any).__chatLog?.('Hệ thống', text);
+/** Receives the outcome of an action: what was pressed, what came of it, and whether it worked. */
+export type Report = (label: string, text: string, ok: boolean) => void;
+/** Who asked for an action and where the outcome goes. */
+export type Ask = { label: string; report: Report };
+/** For actions pressed on the HUD, outside the panel. */
+export const logReport: Report = (label, text) => (window as any).__sysLog?.(`${label}: ${text}`);
 
 export async function call(method: 'GET' | 'POST', path: string, body?: unknown): Promise<any> {
   const res = await fetch('/api' + path, {
@@ -301,19 +306,20 @@ const LABELS: Record<string, string> = {
   bridge: 'cầu', bodyStar: 'sao', activeMount: 'thú cưỡi', activeWing: 'cánh', caveLevel: 'cấp động phủ', insight: 'ngộ', title: 'danh hiệu', message: '',
 };
 export function summarize(data: any): string {
+  if (typeof data?.success === 'boolean') return data.success ? `thành công, đạt ${data.realm}` : `thất bại, còn ${data.cultivation} tu vi`; // tribulation
   const parts = Object.entries(LABELS).filter(([k]) => ['string', 'number'].includes(typeof data?.[k])).map(([k, label]) => `${label} ${data[k]}`.trim());
   if (typeof data?.reward === 'number') parts.push(`thưởng ${data.reward}`);
   return parts.join(' · ') || 'xong';
 }
 
 /** Posts an action, tells the player the result and lets the game refresh. */
-export async function runAction(label: string, path: string, body: Record<string, unknown>): Promise<boolean> {
+export async function runAction(label: string, path: string, body: Record<string, unknown>, report: Report = logReport): Promise<boolean> {
   try {
     const data = await call('POST', path, body);
-    notice(`${label}: ${summarize(data)}`);
+    report(label, summarize(data), true);
     window.dispatchEvent(new CustomEvent('cuutieu-api-success', { detail: { path: '/api' + path, body, data } }));
     return true;
-  } catch (e) { notice(`${label}: ${(e as Error).message}`); return false; }
+  } catch (e) { report(label, (e as Error).message, false); return false; }
 }
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', cls = '') => {
@@ -322,11 +328,17 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', cls = '') 
   return node;
 };
 
-/** Builds the panel and returns a function that opens it on a given tab. `stones` reads the live Linh Thạch, the API only knows the last save; `press` runs a HUD action. */
-export function mountPanel(stones: () => number, press: (action: string) => void) {
-  const root = document.getElementById('system')!, title = document.getElementById('sysname')!, more = document.getElementById('more')!, list = document.getElementById('sysrows')!;
+/** Builds the panel and returns a function that opens it on a given tab. `stones` reads the live Linh Thạch, the API only knows the last save; `press` runs a HUD action and `send` a room message; both report back through `ask`. */
+export function mountPanel(stones: () => number, press: (action: string, ask: Ask) => void, send: (type: string, payload: string | undefined, ask: Ask) => void) {
+  const root = document.getElementById('system')!, title = document.getElementById('sysname')!, more = document.getElementById('more')!, list = document.getElementById('sysrows')!, status = document.getElementById('sysstatus')!;
   let current = 'Nhiệm vụ', loadId = 0, shelf = 'Vật phẩm', picked = 0; // shelf and picked keep the bag where it was after an action
 
+  const report: Report = (label, text, ok) => {
+    status.className = ok ? '' : 'loi';
+    status.replaceChildren(el('b', `${ok ? '✓' : '⚠ Lỗi ·'} ${label}: `), text);
+  };
+  const waiting = (label: string) => { status.className = ''; status.textContent = `${label}: đang thực hiện…`; };
+  const clearStatus = () => { status.className = ''; status.textContent = 'Kết quả thao tác sẽ hiện ở đây.'; };
   const load = async () => {
     const id = ++loadId;
     const art = el('img'); art.src = BAR_ICONS[current] ? hudIcon(BAR_ICONS[current]) : menuArt(current); art.alt = '';
@@ -338,18 +350,20 @@ export function mountPanel(stones: () => number, press: (action: string) => void
     list.replaceChildren(...(nodes.length ? nodes : [el('p', 'Chưa có gì ở đây')]));
   };
   const run = async (label: string, path: string, body: Record<string, unknown>, button: HTMLButtonElement) => {
-    button.disabled = true;
-    if (await runAction(label, path, body)) await load();
+    button.disabled = true; waiting(label);
+    if (await runAction(label, path, body, report)) await load();
     button.disabled = false;
   };
-  const actionButton = (a: Action) => {
+  /** `subject` is the card or item the button belongs to: "Nhận thưởng" alone does not say which one. */
+  const actionButton = (a: Action, subject = '') => {
+    const label = subject && subject !== a.label ? `${subject} · ${a.label}` : a.label;
     const b = el('button', a.label, a.quiet ? 'phu' : 'lam'); b.type = 'button'; b.disabled = !!a.off;
     b.onclick = () => {
       if (a.act) {
-        window.dispatchEvent(new CustomEvent('cuutieu-act', { detail: a.act }));
+        waiting(label); send(a.act[0], a.act[1], { label, report });
         if (a.act[0] === 'equipArtifact') setTimeout(() => void load(), 250);
       } else {
-        void run(a.label, a.path, a.body ?? {}, b);
+        void run(label, a.path, a.body ?? {}, b);
       }
     };
     return b;
@@ -373,7 +387,7 @@ export function mountPanel(stones: () => number, press: (action: string) => void
       }), ...Array.from({ length: Math.max(0, 18 - items.length) }, () => el('span', '', 'o')));
       if (!item) { detail.replaceChildren(el('p', 'Túi trống. Hái Linh Thảo hoặc câu cá ở mục Hằng ngày.')); return; }
       const words = el('div'); words.append(el('p', item.name, 'ten'), el('p', item.text));
-      const buttons = (item.actions ?? []).map(actionButton);
+      const buttons = (item.actions ?? []).map(a => actionButton(a, item.name));
       if (shelf === 'Luyện đan') buttons.forEach(b => { b.disabled = !!item.empty; });
       detail.replaceChildren(picture(item.icon), words, ...buttons);
     };
@@ -383,14 +397,14 @@ export function mountPanel(stones: () => number, press: (action: string) => void
   const renderKeys = (keys: typeof KEYS): Node => {
     const box = el('div'), grid = el('div', '', 'phim');
     for (const [key, action, text] of keys) {
-      const b = el('button'); b.type = 'button'; b.onclick = () => press(action);
+      const b = el('button'); b.type = 'button'; b.onclick = () => press(action, { label: text, report });
       b.append(el('kbd', key), el('span', text)); grid.append(b);
     }
     box.append(el('p', 'W A S D để đi. Bấm vào từng dòng cũng dùng được.'), grid);
     return box;
   };
-  const chip = (a: Action) => {
-    const b = actionButton(a); b.className = 'chip'; b.setAttribute('aria-pressed', String(!!a.on));
+  const chip = (a: Action, subject: string) => {
+    const b = actionButton(a, subject); b.className = 'chip'; b.setAttribute('aria-pressed', String(!!a.on));
     return b;
   };
   const renderMeter = ([label, have, need]: [string, number, number]) => {
@@ -407,8 +421,8 @@ export function mountPanel(stones: () => number, press: (action: string) => void
     if (card.text) words.append(el('p', card.text));
     for (const m of card.meters ?? []) words.append(renderMeter(m));
     box.append(words);
-    if (card.chips?.length) { const set = el('div', '', 'chips'); set.append(...card.chips.map(chip)); box.append(set); }
-    if (card.actions?.length) { const set = el('div', '', 'nut'); set.append(...card.actions.map(actionButton)); box.append(set); }
+    if (card.chips?.length) { const set = el('div', '', 'chips'); set.append(...card.chips.map(a => chip(a, card.title))); box.append(set); }
+    if (card.actions?.length) { const set = el('div', '', 'nut'); set.append(...card.actions.map(a => actionButton(a, card.title))); box.append(set); }
     return box;
   };
   const renderRow = (row: Row): Node => {
@@ -455,6 +469,7 @@ export function mountPanel(stones: () => number, press: (action: string) => void
   const show = (tab: string) => {
     more.hidePopover();
     if (tab !== current) list.replaceChildren(); // the old rows must not sit under the new title while loading
+    if (root.hidden) clearStatus();
     current = tab; root.hidden = false; void load();
   };
   for (const name of Object.keys(TABS).filter(x => !ON_BAR.includes(x))) {

@@ -14,7 +14,7 @@ async function enter(token) {
   const room = await new Client(ws).joinOrCreate('world', token ? { token } : { name: 'Lữ khách' });
   const toasts = [];
   for (const type of ['vfx', 'chat', 'syncState']) room.onMessage(type, () => {});
-  room.onMessage('toast', (m) => toasts.push(m));
+  room.onMessage('toast', (m) => toasts.push(m)); room.onMessage('result', (m) => toasts.push(m.text)); // answers to one's own requests
   const self = () => room.state?.players?.get(room.sessionId);
   await waitFor(self, 'join');
   return { room, self, toasts, mobs: () => [...room.state.monsters].filter((m) => m.map.startsWith('bicanh:')) };

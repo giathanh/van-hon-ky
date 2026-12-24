@@ -112,6 +112,9 @@ kbd{font:700 15px/1.4 "Alegreya Sans",sans-serif}
 #chatlog{height:84px;overflow-y:auto;font-size:16px;overflow-wrap:anywhere}
 #chatlog:empty{display:none}
 #chatlog b{color:var(--ngoc)}
+/* system lines: a barred, tinted box with a tag; player lines stay plain "name: text" */
+.tin-he{margin:2px 0;padding:1px 6px 2px;border-left:4px solid var(--ngoc);background:var(--men-toi)}
+#chatlog .tin-he b{padding:0 5px 1px;border-radius:2px;background:var(--ngoc);color:#fff;font-size:.85em}
 #chatrow{display:flex;gap:6px;margin-top:6px}
 #chatinput{min-width:0;flex:1;padding:5px 10px 6px}
 #chatsend{padding:5px 12px 6px}
@@ -134,8 +137,11 @@ kbd{font:700 15px/1.4 "Alegreya Sans",sans-serif}
 .the{display:flex;flex-wrap:wrap;gap:0 18px;flex:1;border-bottom:1px solid var(--ke)}
 .the button{padding:3px 0 5px;border-bottom:3px solid transparent;margin-bottom:-1px}
 .the [aria-pressed=true]{font-weight:700;border-color:var(--ngoc)}
+/* result of the last action; outside the scrolling list, so it is always in view */
+#sysstatus{flex:none;margin:8px -14px -14px!important;padding:7px 14px 9px;border-top:2px solid var(--ngoc);border-radius:0 0 4px 4px;background:var(--men-sang);max-height:4.4em;overflow-y:auto;overflow-wrap:anywhere}
+#sysstatus.loi{border-color:var(--son)}#sysstatus.loi b{color:var(--son)}
 /* two columns of cards; everything that is not a half card spans both */
-#sysrows{overflow-y:auto;margin:0 -8px;padding:10px 8px 4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start;container-type:inline-size;scrollbar-width:thin;scrollbar-color:var(--men-toi) transparent}
+#sysrows{flex:0 1 auto;min-height:0;overflow-y:auto;margin:0 -8px;padding:10px 8px 4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start;container-type:inline-size;scrollbar-width:thin;scrollbar-color:var(--men-toi) transparent}
 #sysrows>*{grid-column:1/-1}
 #sysrows h3,#sysrows h4{margin:0;font-size:inherit}
 .nhom{display:flex;align-items:baseline;gap:8px;margin-top:8px!important;font-family:Alegreya,serif;font-size:17px!important}

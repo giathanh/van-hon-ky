@@ -11,7 +11,7 @@ async function enter(token) {
   const room = await new Client(ws).joinOrCreate('world', token ? { token } : { name: 'Khách thử' });
   const toasts = [];
   for (const type of ['vfx', 'chat', 'syncState']) room.onMessage(type, () => {});
-  room.onMessage('toast', (m) => toasts.push(String(m)));
+  room.onMessage('toast', (m) => toasts.push(String(m))); room.onMessage('result', (m) => toasts.push(m.text)); // answers to one's own requests
   const self = () => room.state?.players?.get(room.sessionId);
   await waitFor(self, 'join');
   return { room, self, toasts, mob: (id) => [...room.state.monsters].find((m) => m.id === id) };
@@ -132,5 +132,30 @@ test('review round 2', async (t) => {
     await sleep(2200);
     assert.equal(telegraphs.length, 1, 'only one boss telegraphs on the map within the gap window');
     await one.room.leave();
+  });
+
+  await t.test('room requests are answered to the asker with their outcome, not as chat lines', async () => {
+    const [a, b] = [await player({ map: 'sea', x: 200, y: 200 }), await player()];
+    const one = await enter(a.token), two = await enter(b.token);
+    const answers = [], news = [], others = [];
+    one.room.onMessage('result', (m) => answers.push(m)); one.room.onMessage('toast', (m) => news.push(m));
+    two.room.onMessage('result', (m) => others.push(m));
+    const ask = async (type, payload) => {
+      const n = answers.length;
+      one.room.send(type, payload);
+      await waitFor(() => answers.length > n, `answer to ${type}`);
+      const { action, ok } = answers.at(-1);
+      return [action, ok];
+    };
+    assert.deepEqual(await ask('dungeon', 'chest'), ['dungeon', false]);
+    assert.deepEqual(await ask('equipArtifact', 'Phong Tiên Ấn'), ['equipArtifact', true]);
+    assert.deepEqual(await ask('equipArtifact', 'constructor'), ['equipArtifact', false]);
+    assert.deepEqual(await ask('pvp'), ['pvp', true]);
+    assert.deepEqual(await ask('artifact'), ['artifact', true]);
+    assert.deepEqual(await ask('artifact'), ['artifact', false], 'still cooling down');
+    assert.deepEqual(await ask('dungeon', 'enter'), ['dungeon', true]);
+    assert.deepEqual(news, [], 'nothing is repeated in the log');
+    assert.deepEqual(others, [], 'nobody else hears the answers');
+    await one.room.leave(); await two.room.leave();
   });
 });

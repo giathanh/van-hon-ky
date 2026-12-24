@@ -42,6 +42,7 @@ try {
   let chatsReceived = 0;
   for (const r of rooms) {
     r.onMessage('toast', () => {});
+    r.onMessage('result', () => {});
     r.onMessage('vfx', () => {});
     r.onMessage('chat', (m) => { if (r === first && String(m.text).startsWith('load-chat')) chatsReceived++; });
   }

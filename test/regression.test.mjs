@@ -9,7 +9,7 @@ after(close);
 const herbs = (n) => ({ inventory: { 'Linh Thảo': n } });
 async function enter(p) {
   const room = await new Client(ws).joinOrCreate('world', { token: p.token });
-  for (const type of ['vfx', 'toast', 'chat', 'syncState']) room.onMessage(type, () => {});
+  for (const type of ['vfx', 'toast', 'result', 'chat', 'syncState']) room.onMessage(type, () => {});
   const self = () => room.state?.players?.get(room.sessionId);
   await waitFor(self, 'join');
   return { room, self };

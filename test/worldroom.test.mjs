@@ -21,6 +21,7 @@ const vfx = [];
 const syncStates = [];
 room.onMessage('vfx', (v) => vfx.push(v));
 room.onMessage('toast', () => {});
+room.onMessage('result', () => {});
 room.onMessage('chat', () => {});
 room.onMessage('syncState', (s) => syncStates.push(s));
 const me = () => room.state?.players?.get(room.sessionId);
@@ -41,7 +42,7 @@ await check('join: tải nhân vật từ DB (tên/map/tọa độ/layer/Linh Th
 await check('Hồi Xuân Đan: đầy máu thì không mất đan, thiếu linh lực thì dùng được', async () => {
   const hurt = await player({ x: 300, y: 900 }, { inventory: { 'Hồi Xuân Đan': 1 } });
   const own = await new Client(ws).joinOrCreate('world', { token: hurt.token });
-  for (const type of ['vfx', 'toast', 'chat', 'syncState']) own.onMessage(type, () => {});
+  for (const type of ['vfx', 'toast', 'result', 'chat', 'syncState']) own.onMessage(type, () => {});
   const p = () => own.state?.players?.get(own.sessionId);
   await waitFor(p, 'state sync');
   const use = () => hurt.post('/api/life/alchemy/use', { pill: 'Hồi Xuân Đan' });
@@ -150,7 +151,7 @@ const listener = await new Client(ws).joinOrCreate('world', { name: 'Listener' }
 const chats = [];
 const listenerToasts = [];
 listener.onMessage('chat', (m) => chats.push(m));
-listener.onMessage('toast', (t) => listenerToasts.push(String(t)));
+listener.onMessage('toast', (t) => listenerToasts.push(String(t))); listener.onMessage('result', (m) => listenerToasts.push(m.text)); // answers to one's own requests
 listener.onMessage('vfx', () => {});
 await waitFor(() => listener.state?.players?.size >= 2, 'listener thấy 2 người chơi');
 
