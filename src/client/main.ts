@@ -4,6 +4,7 @@ import { groundColour, makeTextures, themeOf } from './sprites';
 import { logReport, me as loadMe, mountPanel, runAction, type Ask, type Report } from './panel';
 import { mountHud } from './hud';
 import { KEY_ACTIONS, byDevice } from './keys';
+import { HeldKeys } from './held-keys';
 import { spreadTags, type Memory, type Tag } from './labels';
 import { monsterScale, monsterTexKey } from './monster-tex';
 import { artUrl } from './repo-art';
@@ -56,7 +57,7 @@ class WorldScene extends Phaser.Scene {
   room?: Room;
   sprites = new Map<string, Phaser.GameObjects.Container>();
   worldObjects: Phaser.GameObjects.GameObject[] = [];
-  keys!: Record<string, Phaser.Input.Keyboard.Key>;
+  heldKeys = new HeldKeys();
   hud!: ReturnType<typeof mountHud>;
   musicOn = false; autoFarm = false; autoFarmCd = 0; lighting = new WorldLighting(this); audioCtx?: AudioContext; musicTimer?: number;
   // lazy-load: resolved key -> texture key giữ art vẽ tay (key hoặc key+'~hd' khi key đã có bản procedural)
@@ -166,7 +167,7 @@ class WorldScene extends Phaser.Scene {
     if (!this.textures.exists('__clear')) this.textures.createCanvas('__clear', 2, 2);
     this.load.on('complete', () => this.flushLazy()); // nạp tiếp các asset lazy xếp hàng trong lúc loader bận
     this.cameras.main.setBackgroundColor('#183826'); this.cameras.main.setBounds(0,0,1600,1100); this.cameras.main.setZoom(1);
-    this.keys = this.input.keyboard!.addKeys('W,A,S,D') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.heldKeys.listen(window, document);
     this.hud = mountHud(action => this.act(action));
     this.panel = mountPanel(() => (this.room?.state as any)?.players.get(this.room!.sessionId)?.spiritStones ?? 0, (action, ask) => this.act(action, ask), (type, payload, ask) => this.ask(type, payload, ask));
     for (const [key, action] of Object.entries(KEY_ACTIONS)) // holding a key repeats attacks only, never a toggle or a pill
@@ -1198,8 +1199,8 @@ class WorldScene extends Phaser.Scene {
     const me = this.sprites.get(this.room.sessionId); if (!me || !self) return;
     const now = this.time.now, dt = Math.min(deltaMs, 100) / 1000;
     if (now > this.nextPromptCheck) { this.nextPromptCheck = now + 160; this.updateInteractPrompt(); }
-    const joy = (window as any).__joy || { x: 0, y: 0 }, down = (k: string) => (this.keys[k].isDown ? 1 : 0);
-    let dx = down('D') - down('A') + joy.x, dy = down('S') - down('W') + joy.y;
+    const joy = (window as any).__joy || { x: 0, y: 0 }, held = this.heldKeys.axis();
+    let dx = held.x + joy.x, dy = held.y + joy.y;
     if (self.hp <= 0) { dx = 0; dy = 0; this.pos = { x: self.x, y: self.y }; } // trọng thương: nằm yên chờ hồi sinh
     else if (this.autoFarm) {
       let target: any, best = 1e9;
