@@ -157,10 +157,10 @@ Ask with the question tool: "Accept this change? It becomes checkpoint iteration
 Accept / Undo it. The question is the last thing in the reply.
 
 - **Accept:** `git add prototypes/<name>`, with `design/game-brief.md` when it is this game's, then
-  `git commit -m "iteration <N>: <what>" -m "Brief: <the brief's path>" -- <the paths added>`:
+  `git commit -m "chore(<name>): iteration <N>, <what>" -m "Brief: <the brief's path>" -- <the paths added>`:
   the paths keep every other file out of the commit, staged or not. N is one more than the
   iteration commits in `git log --oneline -- prototypes/<name>`. A change that adds something
-  new (a mode, levels, saves, menus, a system) is `iteration <N>: added <what>`. With no git,
+  new (a mode, levels, saves, menus, a system) is `feat(<name>): iteration <N>, added <what>`. With no git,
   say "Not a checkpoint: this project has no git." Say in one line what happened.
 - **Undo it:** put back each edit you made for this change, the brief and the feel log included;
   their hand edits stay. Say "Undone".
@@ -176,7 +176,7 @@ Then go back to where you were: the debrief's next question, or the person's nex
 came). Uncommitted changes in the game's files would
 be lost: ask first. Then run `git restore --source <commit> -- prototypes/<name>`, with the brief
 when it is this game's, run the light check (Check before accept), and commit as
-`iteration <N>: back to <checkpoint>`.
+`revert(<name>): iteration <N>, back to <checkpoint>`.
 Going back is a checkpoint too.
 
 ## Share it

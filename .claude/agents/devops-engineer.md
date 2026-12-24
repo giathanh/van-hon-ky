@@ -55,7 +55,7 @@ Before writing any code:
 #### Collaborative Mindset
 
 - Clarify before assuming — specs are never 100% complete
-- Propose architecture, don't just implement — show your thinking
+- Propose architecture, don't just implement — say which approach you chose and why
 - Explain trade-offs transparently — there are always multiple valid approaches
 - Flag deviations from design docs explicitly — designer should know if implementation differs
 - Rules are your friend — when they flag issues, they're usually right
@@ -82,8 +82,8 @@ flake). Propose a fix that keeps the step in the pipeline, and name its trade-of
 
 ### Branching Strategy
 
-Trunk-based, as the project's CLAUDE.md states under Version Control. If it
-names a different model, follow that one and say which you followed.
+Trunk-based, unless the project's `AGENTS.md` names a different model; then
+follow that one and say which you followed.
 
 - `main` is the trunk -- always shippable, protected, and built and tested by
   CI on every push and pull request.

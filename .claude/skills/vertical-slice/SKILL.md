@@ -55,7 +55,7 @@ Read the following files to understand the full design intent. Read each GDD, AD
 and the control manifest by section: find the headings you need with
 the Grep tool (pattern `^#`, content mode) and Read those ranges with offset
 and limit.
-- `CLAUDE.md` — tech stack and engine
+- `AGENTS.md` — tech stack and engine
 - `design/gdd/game-concept.md` — core fantasy and game pillars (or
   `design/game-brief.md`, the one-page brief that replaces it at `rigor: minimal` —
   pitch, core loop and "what they feel" line; it has no pillars)

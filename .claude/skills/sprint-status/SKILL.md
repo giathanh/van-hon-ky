@@ -15,7 +15,7 @@ model: haiku
 
 This is a fast situational awareness check, not a sprint review. It reads the
 current sprint plan and story files, scans for status markers, and produces a
-concise snapshot in under 30 lines. For detailed sprint management, use
+concise snapshot. For detailed sprint management, use
 `/sprint-plan update` or `/milestone-review`.
 
 **This skill is read-only.** It never proposes changes, never asks to write
@@ -180,7 +180,7 @@ At Risk / Behind: unknown — sprint dates not found."
 
 ## 5. Output
 
-Keep the output concise. The story status table is mandatory — do not truncate it. Aim for under 50 lines total; omit the Emerging Risks section if nothing notable was found. Use this format:
+Keep the output concise. The story status table is mandatory — do not truncate it. Omit the Emerging Risks section if nothing notable was found. Use this format:
 
 ```markdown
 ## Sprint [N] Status — [Today's Date]

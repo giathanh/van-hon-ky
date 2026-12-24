@@ -96,9 +96,9 @@ wrapper asks the user every time). Empty output means that budget is not set.
 > **Resolve these budgets from `project.yaml`, not from prose.** Phase 0 above
 > states these four budgets "are profiled the same way at every level". A user
 > who set `performance.target_framerate: 60` in `project.yaml` has it ignored if
-> the budget is read from design docs or CLAUDE.md instead.
+> the budget is read from design docs or `AGENTS.md` instead.
 
-Then fall back to design docs or CLAUDE.md for anything config does not carry:
+Then fall back to design docs or `AGENTS.md` for anything config does not carry:
 
 - Target FPS (e.g., 60fps = 16.67ms frame budget)
 - Memory budget (total and per-system)

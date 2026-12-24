@@ -34,7 +34,7 @@ logs and proceeds; `automation_always_ask` categories always prompt).
 ## Choose the route
 
 Read `engine.name` from `project.yaml`. Absent, empty or `[TO BE CONFIGURED]` is not set; with
-no `project.yaml` engine, read the engine line in `CLAUDE.md` the same way.
+no `project.yaml` engine, read the engine line in `AGENTS.md` the same way.
 
 | What is set | Route |
 |---|---|
