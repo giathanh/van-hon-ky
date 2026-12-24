@@ -1,7 +1,8 @@
 // Panel behind the "Nhiều hơn" grid and the menu bar: plain lists and buttons over the REST API.
 // Every value goes through textContent, because names, mails and listings are typed by other players.
 
-import { hudIcon, KEYS, weaponIcons } from './hud';
+import { hudIcon, weaponIcons } from './hud';
+import { KEYS, byDevice, isTouch, onDevice, type KeyRow } from './keys';
 import { FARM_ART, ITEM_ART } from './farm-art';
 import { ANIMALS, CROPS, FARM_PRICES, FERTILIZE_COST, MILK_TASK_GOAL, MILK_TASK_REWARD, PEN_SIZE, PLOTS, animalSellValue, beastStage, cropStage, expandCost, todayKey, type Farm } from '../server/farm-rules';
 
@@ -15,7 +16,7 @@ type Item = { name: string; icon: string; badge?: string; text: string; empty?: 
 type Card = { title: string; text?: string; icon?: string; tag?: string; on?: boolean; half?: boolean; meters?: [label: string, have: number, need: number][]; chips?: Action[]; actions?: Action[] };
 type Row =
   | { bag: Record<string, Item[]> }
-  | { keys: typeof KEYS }
+  | { keys: KeyRow[] }
   | { head: string; note?: string }
   | { rank: number; title: string; text: string; value: string; on?: boolean }
   | Card
@@ -111,7 +112,7 @@ const TABS: Record<string, () => Promise<Row[]>> = {
       { title: 'Cổ Thần thể', icon: 'item4-6', text: 'Mỗi lần luyện cần 2 Thú Cốt.', meters: [['Sao', c.state.bodyStar || 0, 9]], actions: [{ label: 'Luyện thể', path: '/extras/cultivation/body' }] },
       { title: 'Cầu Đạp Thiên', icon: 'ui4-3', meters: [['Cầu', c.state.bridge || 0, 9]], actions: [{ label: 'Vượt cầu', path: '/extras/cultivation/bridge' }] },
       { head: 'Đạo pháp' },
-      { title: 'Pháp bảo (G)', icon: 'icon-ding', chips: ARTIFACTS.map(name => ({ label: name, act: ['equipArtifact', name], on: name === artifact })) },
+      { title: byDevice('Pháp bảo (G)', 'Pháp bảo'), icon: 'icon-ding', chips: ARTIFACTS.map(name => ({ label: name, act: ['equipArtifact', name], on: name === artifact })) },
       { title: 'Ý Cảnh', text: c.state.yiJing ? undefined : 'Chưa chọn', chips: YI_JING.map(name => ({ label: name, path: '/extras/cultivation/yijing', body: { name }, on: name === c.state.yiJing })) },
       { title: 'Bản Nguyên', tag: `${origins.length}/3`, text: 'Chọn tối đa 3, bấm lại để bỏ.',
         chips: ORIGINS.map(name => ({ label: name, path: '/extras/cultivation/origin', body: { name }, on: origins.includes(name) })) },
@@ -122,7 +123,7 @@ const TABS: Record<string, () => Promise<Row[]>> = {
   'Túi đồ': async () => {
     const [c, r] = await Promise.all([me(), get('/life/alchemy/recipes')]);
     const have: Record<string, number> = c.state.inventory ?? {};
-    const effect = (pill: string) => r.recipes[pill].cultivation ? `Tăng ${r.recipes[pill].cultivation} tu vi.` : 'Hồi đầy khí huyết, dùng nhanh bằng phím H.';
+    const effect = (pill: string) => r.recipes[pill].cultivation ? `Tăng ${r.recipes[pill].cultivation} tu vi.` : byDevice('Hồi đầy khí huyết, dùng nhanh bằng phím H.', 'Hồi đầy khí huyết, dùng nhanh bằng ô đan dược cạnh hàng chiêu.');
     return [{ bag: {
       'Vật phẩm': Object.entries(have).filter(([, n]) => n > 0).map(([name, n]) => ({
         name, icon: itemIcon(name), badge: String(n), text: r.recipes[name] ? effect(name) : SOURCES[name] ?? (FARM_PRICES[name] ? `Nông sản, bán ${FARM_PRICES[name]} Linh Thạch mỗi cái ở mục Nông trại.` : 'Mua bán được ở mục Chợ.'),
@@ -293,13 +294,16 @@ const TABS: Record<string, () => Promise<Row[]>> = {
     return leaderboard.map((x: any, i: number): Row => ({ rank: i + 1, title: x.name, on: x.name === c.name,
       text: `${x.realm} tầng ${x.layer} · cầu ${x.bridge}/9 · chiến công ${x.honor}`, value: x.cultivation.toLocaleString('vi') }));
   },
-  'Phím tắt': async () => [{ keys: KEYS }],
+  'Phím tắt': async () => [{ keys: isTouch() ? KEYS.filter(row => row.touch) : KEYS }],
   'Tài khoản': async () => !(await get('/auth/character')).guest ? [{ title: 'Tài khoản đã gắn email', icon: menuArt('Tài khoản'), text: 'Đăng nhập được trên thiết bị khác.' }] : [
     { title: 'Tài khoản khách', icon: menuArt('Tài khoản'), text: 'Nhân vật chỉ nằm trên trình duyệt này. Gắn email để không mất.' },
     { form: 'Gắn email', path: '/auth/upgrade', submit: 'Gắn email', fields: [
       { name: 'email', label: 'Email', type: 'email' }, { name: 'password', label: 'Mật khẩu (từ 8 ký tự)', type: 'password' }] },
   ],
 };
+
+/** The key list has no keys to show on a touch screen, so it goes by another name there. */
+const tabName = (tab: string) => (tab === 'Phím tắt' ? byDevice(tab, 'Hướng dẫn') : tab);
 
 /** Turns a server answer into one readable line; fields without a label here are skipped. */
 const LABELS: Record<string, string> = {
@@ -345,7 +349,7 @@ export function mountPanel(stones: () => number, press: (action: string, ask: As
   const load = async (quiet = false) => {
     const id = quiet ? loadId : ++loadId; // a quiet refresh must not cancel a real load
     const art = el('img'); art.src = BAR_ICONS[current] ? hudIcon(BAR_ICONS[current]) : menuArt(current); art.alt = '';
-    title.replaceChildren(art, current);
+    title.replaceChildren(art, tabName(current));
     let nodes: Node[], data = '';
     try {
       const rows = await TABS[current]();
@@ -412,13 +416,21 @@ export function mountPanel(stones: () => number, press: (action: string, ask: As
     draw(); box.append(shelves, grid, detail);
     return box;
   };
-  const renderKeys = (keys: typeof KEYS): Node => {
-    const box = el('div'), grid = el('div', '', 'phim');
-    for (const [key, action, text] of keys) {
-      const b = el('button'); b.type = 'button'; b.onclick = () => press(action, { label: text, report });
-      b.append(el('kbd', key), el('span', text)); grid.append(b);
+  const renderKeys = (rows: KeyRow[]): Node => {
+    const box = el('div'), grid = el('div', '', 'phim'), touch = isTouch();
+    for (const { key, action, text, touch: name } of rows) {
+      const line = el(action ? 'button' : 'div'), label = touch ? name! : text;
+      if (!touch) line.append(el('kbd', key));
+      line.append(el('span', label)); grid.append(line);
+      if (!(line instanceof HTMLButtonElement)) continue;
+      line.type = 'button';
+      line.onclick = () => press(action!, { label, report: (...result) => {
+        report(...result);
+        // On a small screen the panel covers what these two open.
+        if (touch && result[2] && (action === 'interact' || action === 'char')) root.hidden = true;
+      } });
     }
-    box.append(el('p', 'W A S D để đi. Bấm vào từng dòng cũng dùng được.'), grid);
+    box.append(el('p', touch ? 'Chạm vào từng dòng để dùng. Kéo cần tròn bên trái để đi.' : 'Bấm vào từng dòng cũng dùng được.'), grid);
     return box;
   };
   const chip = (a: Action, subject: string) => {
@@ -496,12 +508,15 @@ export function mountPanel(stones: () => number, press: (action: string, ask: As
   for (const name of Object.keys(TABS).filter(x => !ON_BAR.includes(x))) {
     const b = el('button'), img = el('img'); b.type = 'button';
     img.src = menuArt(name); img.alt = '';
-    b.append(img, name);
+    const words = document.createTextNode(name);
+    b.append(img, words);
+    onDevice(() => { words.data = tabName(name); });
     b.onclick = () => show(name);
     more.append(b);
   }
   // Kills and herbs count up while the panel is open, and a disabled button cannot be pressed to find out.
   setInterval(() => { if (!root.hidden && !document.hidden && current === 'Nhiệm vụ' && !list.contains(document.activeElement)) void load(true); }, 10_000);
+  onDevice(() => { if (!root.hidden) void load(); }); // open lists carry the wording of the old device
   document.getElementById('sysclose')!.onclick = () => { root.hidden = true; };
   return (tab: string) => { if (!root.hidden && current === tab) root.hidden = true; else show(tab); };
 }

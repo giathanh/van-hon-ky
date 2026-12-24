@@ -185,9 +185,9 @@ kbd{font:700 15px/1.4 "Alegreya Sans",sans-serif}
 .hang>span{font-weight:700}
 @container (max-width:300px){#sysrows>.nua{grid-column:1/-1}}
 .phim{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:2px 12px;margin-top:10px}
-.phim button{display:flex;gap:12px;align-items:baseline;padding:4px 6px 5px;border-radius:3px;text-align:left}
+.phim>*{display:flex;gap:12px;align-items:baseline;padding:4px 6px 5px;border-radius:3px;text-align:left}
 .phim button:hover{background:var(--men-sang)}
-.phim kbd{flex:0 0 52px;text-align:center;background:var(--men-toi);border-radius:3px}
+.phim kbd{flex:0 0 66px;white-space:nowrap;text-align:center;background:var(--men-toi);border-radius:3px}
 .err{color:var(--son);font-weight:700}
 .err::before{content:"⚠ "}
 .the{margin:8px 0 14px}
@@ -284,6 +284,9 @@ label{display:block;margin:8px 0 0}
   .dong{width:44px;height:44px}
   #emo{width:300px}#emo button{height:44px}
   .chip{border-radius:22px}
-  .phim button{align-items:center}
+  .phim button{align-items:center;background:var(--men-sang);padding-inline:12px}.phim{gap:6px}
+  /* no keyboard, no key caps: the icon takes the whole tablet */
+  .bai kbd,.goi b{display:none}
+  .bai img,.bai.lon img{inset:0;margin:auto}.bai .hoi{inset:0}
 }
 @media(prefers-reduced-motion:reduce){.do i{transition:none}}
