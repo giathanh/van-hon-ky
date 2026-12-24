@@ -46,6 +46,8 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 | `src/client/main.ts` | Phaser scene, bản đồ, VFX, điều khiển |
 | `src/client/panel.ts` | Bảng của từng mục (14 mục: 3 trên thanh dưới, 11 trong lưới "Nhiều hơn") gọi REST API và gửi room message |
 | `src/client/hud.ts`, `hud.css`, `index.html` | HUD bằng HTML/CSS đặt trên canvas |
+| `src/client/giao-dien/`, `skill-icons.ts` | Khung gỗ, khung boss và 42 icon chiêu, sinh bằng `design/giao-dien.py` |
+| `src/client/map-sketch.ts` | Vẽ tay bản đồ nhỏ và bản đồ lớn từ cảnh vật thật, kèm ký hiệu và chú giải |
 | `src/client/village.json` | Bố cục vẽ tay của Sơn Thôn (kiểm tra tự động bởi `test/village.test.mjs`) |
 | `src/client/son-thon/`, `repo-art.ts` | Art của bản đồ đầu, nằm trong git và được ưu tiên hơn file cùng tên trong `public/assets`; sinh bằng `design/dung-son-thon.py` và `design/chuan-hoa-sprite.py` |
 | `src/client/quai/` | Quái, boss và thú cưỡi đã chuẩn hóa, cũng do `repo-art.ts` nạp; sinh bằng `design/chuan-hoa-sprite.py` |

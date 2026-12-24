@@ -45,6 +45,13 @@ Từ [issue #46](https://github.com/giathanh/tu-tien-web/issues/46). Số khung,
 - Quái, boss và thú cưỡi của các bản đồ khác nằm trong `src/client/quai/`, cùng chuẩn viền và canvas.
 - Khung nằm, quỳ được phép thấp hơn khung đứng; phần còn lại chấm như trên.
 
+## Giao diện
+
+- Khung gỗ góc mây (`khung.webp`), khung rồng của thanh boss (`boss.webp`) cắt từ `design/mau-giao-dien.webp`; icon chiêu (`chieu.webp`) ghép từ hiệu ứng và binh khí trong kho. Tất cả do `design/giao-dien.py` dựng vào `src/client/giao-dien/`.
+- Bảng lớn có góc chạm mây, bề mặt nhỏ chỉ có viền gỗ chỉ vàng. Tiêu đề dùng Charm, chữ đọc dùng Alegreya Sans.
+- Ban ngày nền ngọc nhạt chữ mực, ban đêm (`body.dem`) nền ngọc sẫm chữ ngà. Chữ màu ngọc và chu sa dùng `--chu-ngoc`, `--chu-son`, không dùng `--ngoc`, `--son` là màu nền.
+- Bản đồ nhỏ và bản đồ lớn vẽ bằng `map-sketch.ts` từ đúng những vật đang có trên bản đồ. Thêm loại cảnh vật mới thì thêm ký hiệu ở đó.
+
 ## Bản đồ
 
 - Màu lấy từ ảnh mẫu: cỏ vàng ấm, đường đá màu kem, nước xanh ngọc, đèn lồng đỏ làm điểm nhấn.

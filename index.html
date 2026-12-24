@@ -107,9 +107,12 @@ document.addEventListener('mousedown',e=>{if(e.target.closest('form,dialog,#chat
 <div class="than men"><div class="ten" id="hudname"></div><p><span id="hudrealm"></span><span id="hudgoal"></span></p>
 <div class="do"><i id="hpfill" style="background:var(--son)"></i><span>Khí huyết</span><span id="hptext"></span></div>
 <div class="do"><i id="mpfill" style="background:var(--lam)"></i><span>Linh lực</span><span id="mptext"></span></div></div></section>
-<aside class="phai"><div class="ban-do men"><canvas id="nho" role="img" aria-label="Bản đồ nhỏ"></canvas></div>
+<aside class="phai"><button class="ban-do" type="button" data-do="map" title="Mở bản đồ lớn (Z)"><canvas id="nho" role="img" aria-label="Bản đồ nhỏ"></canvas><i aria-hidden="true">Z</i></button>
 <div class="gio men"><b id="hudmap"></b><span id="hudtime"></span></div>
 <button class="viec men" id="viec" type="button" data-do="quest" title="Mở Nhiệm vụ (L)"><b></b><span></span><em></em></button></aside>
+<section class="boss" id="boss" aria-label="Boss gần nhất" hidden><div class="mau-boss"><i id="bossmau"></i><span id="bosshp"></span></div><p><b class="ten" id="bossten"></b><span id="bosscanh"></span></p></section>
+<section class="ban-lon men" id="ban-lon" hidden><header><h2 id="banten"></h2><button class="dong" type="button" data-do="map" aria-label="Đóng bản đồ">×</button></header><div><canvas id="lon" role="img" aria-label="Bản đồ lớn"></canvas><ul id="chu-giai" aria-label="Chú giải"></ul></div></section>
+<div class="giai men" id="giai" role="tooltip" hidden></div>
 <button class="goi men" id="goi" type="button" data-do="interact" hidden><b>F</b><span></span></button>
 <div class="chon" id="chon" role="group" aria-label="Việc làm được ở đây" hidden></div>
 <nav class="chieu" id="chieu" aria-label="Chiêu thức"></nav>

@@ -1,9 +1,10 @@
 // Game HUD over the canvas. Markup is in index.html, looks are in hud.css.
 // Every value goes through textContent, because names and talk come from other players and the server.
-import { COOLDOWN_MS, SKILLS, TOP_LAYER, realmProgress } from '../server/rules';
-import { REALMS } from '../server/stats';
+import { COOLDOWN_MS, SKILLS, SKILL_STATS, TOP_LAYER, realmProgress } from '../server/rules';
+import { REALMS, realmOfLevel } from '../server/stats';
 import { baseMap } from '../server/farm-rules';
-import village from './village.json';
+import { LEGEND, MAP_H, MAP_W, mark, type Mark } from './map-sketch';
+import { paintIcon } from './skill-icons';
 import { byDevice, onDevice } from './keys';
 
 export const hudIcon = (name: string) => `assets/hud/${name}.webp`;
@@ -21,9 +22,9 @@ const make = (tag: string, text = '', cls = '') => { const n = document.createEl
 /** `run` receives the action name of a pressed HUD button; keys go through the same names. */
 export function mountHud(run: (action: string) => void) {
   const hud = $('hud'), sheetBox = $('to'), talk = $('thoai'), prompt = $('goi');
-  const choiceBox = $('chon');
+  const choiceBox = $('chon'), bossBar = $('boss'), bigMap = $('ban-lon'), tip = $('giai');
   let onPick: (index: number) => void = () => {}, choiceKey = '';
-  let weapon = '', beads = -1, ground: HTMLCanvasElement | undefined, groundKey = '';
+  let weapon = '', beads = -1, ground: HTMLCanvasElement | undefined, paperKey = '', now: any;
 
   const press = (e: Event) => (e.target as Element).closest<HTMLElement>('[data-do]');
   // A second finger (the first holds the stick) never produces a click, so fight buttons act on pointerdown.
@@ -31,31 +32,60 @@ export function mountHud(run: (action: string) => void) {
   hud.addEventListener('pointerdown', e => { const b = press(e); if (b && instant(b) && e.button === 0) run(b.dataset.do!); });
   hud.addEventListener('click', e => { const b = press(e); if (b && (!instant(b) || e.detail === 0)) run(b.dataset.do!); });
 
-  const tablet = (action: string, key: string, name: string, icon: string, big = false) => {
-    const b = make('button', '', big ? 'bai lon' : 'bai') as HTMLButtonElement, img = new Image();
-    b.type = 'button'; b.dataset.do = action; b.title = name; b.setAttribute('aria-label', byDevice(`${name}, phím ${key}`, name));
-    img.src = hudIcon(icon); img.alt = ''; b.append(img, make('kbd', key));
+  const tablet = (action: string, key: string, name: string, big = false) => {
+    const b = make('button', '', big ? 'bai lon' : 'bai') as HTMLButtonElement, icon = make('span', '', 'hinh');
+    b.type = 'button'; b.dataset.do = action; b.dataset.ten = name; b.setAttribute('aria-label', byDevice(`${name}, phím ${key}`, name));
+    paintIcon(icon, action, weapon); b.append(icon, make('kbd', key));
     return b;
   };
   // Tooltips in index.html end with their key, as in "Nhân vật (C)".
   const tips = [...hud.querySelectorAll<HTMLElement>('[title]')].map(node => [node, node.title] as const);
   onDevice(() => { for (const [node, title] of tips) node.title = byDevice(title, title.replace(/ \([A-Z]\)$/, '')); });
-  const pill = tablet('pill', 'H', 'Hồi Xuân Đan', 'item4-0');
+  const pill = tablet('pill', 'H', 'Hồi Xuân Đan');
   pill.append(make('em', '0')); pill.classList.add('het');
   const drawSkills = () => {
-    const names = SKILLS[weapon] ?? {}, [a, b, c] = weaponIcons(weapon);
+    const names = SKILLS[weapon] ?? {};
     $('chieu').replaceChildren(
-      tablet('normal', 'Space', names.normal, a), tablet('q', '1', names.q, b), tablet('w', '2', names.w, c),
-      tablet('e', '3', names.e, 'ui4-3'), tablet('r', '4', names.r, 'ui2-2', true),
-      make('span', '', 'cach'), tablet('artifact', 'G', 'Pháp bảo', 'icon-ding'), pill);
+      tablet('normal', 'Space', names.normal), tablet('q', '1', names.q), tablet('w', '2', names.w),
+      tablet('e', '3', names.e), tablet('r', '4', names.r, true),
+      make('span', '', 'cach'), tablet('artifact', 'G', 'Pháp bảo'), pill);
   };
   onDevice(() => { if (weapon) drawSkills(); });
+  /** What a button of the skill bar does, in numbers of this character. */
+  const facts = (action: string): [string, string][] => {
+    const s = SKILL_STATS[action], wait = COOLDOWN_MS[action];
+    if (action === 'pill') return [['Tác dụng', 'hồi khí huyết'], ['Luyện ở', 'Động phủ']];
+    const rows: [string, string][] = s ? [s.heal ? ['Hồi khí huyết', String(s.heal)] : ['Sát thương', `${s.damage + (now?.power ?? 0) + (now?.bonus ?? 0)} (gốc ${s.damage})`], ['Linh lực', s.mp ? String(s.mp) : 'không tốn']]
+      : [['Tác dụng', `dùng ${now?.artifact ?? 'pháp bảo'}`]];
+    if (wait) rows.push(['Hồi chiêu', `${(wait / 1000).toLocaleString('vi')} giây`]);
+    if (s?.range) rows.push(['Tầm', String(s.range)]);
+    rows.push(['Cảnh giới yêu cầu', REALMS[0]]); // every skill is open from the first realm
+    return rows;
+  };
+  const explain = (b: HTMLElement | null) => {
+    tip.hidden = !b; if (!b) return;
+    const list = make('dl'); for (const [k, v] of facts(b.dataset.do!)) list.append(make('dt', k), make('dd', v));
+    tip.replaceChildren(make('h3', b.dataset.ten!), list);
+    const r = b.getBoundingClientRect(), w = tip.offsetWidth;
+    tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; tip.style.bottom = innerHeight - r.top + 14 + 'px';
+  };
+  const skillAt = (e: Event) => (e.target as Element).closest<HTMLElement>('.bai');
+  let holding = 0;
+  $('chieu').addEventListener('pointerover', e => { if (e.pointerType === 'mouse') explain(skillAt(e)); });
+  $('chieu').addEventListener('pointerleave', () => { clearTimeout(holding); explain(null); });
+  $('chieu').addEventListener('focusin', e => { if ((e.target as Element).matches(':focus-visible')) explain(skillAt(e)); });
+  $('chieu').addEventListener('focusout', () => explain(null));
+  $('chieu').addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { const b = skillAt(e); clearTimeout(holding); holding = window.setTimeout(() => explain(b), 450); } }); // a held finger reads, a tap fights
+  for (const end of ['pointerup', 'pointercancel']) $('chieu').addEventListener(end, e => { if ((e as PointerEvent).pointerType !== 'mouse') { clearTimeout(holding); explain(null); } });
+  $('chu-giai').replaceChildren(...LEGEND.map(([kind, text]) => {
+    const row = make('li'), c = document.createElement('canvas'); c.width = c.height = 44; mark(c.getContext('2d')!, kind, 22, 22, 11); row.append(c, text); return row;
+  }));
   const drawBeads = () => {
-    let svg = '<circle cx="72" cy="72" r="62" fill="none" stroke="#1d4a44" stroke-width="18"/>'; // numbers only, no outside text
+    let svg = '<circle cx="72" cy="72" r="62" fill="none" stroke="#4a2c1c" stroke-width="18"/>'; // numbers only, no outside text
     for (let i = 0; i < TOP_LAYER; i++) {
       const angle = i / TOP_LAYER * 2 * Math.PI - Math.PI / 2, x = 72 + 62 * Math.cos(angle), y = 72 + 62 * Math.sin(angle);
       const now = i === Math.floor(beads), r = now ? 8 : 5.8;
-      svg += `<circle cx="${x}" cy="${y}" r="${r}" fill="${i < Math.floor(beads) ? '#d9a93f' : '#6f9488'}"/>`;
+      svg += `<circle cx="${x}" cy="${y}" r="${r}" fill="${i < Math.floor(beads) ? '#d9a93f' : '#8f7350'}"/>`;
       if (now) svg += `<clipPath id="day"><rect x="${x - r}" y="${y + r - 2 * r * (beads - i)}" width="${2 * r}" height="${2 * r}"/></clipPath>`
         + `<circle cx="${x}" cy="${y}" r="${r}" fill="#d9a93f" clip-path="url(#day)"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#e8f0e8" stroke-width="2"/>`;
     }
@@ -75,12 +105,13 @@ export function mountHud(run: (action: string) => void) {
     show() { hud.hidden = false; },
     /** Back to the state before the first player, for the login screen. */
     reset() {
-      hud.hidden = talk.hidden = sheetBox.hidden = prompt.hidden = true;
+      hud.hidden = talk.hidden = sheetBox.hidden = prompt.hidden = bossBar.hidden = bigMap.hidden = tip.hidden = true;
       this.choices([]);
       weapon = ''; beads = -1; // the next update() redraws both, which also drops running cooldowns
       $('chatlog').replaceChildren(); ($('chatinput') as HTMLInputElement).value = '';
     },
     update(me: any) {
+      now = me;
       const p = realmProgress(me.realm, me.layer, me.cultivation);
       put($('hudname'), me.name); put($('hudrealm'), realmText(me)); put($('hudgoal'), p.goal);
       $('minh').classList.toggle('pvp', me.pvp);
@@ -93,6 +124,8 @@ export function mountHud(run: (action: string) => void) {
       if (p.beads !== beads) { beads = p.beads; drawBeads(); }
       if (me.weapon !== weapon) { weapon = me.weapon; drawSkills(); }
       if (!sheetBox.hidden) drawSheet(me);
+      $('chieu').style.setProperty('--tu', String(p.beads / TOP_LAYER));
+      for (const b of $('chieu').querySelectorAll<HTMLElement>('.bai')) b.classList.toggle('can', me.mp < (SKILL_STATS[b.dataset.do!]?.mp ?? 0));
     },
     /** Starts when the server confirms the skill, so a miss shows no cooldown. */
     cooldown(skill: string) {
@@ -112,7 +145,7 @@ export function mountHud(run: (action: string) => void) {
       const [name, text, step] = $('viec').children;
       put(name, title); put(text, objective); put(step, progress);
     },
-    place(name: string) { put($('hudmap'), name); },
+    place(name: string) { put($('hudmap'), name); put($('banten'), name); },
     time(text: string) { put($('hudtime'), text); },
     /** `info` drops the F key: there is nothing to press. */
     prompt(text: string, info = false) { prompt.hidden = !text; prompt.classList.toggle('tin', info); if (text) put(prompt.lastElementChild!, text); },
@@ -140,33 +173,37 @@ export function mountHud(run: (action: string) => void) {
       if (!sheetBox.hidden) drawSheet(me);
     },
     closeSheet() { sheetBox.hidden = true; },
-    /** `image` is the painted ground of a map that has one; the others get a flat colour. */
-    minimap(me: any, state: any, image: CanvasImageSource | undefined, colour: string) {
-      const canvas = $('nho') as HTMLCanvasElement, w = Math.round(canvas.clientWidth * devicePixelRatio), h = Math.round(canvas.clientHeight * devicePixelRatio);
-      if (!w || !h) return;
-      const g = canvas.getContext('2d')!, X = (x: number) => x / 1600 * w, Y = (y: number) => y / 1100 * h, key = `${me.map} ${w} ${h} ${!!image}`;
-      if (key !== groundKey) {
-        groundKey = key; canvas.width = w; canvas.height = h;
-        ground = document.createElement('canvas'); ground.width = w; ground.height = h;
-        const b = ground.getContext('2d')!;
-        b.fillStyle = colour; b.fillRect(0, 0, w, h);
-        if (image) {
-          b.drawImage(image, 0, 0, w, h); b.fillStyle = '#3b2a20';
-          if (me.map === 'village') for (const [name, x, y] of village.scenery as [string, number, number, number][])
-            if (name.startsWith('building')) b.fillRect(X(x - 55), Y(y - 75), X(110), Y(75));
+    /** The nearest boss that is awake on this map, or nothing. */
+    boss(m?: { name: string; level: number; hp: number; maxHp: number }) {
+      bossBar.hidden = !m; if (!m) return;
+      put($('bossten'), m.name); put($('bosscanh'), `${realmOfLevel(m.level)}, cấp ${m.level}`); put($('bosshp'), `${Math.max(0, Math.ceil(m.hp)).toLocaleString('vi')} / ${m.maxHp.toLocaleString('vi')}`);
+      $('bossmau').style.transform = `scaleX(${Math.max(0, Math.min(1, m.hp / m.maxHp))})`;
+    },
+    toggleMap(open = bigMap.hidden) { bigMap.hidden = !open; tip.hidden = true; },
+    /** `key` names the look of the map: a new one draws the paper again. The round map follows the player, the large one shows all. */
+    minimap(me: any, state: any, key: string, paper: (w: number, h: number) => HTMLCanvasElement) {
+      if (key !== paperKey) { paperKey = key; ground = paper(1200, 825); }
+      const here = (o: any) => o.map === me.map || o.map === baseMap(me.map); // portals and people of the farm carry its bare name
+      const all: [Mark, any][] = [];
+      const add = (list: any, kind: (o: any) => Mark | undefined) => list.forEach((o: any) => { const k = here(o) && kind(o); if (k) all.push([k, o]); });
+      add(state.portals, () => 'gate'); add(state.monsters, o => o.alive ? o.boss ? 'boss' : 'monster' : undefined); add(state.players, o => o === me ? undefined : 'player'); add(state.npcs, () => 'npc');
+      all.push(['me', me]);
+      const draw = (canvas: HTMLCanvasElement, wide: boolean) => {
+        const w = Math.round(canvas.clientWidth * devicePixelRatio), h = Math.round(canvas.clientHeight * devicePixelRatio); if (!w || !h) return;
+        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+        const g = canvas.getContext('2d')!, k = wide ? w / MAP_W : w / 860, ox = wide ? 0 : w / 2 - me.x * k, oy = wide ? 0 : h / 2 - me.y * k, size = (wide ? 6 : 4) * devicePixelRatio;
+        g.fillStyle = '#2b2018'; g.fillRect(0, 0, w, h); g.drawImage(ground!, ox, oy, MAP_W * k, MAP_H * k);
+        for (const [kind, o] of all) mark(g, kind, ox + o.x * k, oy + o.y * k, kind === 'me' ? size * 1.15 : size);
+        if (!wide) return;
+        g.font = `700 ${15 * devicePixelRatio}px "Alegreya Sans"`; g.textAlign = 'center'; g.lineWidth = 4 * devicePixelRatio; g.lineJoin = 'round';
+        for (const [kind, o] of all) {
+          const text = kind === 'gate' ? o.label : kind === 'npc' || kind === 'boss' ? o.name : ''; if (!text) continue;
+          const half = g.measureText(text).width / 2 + 6, x = Math.max(half, Math.min(w - half, o.x * k)), y = o.y * k + (kind === 'gate' || o.y > MAP_H - 80 ? -14 : 24) * devicePixelRatio;
+          g.strokeStyle = '#f3e6c4'; g.strokeText(text, x, y); g.fillStyle = kind === 'boss' ? '#8e1f16' : '#2a1a10'; g.fillText(text, x, y);
         }
-      }
-      g.drawImage(ground!, 0, 0);
-      const dot = (o: any, fill: string, r: number) => {
-        if (o.map !== me.map && o.map !== baseMap(me.map)) return; // portals and people of the farm carry its bare name
-        g.fillStyle = fill; g.strokeStyle = '#10251f'; g.lineWidth = 1.5 * devicePixelRatio;
-        g.beginPath(); g.arc(X(o.x), Y(o.y), r * devicePixelRatio, 0, 7); g.fill(); g.stroke();
       };
-      state.portals.forEach((o: any) => dot(o, '#7be7ff', 4.5));
-      state.npcs.forEach((o: any) => dot(o, '#ffd15c', 3.5));
-      state.monsters.forEach((o: any) => { if (o.alive) dot(o, o.boss ? '#ff3a6b' : '#ff6a55', o.boss ? 5 : 3.5); });
-      state.players.forEach((o: any) => { if (o !== me) dot(o, '#8affd9', 3.5); });
-      dot(me, '#fff', 4.5);
+      draw($('nho') as HTMLCanvasElement, false);
+      if (!bigMap.hidden) draw($('lon') as HTMLCanvasElement, true);
     },
   };
 }

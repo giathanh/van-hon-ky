@@ -6,7 +6,7 @@ import { lockCharacters, myCharacterId, onlineCharacters, GameError, giveItem, t
 import { pool } from './db.js';
 import { computeBonus, derivedStats, guildBonusPct, partyBonusPct } from './stats.js';
 import { FARM_MAP, baseMap } from './farm-rules.js';
-import { COOLDOWN_MS, LAYER_CULTIVATION, SKILLS, TOP_LAYER } from './rules.js';
+import { COOLDOWN_MS, LAYER_CULTIVATION, SKILLS, SKILL_STATS, TOP_LAYER } from './rules.js';
 export { computeBonus };
 
 // --- Hằng số dùng chung cho chat / reconnect / NPC quest ---
@@ -62,8 +62,9 @@ export class Player extends Schema {
   @type('boolean') pvp = false; @type('number') honor = 0;
   @type('string') gender = 'nam'; @type('number') speed = 240;
   @type('string') mount = ''; @type('string') wing = ''; // đang cưỡi / đang bay, để mọi người cùng thấy
+  @type('number') bonus = 0; @type('number') power = 2; // the skill tooltip adds them to the base damage
   // Không có @type nên chỉ tồn tại phía server
-  bonus = 0; power = 2; kills = 0; lastMove = 0; moveBudget = 0;
+  kills = 0; lastMove = 0; moveBudget = 0;
   guildLevel = 0; partyId = '';
   pendingItems: Record<string, number> = {}; // vật phẩm nhặt trong room, chưa ghi xuống DB
 }
@@ -189,7 +190,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
       const now = Date.now(); const key = client.sessionId + skill;
       const cdMs = COOLDOWN_MS[skill];
       if (now - (this.cooldowns.get(key) || 0) < cdMs) return;
-      const mpCost = ({ normal: 0, q: 6, w: 10, e: 12, r: 24 } as Record<string, number>)[skill];
+      const mpCost = SKILL_STATS[skill].mp;
       const skillName = SKILLS[p.weapon]?.[skill] || skill;
       // Chỉ trừ MP + vào cooldown khi chiêu thật sự có mục tiêu (chiêu 'e'
       // tự hồi máu nên mục tiêu là chính mình). Đánh hụt không mất gì.
@@ -197,9 +198,9 @@ export class WorldRoom extends Room<{ state: WorldState }> {
         if (p.mp < mpCost) { this.reply(client, skill, false, 'Không đủ linh lực (MP)'); return false; }
         p.mp -= mpCost; this.cooldowns.set(key, now); return true;
       };
-      if (skill === 'e') { if (!payCost()) return; p.hp = Math.min(p.maxHp, p.hp + 25); this.reply(client, skill, true, skillName + ': hồi 25 HP'); this.vfx(p.map, { skillName, skill, weapon: p.weapon, from: p.name, dmg: -25, x: p.x, y: p.y, tx: p.x, ty: p.y }); return; }
-      const range = skill === 'r' ? 260 : 190;
-      const dmgBase = ({ normal:16, q:24, w:20, r:42 } as Record<string,number>)[skill] + p.power + (skill === 'r' ? 10 : 0);
+      if (skill === 'e') { if (!payCost()) return; p.hp = Math.min(p.maxHp, p.hp + SKILL_STATS.e.heal!); this.reply(client, skill, true, skillName + `: hồi ${SKILL_STATS.e.heal} HP`); this.vfx(p.map, { skillName, skill, weapon: p.weapon, from: p.name, dmg: -25, x: p.x, y: p.y, tx: p.x, ty: p.y }); return; }
+      const range = SKILL_STATS[skill].range;
+      const dmgBase = SKILL_STATS[skill].damage + p.power;
       const pvpZone = ['battlefield','sea'].includes(p.map);
       let foe: Player | undefined; let foeId = ''; let foeDist = 1e9;
       this.state.players.forEach((other, id) => {
