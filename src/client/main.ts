@@ -5,6 +5,7 @@ import { logReport, me as loadMe, mountPanel, runAction, type Ask, type Report }
 import { mountHud, weaponIcons } from './hud';
 import { KEY_ACTIONS, byDevice } from './keys';
 import { HeldKeys } from './held-keys';
+import { WalkTarget, clampToWalk, isWalkClick, pageToMap } from './walk-target';
 import { spreadTags, type Memory, type Tag } from './labels';
 import { monsterScale, monsterTexKey } from './monster-tex';
 import { artUrl } from './repo-art';
@@ -78,7 +79,7 @@ class WorldScene extends Phaser.Scene {
   room?: Room;
   sprites = new Map<string, Phaser.GameObjects.Container>();
   worldObjects: Phaser.GameObjects.GameObject[] = [];
-  heldKeys = new HeldKeys();
+  heldKeys = new HeldKeys(); walk = new WalkTarget(); walkMark?: Phaser.GameObjects.Ellipse;
   hud!: ReturnType<typeof mountHud>;
   musicOn = false; autoFarm?: AutoFarm; nextAutoDraw = 0; pills?: number; lighting = new WorldLighting(this); audioCtx?: AudioContext; musicTimer?: number;
   // lazy-load: resolved key -> texture key giữ art vẽ tay (key hoặc key+'~hd' khi key đã có bản procedural)
@@ -241,6 +242,8 @@ class WorldScene extends Phaser.Scene {
     this.ensureTexture('fx-slash'); // the effects atlas, before the first fight
     this.cameras.main.setBackgroundColor('#183826'); this.cameras.main.setBounds(0,0,1600,1100); this.cameras.main.setZoom(1);
     this.heldKeys.listen(window, document);
+    // On the canvas itself, so a click that lands on the HUD, a panel or the chat never gets here.
+    this.game.canvas.addEventListener('pointerdown', e => { if (isWalkClick(e)) this.walkTo(e); });
     this.hud = mountHud(action => this.act(action));
     this.panel = mountPanel(() => (this.room?.state as any)?.players.get(this.room!.sessionId)?.spiritStones ?? 0, (action, ask) => this.act(action, ask), (type, payload, ask) => this.ask(type, payload, ask));
     for (const [key, action] of Object.entries(KEY_ACTIONS)) // holding a key repeats attacks only, never a toggle or a pill
@@ -264,6 +267,20 @@ class WorldScene extends Phaser.Scene {
     window.addEventListener('resize', () => { if (viewWidth() !== this.scale.width) this.scale.setGameSize(viewWidth(), 800); });
     void this.connect();
   }
+  /** Sends the hero to the clicked ground: the feet arrive there, so the centre goes FOOT higher. */
+  walkTo(e: PointerEvent) {
+    const me: any = (this.room?.state as any)?.players.get(this.room!.sessionId);
+    if (!me || me.hp <= 0 || !this.room!.connection.isOpen) return;
+    const at = pageToMap({ x: e.clientX, y: e.clientY }, this.game.canvas.getBoundingClientRect(), this.cameras.main.worldView);
+    this.stopWalk();
+    const goal = this.walk.set({ x: at.x, y: at.y - FOOT });
+    this.walkMark = this.add.ellipse(goal.x, goal.y + FOOT, 34, 17, 0xffe9a8, 0.22).setStrokeStyle(2.5, 0xffe9a8, 0.95).setDepth(1); // on the ground, under everyone
+    if (!this.reducedMotion.matches) this.tweens.add({ targets: this.walkMark, scale: 0.65, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+  }
+  stopWalk() {
+    this.walk.cancel();
+    if (this.walkMark) { this.tweens.killTweensOf(this.walkMark); this.walkMark.destroy(); this.walkMark = undefined; }
+  }
   startTimers() {
     this.tickClock();
     this.time.addEvent({ delay: 1000, loop: true, callback: () => this.tickClock() });
@@ -274,6 +291,7 @@ class WorldScene extends Phaser.Scene {
   async leaveWorld() {
     const { room } = this; if (!room) return;
     this.room = undefined; // update() and every handler stop here
+    this.stopWalk();
     room.removeAllListeners(); // leaving on purpose is not a lost connection
     await Promise.race([room.leave(true).catch(() => {}), new Promise(done => setTimeout(done, 3000))]); // offline: the server saves on its own
     if (this.musicOn) this.toggleMusic();
@@ -1258,10 +1276,10 @@ class WorldScene extends Phaser.Scene {
     room.onMessage('toast', (m: any) => (window as any).__sysLog?.(String(m)));
     room.onMessage('result', (m: any) => this.onResult(m));
     room.onMessage('chat', (m: any) => (window as any).__chatLog?.(m.from, m.text));
-    room.onDrop(() => { this.showToast('Mất kết nối, đang thử lại…'); (window as any).__sysLog?.('Mất kết nối, đang thử lại…'); });
+    room.onDrop(() => { this.stopWalk(); this.showToast('Mất kết nối, đang thử lại…'); (window as any).__sysLog?.('Mất kết nối, đang thử lại…'); });
     room.onReconnect(() => this.showToast('Đã kết nối lại'));
     room.onLeave((_code: number, reason?: string) => {
-      this.stopAuto();
+      this.stopAuto(); this.stopWalk();
       this.room = undefined;
       window.dispatchEvent(new CustomEvent('cuutieu-lost', { detail: reason || 'Đã mất kết nối với máy chủ. Tiến trình đã lưu tới lần đồng bộ gần nhất.' }));
     });
@@ -1285,6 +1303,7 @@ class WorldScene extends Phaser.Scene {
     let lastMap = me.map;
     const refreshHud = () => {
       if (this.room !== room) return; // a last patch after logging out
+      if (me.hp <= 0 || me.map !== lastMap) this.stopWalk(); // here and not in update(), which sleeps in a hidden tab
       if (me.map !== lastMap) { lastMap = me.map; this.renderWorld(me.map); }
       this.hud.update(me);
       const stop = this.autoFarm && this.autoStop(me); if (stop) this.stopAuto(stop); // here and not in update(), which sleeps while the tab is hidden
@@ -1369,7 +1388,11 @@ class WorldScene extends Phaser.Scene {
     if (now > this.nextPromptCheck) { this.nextPromptCheck = now + 160; this.updateInteractPrompt(); }
     const joy = (window as any).__joy || { x: 0, y: 0 }, held = this.heldKeys.axis();
     let dx = held.x + joy.x, dy = held.y + joy.y;
+    if (dx || dy) this.stopWalk(); // keys and the stick win over a clicked spot
+    const way = this.walk.heading(this.pos, self.speed * dt);
+    if (way && !this.walk.goal) this.stopWalk(); // this step arrives
     if (self.hp <= 0) { dx = 0; dy = 0; this.pos = { x: self.x, y: self.y }; } // trọng thương: nằm yên chờ hồi sinh
+    else if (way) { dx = way.x; dy = way.y; if (this.autoFarm) this.runAuto(self, true); } // auto-farm yields and goes on after the arrival
     else if (this.autoFarm) {
       const step = this.runAuto(self, Math.hypot(dx, dy) > 0.05); // no walking of its own while the player steers
       dx += step.dx; dy += step.dy;
@@ -1380,7 +1403,7 @@ class WorldScene extends Phaser.Scene {
       || (!movingInput && now - this.lastMoveAt > 400)) { this.pos = { x: self.x, y: self.y }; this.posMap = self.map; }
     if (movingInput) {
       const step = self.speed * dt / Math.max(1, input);
-      this.pos = { x: Phaser.Math.Clamp(this.pos.x + dx * step, 40, 1560), y: Phaser.Math.Clamp(this.pos.y + dy * step, 40, 1060) };
+      this.pos = clampToWalk({ x: this.pos.x + dx * step, y: this.pos.y + dy * step });
     }
     // 60 ms một gói, và gửi tiếp cho tới khi server bắt kịp vị trí dừng.
     if (now >= this.nextSendAt && Math.hypot(self.x - this.pos.x, self.y - this.pos.y) > 0.5) { this.nextSendAt = now + 60; this.room.send('move', this.pos); }
