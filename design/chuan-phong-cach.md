@@ -77,6 +77,14 @@ Màu theo hệ của vũ khí: hỏa (Đao, Quyền), băng (Kiếm, Trượng),
 - Cánh, hào quang, pháp bảo, dấu chân là ảnh rời quanh người. Cánh ở sau thân, trừ khi nhìn từ sau lưng.
 - Mỗi món ghi rõ nguồn: nét vẽ mới, biến thể màu, hay hình có sẵn.
 
+## Cuộc sống và thời tiết
+
+- Hạc và thuyền trong `src/client/son-thon/life/` cắt từ tranh mẫu `design/mau-cuoc-song.webp` bằng `design/cat-cuoc-song.py`: khoanh tay, trả màu hoàng hôn về trung tính, cánh hạc co giãn quanh vai thành bốn khung.
+- Khói, cá, vệt kiếm quang, mưa, tuyết, sao băng vẽ bằng code. Dân làng dùng lại `npc-villager2-*`, bước đi do `poses.ts` uốn từ ảnh tĩnh.
+- Người bay ở depth 7,6: trên mái nhà, dưới lớp ánh sáng (8). Thời tiết ở depth 8,2: dưới tên và thanh HP (8,4 trở lên).
+- Đèn trong nhà chỉ sáng khi trời tối và chủ nhà đã về. Đèn lồng ngoài đường sáng theo giờ.
+- Chớp là một quầng sáng tắt dần trong nửa giây, cách nhau ít nhất 6 giây. Người bật giảm chuyển động không thấy chớp, sao băng, khói.
+
 ## Bản đồ
 
 - Màu lấy từ ảnh mẫu: cỏ vàng ấm, đường đá màu kem, nước xanh ngọc, đèn lồng đỏ làm điểm nhấn.

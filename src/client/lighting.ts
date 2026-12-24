@@ -4,6 +4,7 @@
 // Only the shadows of players and monsters follow their figures every frame.
 import Phaser from 'phaser';
 import { seasonAt } from '../server/rules';
+import { hourAt } from '../server/world-clock';
 import { daylight, lampsOf, shearAsRotations, type Daylight } from './daylight';
 
 const MAP_W = 1600, MAP_H = 1100, SHADOW_SCALE = 3, LIGHT_SCALE = 2;
@@ -13,7 +14,7 @@ const css = (c: number, a = 1) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 2
 
 type Host = Phaser.Scene & { worldObjects: Phaser.GameObjects.GameObject[]; reducedMotion: MediaQueryList };
 type Img = Phaser.GameObjects.Image;
-type Lit = { x: number; y: number; reach: number; colour: number };
+type Lit = { x: number; y: number; reach: number; colour: number; on: boolean };
 export type Actor = { body: Img; x: number; feet: number; visible: boolean };
 export type Pond = [x: number, y: number, a: number, b: number];
 
@@ -25,7 +26,12 @@ export class WorldLighting {
   private shadowImg!: Img; private aura!: Img;
   private actors = new Map<object, { box: Phaser.GameObjects.Container; img: Img }>();
   private drawn = '';
+  /** What the weather does to the light of the map. */
+  tint: [number, number, number] = [1, 1, 1];
+  /** Houses with somebody home. Undefined: every lamp of the map burns at night. */
+  awake?: Set<string>;
   constructor(private scene: Host) {}
+  private burns(o: Img) { const key = o.texture.key.replace(/^village\/|~hd$/g, ''); return !this.awake || !key.startsWith('building') || this.awake.has(key); }
 
   /** Runs again after a logout, which empties the scene but keeps its textures. */
   create() {
@@ -35,7 +41,7 @@ export class WorldLighting {
     this.shadowImg = scene.add.image(0, 0, SHADOWS).setOrigin(0).setScale(SHADOW_SCALE).setDepth(SHADOW_DEPTH);
     scene.add.image(0, 0, LIGHT).setOrigin(0).setScale(LIGHT_SCALE).setDepth(LIGHT_DEPTH).setBlendMode(Phaser.BlendModes.MULTIPLY);
     this.aura = this.glow(0, 0, 230, 0x9fb8ff).setDepth(GLOW_DEPTH); // keeps our own character readable at night
-    this.tick(new Date());
+    this.tick(Date.now());
   }
   private makeTextures() {
     const { textures } = this.scene;
@@ -46,16 +52,16 @@ export class WorldLighting {
     ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128); glow.refresh();
   }
   /** After a map was drawn. Its objects are destroyed together with the map, so nothing is cleaned up here. */
-  enter(pond?: Pond) {
+  enter(ms: number, pond?: Pond) {
     this.glows = []; this.nightOnly = []; this.drawn = '';
     if (pond) this.shine(pond);
-    this.tick(new Date());
+    this.tick(ms);
   }
-  /** Once a second. Redraws only when the minute changed or more scenery art has arrived. */
-  tick(date: Date) {
-    const hour = date.getHours() + date.getMinutes() / 60, season = seasonAt(date.getTime());
+  /** Once a second, at world time `ms`. Redraws only when the minute, the weather or the lit houses changed or more scenery art has arrived. */
+  tick(ms: number) {
+    const hour = Math.floor(hourAt(ms) * 60) / 60, season = seasonAt(ms);
     const still = (this.scene.worldObjects as Img[]).filter(o => ['cover', 'shadow', 'light'].some(k => o.getData?.(k)) && o.texture.key !== '__clear');
-    const state = `${hour.toFixed(3)}|${season}|${still.length}|${still.reduce((n, o) => n + (o.texture.key.endsWith('~hd') ? 1 : 0), 0)}`;
+    const state = `${hour.toFixed(3)}|${season}|${this.tint}|${this.awake && [...this.awake].sort()}|${still.length}|${still.reduce((n, o) => n + (o.texture.key.endsWith('~hd') ? 1 : 0), 0)}`;
     if (state === this.drawn) return;
     this.drawn = state; this.now = daylight(hour, season);
     this.drawShadows(still); this.findLamps(still); this.drawLight(still);
@@ -103,29 +109,29 @@ export class WorldLighting {
   }
   private findLamps(still: Img[]) {
     this.lamps = still.flatMap(o => lampsOf(o.texture.key).map(([x, y, reach, colour]) =>
-      ({ x: o.x + (x - 0.5) * o.displayWidth, y: o.y + (y - o.originY) * o.displayHeight, reach, colour })));
+      ({ on: this.burns(o), x: o.x + (x - 0.5) * o.displayWidth, y: o.y + (y - o.originY) * o.displayHeight, reach, colour })));
     const { scene } = this;
     for (const l of this.lamps.slice(this.glows.length)) {
       const g = this.glow(l.x, l.y, l.reach * 0.9, l.colour).setDepth(GLOW_DEPTH);
       this.glows.push(g); scene.worldObjects.push(g);
       if (!scene.reducedMotion.matches) scene.tweens.add({ targets: g, scale: g.scale * 1.12, duration: 900 + this.glows.length * 137 % 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     }
-    this.glows.forEach((g, i) => { const l = this.lamps[i]; g.setPosition(l.x, l.y).setTint(l.colour).setAlpha(0.5 * this.now.lamp); });
+    this.glows.forEach((g, i) => { const l = this.lamps[i]; g.setPosition(l.x, l.y).setTint(l.colour).setAlpha(l.on ? 0.5 * this.now.lamp : 0); });
   }
   private drawLight(still: Img[]) {
     const tex = this.scene.textures.get(LIGHT) as Phaser.Textures.CanvasTexture, ctx = tex.context, k = 1 / LIGHT_SCALE;
-    const { ambient: [r, g, b], lamp } = this.now;
+    const { lamp } = this.now, [r, g, b] = this.now.ambient.map((c, i) => Math.round(c * this.tint[i]));
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = `rgb(${r},${g},${b})`; ctx.fillRect(0, 0, tex.width, tex.height);
     if (lamp > 0) {
       ctx.setTransform(k, 0, 0, k, 0, 0); ctx.globalCompositeOperation = 'lighter';
-      for (const l of this.lamps) { // a pool on the ground, flattened like everything seen from this angle
+      for (const l of this.lamps) if (l.on) { // a pool on the ground, flattened like everything seen from this angle
         ctx.save(); ctx.translate(l.x, l.y + l.reach * 0.2); ctx.scale(1, 0.8);
         const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, l.reach);
         pool.addColorStop(0, css(l.colour, 0.75 * lamp)); pool.addColorStop(0.45, css(l.colour, 0.3 * lamp)); pool.addColorStop(1, css(l.colour, 0));
         ctx.fillStyle = pool; ctx.fillRect(-l.reach, -l.reach, l.reach * 2, l.reach * 2); ctx.restore();
       }
-      for (const o of still) this.lightWindows(ctx, o, lamp);
+      for (const o of still) if (this.burns(o)) this.lightWindows(ctx, o, lamp);
     }
     tex.refresh();
   }

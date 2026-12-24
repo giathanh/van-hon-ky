@@ -1,12 +1,26 @@
 import { Router } from 'express';
 import { authMiddleware } from './auth.js';
 import { GameError, giveItem, pick, spendStones, takeItem, withMyCharacter, type Character } from './character.js';
-import { ANIMALS, CROPS, FARM_PRICES, FERTILIZE_BONUS, FERTILIZE_COST, FERTILIZE_SPEEDUP, MILK_TASK_GOAL, MILK_TASK_REWARD, PEN_SIZE, PLOTS, WATER_SPEEDUP, animalSellValue, beastStage, cropStage, expandCost, todayKey, type Farm } from './farm-rules.js';
+import { worldClock } from './clock.js';
+import { isRain, weatherAt } from './weather.js';
+import { ANIMALS, CROPS, FARM_MAP, FARM_PRICES, FERTILIZE_BONUS, FERTILIZE_COST, FERTILIZE_SPEEDUP, MILK_TASK_GOAL, MILK_TASK_REWARD, PEN_SIZE, PLOTS, WATER_SPEEDUP, animalSellValue, beastStage, cropStage, expandCost, todayKey, type Farm, type Plot } from './farm-rules.js';
 
 export const farmRouter = Router();
 farmRouter.use(authMiddleware);
 
-const farmOf = (c: Character): Farm => c.state.farm;
+/** Every visit in the rain finds the growing crops watered. */
+const farmOf = (c: Character): Farm => {
+  if (isRain(weatherAt(FARM_MAP, worldClock.now()))) c.state.farm.plots.forEach((p: Plot, i: number) => { if (p) water(c.state.farm, i, Date.now()); });
+  return c.state.farm;
+};
+/** Once per crop: the remaining time shrinks. Says whether there was anything to water. */
+export function water(farm: Farm, plot: number, now: number): boolean {
+  const p = farm.plots[plot];
+  if (!p || p.watered || cropStage(p, now) === 'chin') return false;
+  p.watered = true;
+  p.readyAt = now + Math.max(1000, Math.round((p.readyAt - now) * WATER_SPEEDUP));
+  return true;
+}
 /** `now` lets the client correct its own clock before it counts down. */
 const answer = (c: Character, message?: string) => ({ message, farm: farmOf(c), now: Date.now() });
 
@@ -36,16 +50,8 @@ farmRouter.post('/plant', async (req, res) => {
 farmRouter.post('/water', async (req, res) => {
   res.json(await withMyCharacter(req, (c) => {
     const farm = farmOf(c), now = Date.now();
-    const targets = chosenPlots(farm, req.body?.plot).filter(i => {
-      const p = farm.plots[i];
-      return p && cropStage(p, now) !== 'chin' && !p.watered;
-    });
-    if (!targets.length) throw new GameError('Không có ô nào cần tưới nước');
-    for (const i of targets) {
-      const p = farm.plots[i]!;
-      p.watered = true;
-      p.readyAt = now + Math.max(1000, Math.round((p.readyAt - now) * WATER_SPEEDUP));
-    }
+    const targets = chosenPlots(farm, req.body?.plot).filter(i => water(farm, i, now));
+    if (!targets.length) throw new GameError(isRain(weatherAt(FARM_MAP, worldClock.now())) ? 'Trời đang mưa, ruộng đã đủ nước' : 'Không có ô nào cần tưới nước');
     return answer(c, `Đã tưới nước ${targets.length} ô (-30% thời gian chín còn lại)`);
   }));
 });
