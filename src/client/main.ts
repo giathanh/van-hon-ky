@@ -33,7 +33,8 @@ import { addAccents, isWet } from './accents';
 import { SkillFx, type Cast } from './skill-fx';
 import { ELEMENTS, EffectBudget, LEVELS, elementOf, planFor, tierOf, type Level } from './skill-tiers';
 import village from './village.json';
-import { COOLDOWN_MS, seasonAt } from '../server/rules';
+import { COOLDOWN_MS, PVP_MAPS, SKILL_STATS, seasonAt, tribulationReady } from '../server/rules';
+import { AutoFarm, STOP_TEXT, clockText, loadSettings, stopReason, type StopReason } from './auto-farm';
 import { realmOfLevel } from '../server/stats';
 import { sketch, type Thing } from './map-sketch';
 
@@ -80,7 +81,7 @@ class WorldScene extends Phaser.Scene {
   worldObjects: Phaser.GameObjects.GameObject[] = [];
   heldKeys = new HeldKeys(); walk = new WalkTarget(); walkMark?: Phaser.GameObjects.Ellipse;
   hud!: ReturnType<typeof mountHud>;
-  musicOn = false; autoFarm = false; autoFarmCd = 0; lighting = new WorldLighting(this); audioCtx?: AudioContext; musicTimer?: number;
+  musicOn = false; autoFarm?: AutoFarm; nextAutoDraw = 0; pills?: number; lighting = new WorldLighting(this); audioCtx?: AudioContext; musicTimer?: number;
   // lazy-load: resolved key -> texture key giữ art vẽ tay (key hoặc key+'~hd' khi key đã có bản procedural)
   resolvedTex = new Map<string, string>(); failedTex = new Set<string>();
   lazyCbs = new Map<string, ((texKey: string) => void)[]>(); inflightTex = new Map<string, string>();
@@ -302,7 +303,7 @@ class WorldScene extends Phaser.Scene {
     this.worldObjects = []; this.idlers = []; this.dragonImg = undefined;
     for (const store of [this.sprites, this.monsterViews, this.countedKillIds, this.lastHitByMonster]) store.clear();
     this.storyInfo = undefined; this.sessionKills = 0; this.dialogueNpcId = ''; this.myName = ''; this.posMap = '';
-    this.autoFarm = this.meditating = this.pendingSyncState = this.pillBusy = this.farmBusy = false;
+    this.autoFarm = this.pills = undefined; this.meditating = this.pendingSyncState = this.pillBusy = this.farmBusy = false;
     this.outfitStep = 0; this.outfit = { kind: 'default', daoIdx: 0, donghuaKey: '' };
     this.castUntil = this.lastCastAt = this.rageUntil = 0;
     this.life.leave(); this.sky.forget(); this.bodies.clear();
@@ -342,11 +343,14 @@ class WorldScene extends Phaser.Scene {
       case 'outfit': say(this.cycleOutfit()); break; // default, then owned Đạo Ảnh, then 32 still looks
       case 'meditate': { const was = this.meditating, text = this.toggleMeditate(); say(text, was !== this.meditating); break; }
       case 'farm': {
-        this.autoFarm = !this.autoFarm;
-        if (ask) say(this.autoFarm ? 'đã bật' : 'đã tắt');
-        else (window as any).__sysLog?.(this.autoFarm ? byDevice('Bật treo máy đánh quái (T)', 'Bật treo máy đánh quái') : 'Tắt treo máy');
+        if (this.autoFarm) { this.stopAuto(); say('đã tắt'); break; }
+        const no = this.autoStop(me); if (no) { const text = `chưa bật được, ${STOP_TEXT[no]}`; if (ask) say(text, false); else (window as any).__sysLog?.('Treo máy: ' + text); break; }
+        this.autoFarm = new AutoFarm(me, performance.now(), SKILL_STATS, COOLDOWN_MS); this.nextAutoDraw = 0;
+        void this.countPills();
+        if (ask) say('đã bật'); else (window as any).__sysLog?.(byDevice('Bật treo máy đánh quái (T)', 'Bật treo máy đánh quái'));
         break;
       }
+      case 'autoset': this.panel.toggle('Treo máy'); break;
       case 'pvp': this.ask('pvp', undefined, ask); break;
       case 'boss': this.ask('worldBoss', undefined, ask); break;
       case 'char': this.hud.toggleSheet(me); say('đã mở hoặc đóng bảng Nhân vật'); break;
@@ -373,6 +377,27 @@ class WorldScene extends Phaser.Scene {
       default: this.sendSkill(action, ask);
     }
   }
+  autoStop(me: any): StopReason | undefined { return stopReason(me.hp, tribulationReady(me.realm, me.layer, me.cultivation), loadSettings()); }
+  stopAuto(why?: StopReason) {
+    const run = this.autoFarm; if (!run) return;
+    this.autoFarm = undefined; this.hud.auto(); this.lastMoveAt = this.time.now; // do not sit down to meditate at once
+    const n = (x: number) => x.toLocaleString('vi');
+    (window as any).__sysLog?.(`Tắt treo máy${why ? ` vì ${STOP_TEXT[why]}` : ''}. Sau ${clockText(performance.now() - run.startedAt)}: hạ ${n(run.kills)} quái, +${n(run.cultivation)} tu vi, +${n(run.stones)} Linh Thạch`);
+    if (why) this.showToast(`Tắt treo máy: ${STOP_TEXT[why]}`);
+  }
+  /** One frame of auto-farm: sends at most one action and returns where to walk. */
+  runAuto(self: any, steering: boolean): { dx: number; dy: number } {
+    const run = this.autoFarm!, now = performance.now(), state = this.room!.state as any, foes: any[] = [];
+    state.players.forEach((p: any, id: string) => { if (id !== this.room!.sessionId && p.map === self.map && p.hp > 0 && (PVP_MAPS.includes(p.map) || (self.pvp && p.pvp))) foes.push(p); });
+    const step = run.step({ me: self, mobs: [...state.monsters], foes, pills: this.pills, now, steering }, loadSettings());
+    if (step.noPill) (window as any).__sysLog?.('Treo máy: đã hết Hồi Xuân Đan, luyện thêm ở mục Túi đồ');
+    if (step.action === 'pill') void this.usePill(); else if (step.action) this.sendSkill(step.action);
+    if (now >= this.nextAutoDraw) {
+      this.nextAutoDraw = now + 500;
+      this.hud.auto({ time: clockText(now - run.startedAt), note: step.note, kills: run.kills, cultivation: run.cultivation, stones: run.stones, perHour: run.perHour(now) });
+    }
+    return step;
+  }
   async usePill(report?: Report) {
     if (this.pillBusy) return;
     this.pillBusy = true;
@@ -380,7 +405,7 @@ class WorldScene extends Phaser.Scene {
     this.pillBusy = false;
   }
   async countPills() {
-    try { this.hud.pills((await loadMe()).state.inventory?.['Hồi Xuân Đan'] ?? 0); } catch { /* the next successful action asks again */ }
+    try { this.pills = Number((await loadMe()).state.inventory?.['Hồi Xuân Đan'] ?? 0); this.hud.pills(this.pills); } catch { /* the next successful action asks again */ }
   }
   renderWorld(map: string) {
     this.worldObjects.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); }); this.worldObjects = []; this.idlers = []; this.animator.clear(); this.skillFx.endWarning();
@@ -1083,7 +1108,7 @@ class WorldScene extends Phaser.Scene {
     const ult = v.skill === 'r';
     if (v.from && v.from === this.myName) { // cast attack/cast của Đạo Ảnh đang mặc (kể cả treo máy/nút cảm ứng)
       this.castAttack(['normal', 'q', 'w', 'r'].includes(v.skill) ? 'attack' : 'cast', v.tx === v.x ? undefined : v.tx);
-      this.hud.cooldown(v.skill);
+      this.hud.cooldown(v.skill); this.autoFarm?.used(v.skill, performance.now());
       // From Nguyên Anh, so the early realms stay small. Full screen, so only for a hit the player asked for, and after the skill itself has been seen.
       if (ult && !this.autoFarm && tierOf(v.realm) >= 3) this.time.delayedCall(1900, () => { if (this.room) this.rageMode(); });
     }
@@ -1245,6 +1270,7 @@ class WorldScene extends Phaser.Scene {
       catch (e) { window.dispatchEvent(new CustomEvent('cuutieu-join-error', { detail: 'Không vào được thế giới: ' + ((e as Error).message || 'máy chủ không phản hồi') })); }
     }
     room.onMessage('vfx', (v: any) => this.playVfx(v));
+    room.onMessage('gain', (m: any) => this.autoFarm?.gain(m));
     room.onMessage('npcTalk', (m: any) => this.onNpcTalk(m));
     room.onMessage('syncState', () => { this.updateQuestTracker(); void this.fetchStory(); });
     room.onMessage('toast', (m: any) => (window as any).__sysLog?.(String(m)));
@@ -1253,7 +1279,8 @@ class WorldScene extends Phaser.Scene {
     room.onDrop(() => { this.stopWalk(); this.showToast('Mất kết nối, đang thử lại…'); (window as any).__sysLog?.('Mất kết nối, đang thử lại…'); });
     room.onReconnect(() => this.showToast('Đã kết nối lại'));
     room.onLeave((_code: number, reason?: string) => {
-      this.room = undefined; this.stopWalk();
+      this.stopAuto(); this.stopWalk();
+      this.room = undefined;
       window.dispatchEvent(new CustomEvent('cuutieu-lost', { detail: reason || 'Đã mất kết nối với máy chủ. Tiến trình đã lưu tới lần đồng bộ gần nhất.' }));
     });
     const { sessionId } = room;
@@ -1279,6 +1306,7 @@ class WorldScene extends Phaser.Scene {
       if (me.hp <= 0 || me.map !== lastMap) this.stopWalk(); // here and not in update(), which sleeps in a hidden tab
       if (me.map !== lastMap) { lastMap = me.map; this.renderWorld(me.map); }
       this.hud.update(me);
+      const stop = this.autoFarm && this.autoStop(me); if (stop) this.stopAuto(stop); // here and not in update(), which sleeps while the tab is hidden
       this.updateQuestTracker(); this.syncAllMonsters();
     };
     refreshHud(); this.hud.show(); this.drawMinimap(); callbacks.onChange(me, refreshHud);
@@ -1364,15 +1392,10 @@ class WorldScene extends Phaser.Scene {
     const way = this.walk.heading(this.pos, self.speed * dt);
     if (way && !this.walk.goal) this.stopWalk(); // this step arrives
     if (self.hp <= 0) { dx = 0; dy = 0; this.pos = { x: self.x, y: self.y }; } // trọng thương: nằm yên chờ hồi sinh
-    else if (way) { dx = way.x; dy = way.y; } // auto-hunting goes on after the arrival
+    else if (way) { dx = way.x; dy = way.y; if (this.autoFarm) this.runAuto(self, true); } // auto-farm yields and goes on after the arrival
     else if (this.autoFarm) {
-      let target: any, best = 1e9;
-      (this.room.state as any).monsters.forEach((m: any) => { if (m.alive && m.map === self.map) { const d = Math.hypot(m.x - self.x, m.y - self.y); if (d < best) { best = d; target = m; } } });
-      if (target && best > 130) { dx += (target.x - self.x) / best; dy += (target.y - self.y) / best; }
-      else if (target && now > this.autoFarmCd) {
-        this.autoFarmCd = now + 950;
-        this.sendSkill(self.hp < self.maxHp * 0.35 ? 'e' : (Math.random() < 0.25 ? 'r' : 'q'));
-      }
+      const step = this.runAuto(self, Math.hypot(dx, dy) > 0.05); // no walking of its own while the player steers
+      dx += step.dx; dy += step.dy;
     }
     // Dự đoán vị trí của mình theo đúng tốc độ server cấp; server lệch quá xa (qua cổng, hồi sinh) thì theo server.
     const input = Math.hypot(dx, dy), movingInput = input > 0.05;

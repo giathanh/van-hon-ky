@@ -110,7 +110,7 @@ export function mountHud(run: (action: string) => void) {
     show() { hud.hidden = false; },
     /** Back to the state before the first player, for the login screen. */
     reset() {
-      hud.hidden = talk.hidden = sheetBox.hidden = prompt.hidden = bossBar.hidden = bigMap.hidden = tip.hidden = true;
+      hud.hidden = talk.hidden = sheetBox.hidden = prompt.hidden = $('treo').hidden = bossBar.hidden = bigMap.hidden = tip.hidden = true;
       this.choices([]);
       weapon = ''; beads = -1; // the next update() redraws both, which also drops running cooldowns
       $('chatlog').replaceChildren(); ($('chatinput') as HTMLInputElement).value = '';
@@ -146,6 +146,13 @@ export function mountHud(run: (action: string) => void) {
       spin.onfinish = spin.oncancel = () => { clearInterval(timer); cover.remove(); };
     },
     pills(n: number) { put(pill.querySelector('em')!, String(n)); pill.classList.toggle('het', !n); },
+    /** What the auto-farm is doing and has earned; nothing hides the strip. */
+    auto(a?: { time: string; note: string; kills: number; cultivation: number; stones: number; perHour: number }) {
+      $('treo').hidden = !a; if (!a) return;
+      const n = (x: number) => x.toLocaleString('vi'), [time, note, gained, rate] = $('treo').children;
+      put(time, `Treo máy ${a.time}`); put(note, a.note);
+      put(gained, `Hạ ${n(a.kills)} quái · +${n(a.cultivation)} tu vi`); put(rate, `+${n(a.stones)} Linh Thạch · ${n(a.perHour)} tu vi/giờ`);
+    },
     quest(title: string, objective: string, progress = '') {
       const [name, text, step] = $('viec').children;
       put(name, title); put(text, objective); put(step, progress);

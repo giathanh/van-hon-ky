@@ -19,8 +19,10 @@ const client = new Client(ws);
 const room = await client.joinOrCreate('world', { token });
 const vfx = [];
 const syncStates = [];
+const gains = [];
 room.onMessage('vfx', (v) => vfx.push(v));
 room.onMessage('toast', () => {});
+room.onMessage('gain', (m) => gains.push(m));
 room.onMessage('result', () => {});
 room.onMessage('chat', () => {});
 room.onMessage('syncState', (s) => syncStates.push(s));
@@ -95,6 +97,7 @@ await check('bonus từ DB qua syncState =55: dmg=73, mob-0 chết, +8 Linh Th�
   await waitFor(() => mob('mob-0').alive === false, 'mob-0 chết');
   await waitFor(() => Number(me().spiritStones) === 58, 'Linh Thạch 50 -> 58');
   assert.equal(Number(me().cultivation), 35, `tu vi thực tế ${me().cultivation}, kỳ vọng 35`);
+  assert.deepEqual(gains, [{ stones: 8, cultivation: 35, kill: true }], 'the auto-farm totals show exactly what was paid');
 });
 
 // --- trần bonus 120: state DB bị sửa tay cực đoan vẫn bị kẹp -> dmg 138 ---

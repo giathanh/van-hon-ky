@@ -79,7 +79,7 @@ Test dùng PostgreSQL thật vì khóa hàng và transaction là phần dễ sai
 | G, H | Pháp bảo, dùng Hồi Xuân Đan |
 | P, B | Bật/tắt PvP, gọi boss thế giới |
 | F | Nói chuyện, đóng hội thoại, qua cổng |
-| T, X | Treo máy, thiền |
+| T, X | Treo máy (cài đặt ở **Nhiều hơn > Treo máy**), thiền |
 | V | Đổi tạo hình Đạo Ảnh |
 | C, L, J | Bảng nhân vật, nhiệm vụ, danh sách phím |
 | Z | Bản đồ lớn có chú giải |

@@ -20,6 +20,14 @@ export const TOP_LAYER = 15; // layers of Ngưng Khí, the only realm that has t
 export const LAYER_CULTIVATION = 120; // total cultivation needed per layer
 export const tribulationNeed = (realmIndex: number) => (realmIndex + 1) * 500;
 
+/** Enough layers and cultivation to attempt the tribulation. The last two realms have none. */
+export function tribulationReady(realm: string, layer: number, cultivation: number): boolean {
+  const index = REALMS.indexOf(realm);
+  return index >= 0 && index < REALMS.length - 2 && (index > 0 || layer >= TOP_LAYER) && cultivation >= tribulationNeed(index);
+}
+/** On these maps anybody can be struck; elsewhere both sides must have PvP on. */
+export const PVP_MAPS = ['battlefield', 'sea'];
+
 /** What the character is working towards: `beads` out of TOP_LAYER for the ring, `goal` in words. */
 export function realmProgress(realm: string, layer: number, cultivation: number): { beads: number; goal: string } {
   const index = REALMS.indexOf(realm);
