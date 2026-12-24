@@ -122,6 +122,10 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 - Commit theo [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). `type` được dùng: `feat`, `fix`, `build`, `chore`, `ci`, `docs`, `style`, `refactor`, `perf`, `test`, `revert`.
 - Nhánh theo [Conventional Branch 1.1.0](https://conventionalbranch.org/). `type` được dùng: `feature/` hoặc `feat/`, `bugfix/` hoặc `fix/`, `hotfix/`, `release/`, `chore/`; nhánh do AI agent tạo dùng thêm `ai/`, `claude/`, `codex/`, `copilot/`, `cursor/`. Có số ticket thì đưa vào tên, ví dụ `feature/issue-123-new-login`.
 - **Ngôn ngữ bắt buộc (tiếng Anh)**: mọi tên nhánh (branch name), commit message, và comment (comment trong code, PR/issue comment) do agent tạo phải viết bằng **tiếng Anh** (không dùng tiếng Việt có dấu hoặc không dấu).
+- **Artifacts bắt buộc khi tạo PR**: mọi PR do agent tạo phải có mục `## Artifacts` trong mô tả, chứa bằng chứng lấy từ đúng code của PR:
+  - Thay đổi nhìn thấy được (gameplay, HUD, bản đồ, hiệu ứng): ảnh chụp màn hình, thêm GIF hoặc video nếu là chuyển động; sửa giao diện có sẵn thì kèm ảnh trước và sau.
+  - Thay đổi không nhìn thấy được (server, DB, build, tài liệu): phần kết quả chính của lệnh đã chạy (`pnpm test`, `node test/load.mjs`, output của API), hoặc ghi `N/A` kèm lý do.
+  - Ảnh và video phải xem được ngay trên PR, không dùng đường dẫn trên máy cá nhân và không commit vào nhánh code. Không để lộ token, email hoặc dữ liệu người chơi thật. Không đính kèm được thì ghi rõ trong PR và báo người dùng.
 
 ## Quy trình sửa & kiểm tra
 
