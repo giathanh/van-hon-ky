@@ -21,19 +21,23 @@ export const DAO_ANH: Record<string, { daoThong: string; outfit: string; price: 
   'Cự Nham': { daoThong: 'Cổ Thần', outfit: 'Cổ Thần Chiến Giáp', price: 300 },
   'Kim Giáp Hầu': { daoThong: 'Chiến Ý', outfit: 'Kim Giáp Chiến Hầu', price: 340 },
 };
-const CHAPTERS = [
-  { name: 'Sơn Thôn Thức Tỉnh', check: (_c: Character) => true, reward: 50, unlock: null },
-  { name: 'Bái Nhập Cửu Tiêu', check: (c: Character) => !!c.state.sect, reward: 80, unlock: 'Nam Cung Liệt' },
-  { name: 'Vực Ngoại Chiến Trường', check: (c: Character) => c.state.stats.kills >= 5, reward: 120, unlock: 'Thanh Lôi' },
-  { name: 'Huyết Hải Đoạt Bảo', check: (c: Character) => c.layer >= 3 || REALMS.indexOf(c.realm) > 0, reward: 180, unlock: 'Thiên Cơ Tử' },
-  { name: 'Hóa Phàm Ngộ Đạo', check: (c: Character) => c.state.stats.herbs >= 6, reward: 250, unlock: 'Điệp Vũ' },
-  { name: 'Hỏa Phượng Tử Chi Lộ', check: (c: Character) => (c.state.honor || 0) >= 100, reward: 400, unlock: null },
+const atLeast = (have: number, need: number, unit: string) => (have >= need ? '' : `Còn thiếu ${need - have} ${unit}`);
+/** `lack` says what is still missing, or '' when the reward may be claimed. */
+const CHAPTERS: { name: string; objective: string; lack: (c: Character) => string; reward: number; unlock: string | null }[] = [
+  { name: 'Sơn Thôn Thức Tỉnh', objective: 'Gặp người trong thôn', lack: () => '', reward: 50, unlock: null },
+  { name: 'Bái Nhập Cửu Tiêu', objective: 'Bái nhập một tông môn ở mục Tông & bang', lack: (c) => (c.state.sect ? '' : 'Chưa bái nhập tông môn'), reward: 80, unlock: 'Nam Cung Liệt' },
+  { name: 'Vực Ngoại Chiến Trường', objective: 'Hạ 5 quái', lack: (c) => atLeast(c.state.stats.kills, 5, 'quái'), reward: 120, unlock: 'Thanh Lôi' },
+  { name: 'Huyết Hải Đoạt Bảo', objective: 'Đạt Ngưng Khí tầng 3 hoặc đột phá Trúc Cơ',
+    lack: (c) => (c.layer >= 3 || REALMS.indexOf(c.realm) > 0 ? '' : `Mới đạt ${c.realm} tầng ${c.layer}, cần tầng 3`), reward: 180, unlock: 'Thiên Cơ Tử' },
+  { name: 'Hóa Phàm Ngộ Đạo', objective: 'Hái 6 Linh Thảo ở mục Hằng ngày', lack: (c) => atLeast(c.state.stats.herbs, 6, 'Linh Thảo'), reward: 250, unlock: 'Điệp Vũ' },
+  { name: 'Hỏa Phượng Tử Chi Lộ', objective: 'Đạt 100 chiến công từ PvP hoặc boss', lack: (c) => atLeast(c.state.honor || 0, 100, 'chiến công'), reward: 400, unlock: null },
 ];
 progressionRouter.get('/story', async (req, res) => {
   res.json(await withMyCharacter(req, (c) => {
-    const chapter = c.state.story.chapter;
+    const chapter = c.state.story.chapter, ch = CHAPTERS[chapter - 1];
+    const lack = ch ? ch.lack(c) : 'Đã hoàn thành toàn bộ chính tuyến';
     return {
-      chapter, total: CHAPTERS.length, current: CHAPTERS[chapter - 1]?.name ?? 'Hoàn thành',
+      chapter, total: CHAPTERS.length, current: ch?.name ?? 'Hoàn thành', objective: ch?.objective ?? '', claimable: !lack, lack,
       daoAnh: c.state.daoAnh, activeDaoAnh: c.state.activeDaoAnh || 'Lâm Nghịch', catalog: DAO_ANH,
     };
   }));
@@ -42,7 +46,8 @@ progressionRouter.post('/story/claim', async (req, res) => {
   res.json(await withMyCharacter(req, (c) => {
     const ch = CHAPTERS[c.state.story.chapter - 1];
     if (!ch) throw new GameError('Đã hoàn thành cốt truyện');
-    if (!ch.check(c)) throw new GameError('Chưa đạt mục tiêu chương: ' + ch.name);
+    const lack = ch.lack(c);
+    if (lack) throw new GameError(`Chưa đạt mục tiêu chương ${ch.name}: ${lack}`);
     c.spirit_stones += ch.reward;
     c.cultivation += ch.reward;
     if (ch.unlock && !c.state.daoAnh.includes(ch.unlock)) c.state.daoAnh.push(ch.unlock);

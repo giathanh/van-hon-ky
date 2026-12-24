@@ -33,8 +33,12 @@ input,select{font:inherit;color:inherit;width:100%;box-sizing:border-box;padding
 h1,h2,.ten{font-family:Alegreya,serif;font-weight:700}
 .men{background:var(--men);box-shadow:var(--vien);border-radius:4px}
 .lam{background:var(--ngoc);color:#fff;font-weight:700;padding:7px 16px 8px;border-radius:3px}
-.lam:hover{background:#28635b}.lam:disabled{background:#8fa89c;cursor:not-allowed}
+.lam:hover{background:#28635b}
 .phu{background:none;color:var(--ngoc);box-shadow:0 0 0 1px var(--ngoc) inset}.phu:hover{background:var(--men-sang)}
+/* off: hollow, dashed and struck from the jade buttons by shape, with text still at 8.5:1 */
+#system :is(.lam,.phu):disabled{background:var(--men-toi);color:var(--muc);box-shadow:none;outline:1px dashed var(--muc);outline-offset:-1px;font-weight:500;cursor:not-allowed}
+.thieu{color:var(--son);font-weight:700;opacity:1!important}
+.thieu::before{content:"✕ "}
 .dong{width:36px;height:36px;font-size:24px;line-height:1;flex:none}
 kbd{font:700 15px/1.4 "Alegreya Sans",sans-serif}
 
@@ -159,7 +163,6 @@ kbd{font:700 15px/1.4 "Alegreya Sans",sans-serif}
 .sang .chu em{background:var(--kim)}
 .nut{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-left:auto}
 #system :is(.lam,.phu){font-size:14px;font-weight:700;padding:5px 12px 6px;border-radius:3px}
-#system .lam:disabled{opacity:.6}
 .chips{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%}
 .chip{padding:3px 11px 4px;border-radius:14px;font-size:14px;background:var(--men);box-shadow:0 0 0 1px var(--ke) inset}
 .chip:hover:not(:disabled){box-shadow:0 0 0 1px var(--ngoc) inset}
