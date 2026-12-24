@@ -19,6 +19,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 CLIENT, OUT = ROOT / 'src/client', ROOT / 'src/client/atlas'
 FIGURE = re.compile(r'(mob\d?-|boss|beast|mount[\d-]|npc|donghua|daoanh|char-female2|char3|char4)')
 SCENERY = re.compile(r'(tree|building|prop|gate|pavilion|house|lantern|rock|stele|boat|bridge|bamboo|flowers|herbs|furnace|mountains|island|fx|critfx|chest)')
+# Pink, purple and red blossom is close to the colour of the backdrop: cleaning it away eats petals and trunks, or turns them black. These only lose stray crumbs.
+BLOSSOM = {'tree2-1', 'tree2-2', 'tree2-3', 'tree2-4', 'tree2-12', 'tree3-1', 'tree3-2', 'tree3-4', 'tree3-9', 'tree3-12', 'tree3-15',
+           'tree4-2', 'tree4-3', 'tree4-9', 'tree4-11'}
 SOFT = re.compile('chieu$|no$|dao-')  # lossy: glowing effects have too many shades for a small palette, and 384 spirit form frames would double the repository
 GAP, MAX = 6, 2048  # clear pixels between two sprites, so that a mip level never mixes them
 
@@ -62,6 +65,8 @@ def prepared(key):
     if re.match('rage|black', key): return im
     if SCENERY.match(key):
         drop_slivers(px); without_crumbs(px)
+        if key == 'tree2-12': without_purple_shadow(px)  # red petals, but the puddle under the bush is backdrop
+        if key in BLOSSOM: return Image.fromarray(px)
         if not key.startswith(('fx', 'critfx')): hoa.flood_key(px); without_purple_shadow(px); despill(px)
         else: hoa.flood_key(px)
     return Image.fromarray(px)
