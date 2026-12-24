@@ -52,13 +52,17 @@ export const me = async () => (await get('/auth/character')).character;
 const SLOTS: Record<string, string> = { weapon: 'Vũ khí', armor: 'Giáp', boots: 'Giày', ring: 'Nhẫn' };
 const CRAFT_NAMES: Record<string, string> = { weapon: 'Tiên Kiếm', armor: 'Tiên Giáp', boots: 'Đạp Vân Ngoa', ring: 'Tụ Linh Giới' };
 const ICONS: Record<string, string> = { 'Linh Thảo': 'item4-2', 'Linh Ngư': 'item4-5', 'Thú Cốt': 'item4-6', 'Hồi Xuân Đan': 'item4-0', 'Ngưng Khí Đan': 'item4-1',
-  'Trúc Cơ Đan': 'item2-1', 'Kết Đan Hoàn': 'item2-0', 'Nguyên Anh Đan': 'item3-0', armor: 'armor4-2', boots: 'armor3-4', ring: 'armor3-8' };
+  'Trúc Cơ Đan': 'item2-1', 'Kết Đan Hoàn': 'item2-0', 'Nguyên Anh Đan': 'item3-0' };
 const SOURCES: Record<string, string> = { 'Linh Thảo': 'Dùng để luyện đan và rèn đồ. Hái ở mục Hằng ngày.', 'Linh Ngư': 'Dùng để luyện đan. Câu ở mục Hằng ngày.', 'Thú Cốt': 'Dùng để luyện Cổ Thần thể. Cứ hạ 3 quái được 1.' };
 const SECTS = ['Cửu Tiêu Tông', 'Huyền Đạo Tông', 'Vân Thiên Tông', 'Luyện Hồn Tông', 'Thiên Cơ Tông'];
 const YI_JING = ['Sinh Tử', 'Nhân Quả', 'Chân Giả', 'Luân Hồi', 'Sát Lục', 'Cấm Chế', 'Thời Gian', 'Không Gian'];
 const ORIGINS = ['Kim', 'Mộc', 'Thủy', 'Hỏa', 'Thổ', 'Lôi', 'Sinh Tử', 'Nhân Quả', 'Thái Sơ'];
 const HOA_PHAM = ['Làm thợ điêu khắc', 'Mở quán trà', 'Dạy học sơn thôn', 'Ngắm tuyết hóa phàm'];
 const ARTIFACTS = ['Nghịch Mệnh Châu', 'Phá Hồn Tiên', 'Phong Tiên Ấn'];
+/** Gear looks better at +4 and again at +8. */
+const GEAR: Record<string, string[]> = { armor: ['armor4-2', 'armor2-3', 'armor3-3'], boots: ['armor3-4', 'armor4-4', 'armor2-4'], ring: ['armor3-8', 'armor4-10', 'armor3-10'] };
+const gearIcon = (slot: string, plus = 0) => GEAR[slot][plus >= 8 ? 2 : plus >= 4 ? 1 : 0];
+const BEAST_ICONS: Record<string, string> = { 'Văn Thú': 'beast4-5', 'Lôi Oa': 'beast2-11' };
 const BAR_ICONS: Record<string, string> = { 'Nhiệm vụ': 'ui4-10', 'Tu luyện': 'ui4-5', 'Túi đồ': 'ui4-7' };
 const BEASTS: Record<string, string> = { 'Bò': 'bo', 'Gà': 'ga', 'Heo': 'heo', 'Dê': 'de' };
 const menuArt = (name: string) => MENU_ART[`./menu/${MENU_ICONS[name]}.webp`];
@@ -139,7 +143,7 @@ const TABS: Record<string, () => Promise<Row[]>> = {
           ? `${item.grade || label}${stats ? ` (${stats})` : ''}.${item.plus < 10 ? ` Cường hóa: ${(item.plus + 1) * 50} LT.` : ' Đã tối đa +10.'}`
           : '';
         const craftHint = canCraft ? ` Rèn ${CRAFT_NAMES[slot]}: 100 LT, 3 Linh Thảo${item?.plus ? ' (đặt lại +0)' : ''}.` : '';
-        return { name: item?.name ?? `Chưa có ${label.toLowerCase()}`, icon: slot === 'weapon' ? weaponIcons(c.weapon)[0] : ICONS[slot], empty: !item, badge: item && `+${item.plus}`,
+        return { name: item?.name ?? `Chưa có ${label.toLowerCase()}`, icon: slot === 'weapon' ? weaponIcons(c.weapon)[item?.plus >= 8 ? 2 : item?.plus >= 4 ? 1 : 0] : gearIcon(slot, item?.plus), empty: !item, badge: item && `+${item.plus}`,
           text: (desc + craftHint).trim(), actions };
       }),
       'Luyện đan': Object.entries<any>(r.recipes).map(([name, x]) => {
@@ -163,7 +167,7 @@ const TABS: Record<string, () => Promise<Row[]>> = {
         const extraLv = Math.max(0, (x.level || 1) - 1);
         const stageAtk = x.stage === 'Tiến hóa' ? 8 : x.stage === 'Trưởng thành' ? 4 : 0;
         const atk = extraLv * 2 + stageAtk, hp = extraLv * 15 + stageAtk * 5, active = x.name === b.activeBeast;
-        return { title: x.name, tag: active ? 'Đang theo' : undefined, on: active,
+        return { title: x.name, icon: BEAST_ICONS[x.name], tag: active ? 'Đang theo' : undefined, on: active,
           text: `Cấp ${x.level} · ${x.stage} · thân mật ${x.intimacy}${atk || hp ? ` · +${atk} công, +${hp} HP` : ''}`, actions: [
           { label: 'Cho ăn', path: '/life/beasts/feed', body: { name: x.name } },
           ...(active ? [] : [{ label: 'Cho theo', path: '/life/beasts/active', body: { name: x.name }, quiet: true }])] };

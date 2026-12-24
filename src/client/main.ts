@@ -8,6 +8,8 @@ import { HeldKeys } from './held-keys';
 import { spreadTags, type Memory, type Tag } from './labels';
 import { monsterScale, monsterTexKey } from './monster-tex';
 import { artUrl } from './repo-art';
+import { Atlases, COMMON } from './atlas';
+import { atlasOfMap, dress, npcArt } from './region';
 import { Animator, GOLD, type Act, type Chore } from './animator';
 import { clipMs, type Pose } from './poses';
 import { WorldLighting, type Actor, type Pond } from './lighting';
@@ -42,7 +44,6 @@ const PROCEDURAL_ONLY = new Set(['aura', 'artifact-orb', 'fx-fireball', 'tree-au
 // shortcut: FIT leaves bars on windows narrower than 16:10 or wider than 2:1 (the map is 1600 px wide), enlarge the maps to go wider
 const MAX_VIEW_W = 1600;
 const viewWidth = () => Math.round(Phaser.Math.Clamp(800 * window.innerWidth / window.innerHeight, 1280, MAX_VIEW_W));
-const VILLAGERS: Record<string, string> = { 'npc-truong': 'npc3-sect-10', 'npc-ly': 'npc3-sect-12', 'npc-thuong': 'npc3-town-10', 'npc-vuong': 'donghua-nu-9', 'npc-laonong': 'npc3-town-9' };
 const FLAT = new Set(['tree4-7', 'tree3-11']); // lotus leaves lie on the water and cast nothing
 const MOUNT_ART: Record<string, string> = { 'Tiên Hạc': 'mount-crane', 'Cửu Vĩ Hồ Cưỡi': 'mount-fox', 'Hỏa Phượng Linh Cưỡi': 'mount-phoenix', 'Thái Cổ Lôi Long Cưỡi': 'mount-dragon' };
 const WING_TINT: Record<string, number> = { 'Hỏa Diễm Chi Dực': 0xffa060, 'Thất Thải Tiên Dực': 0xffb0f0 }; // the flying sword of the others keeps its own blue
@@ -63,6 +64,7 @@ class WorldScene extends Phaser.Scene {
   // lazy-load: resolved key -> texture key giữ art vẽ tay (key hoặc key+'~hd' khi key đã có bản procedural)
   resolvedTex = new Map<string, string>(); failedTex = new Set<string>();
   lazyCbs = new Map<string, ((texKey: string) => void)[]>(); inflightTex = new Map<string, string>();
+  atlases = new Atlases(this); loadingPages = new Set<string>(); brokenAtlases = new Set<string>(); // atlases that failed to load: their sprites come one by one
   outfitStep = 0; outfit: { kind: 'default' | 'daoanh' | 'donghua'; daoIdx: number; donghuaKey: string } = { kind: 'default', daoIdx: 0, donghuaKey: '' };
   castUntil = 0; lastCastAt = 0; myName = '';
   tagMemory: Memory = new Map(); nextTagLayout = 0;
@@ -77,13 +79,11 @@ class WorldScene extends Phaser.Scene {
   pos = { x: 0, y: 0 }; posMap = ''; nextSendAt = 0; // vị trí dự đoán phía client của chính mình, server vẫn quyết định
   dialogueNpcId = ''; pillBusy = false; nextPromptCheck = 0;
   preload() {
-    // Core only: characters facing down, the village ground, portals and basic fight effects.
-    // Everything else (about 1,660 files) loads on demand through ensureTexture()/lazyImg().
-    const core = ['portal', 'ui2-0',
-      'fx-formation', 'fx-slash', 'fx-sword', 'fx-pillar', 'fx-heal', 'fx-seal', 'fx-lightning', 'fx-ice'];
-    for (let i = 0; i < 4; i++) { core.push(`char-down-${i}`); core.push(`charf-down-${i}`); }
+    // Only the shared atlas (players, gates). Everything else loads on demand through ensureTexture()/lazyImg(), mostly as the atlas of the current map.
     this.load.on('filecomplete', (key: string) => this.resolvedTex.set(key, key));
     this.load.on('loaderror', (file: any) => {
+      const sheet = /^atlas\/(.+)-\d+$/.exec(file.key); // its sprites fall back to their own files
+      if (sheet) { this.brokenAtlases.add(sheet[1]); this.loadingPages.delete(file.key); return; }
       const key = this.inflightTex.get(file.key);
       if (key) { // lazy-load thất bại: giữ placeholder/procedural, không hiện __MISSING
         this.inflightTex.delete(file.key); this.failedTex.add(key);
@@ -94,7 +94,7 @@ class WorldScene extends Phaser.Scene {
     const showProgress = (v: number) => loading.setText(`Đang vào tiên cảnh… ${Math.round(v * 100)}%`);
     this.load.on('progress', showProgress);
     this.load.once('complete', () => { this.load.off('progress', showProgress); loading.destroy(); }); // lazy loads reuse this loader
-    for (const k of [...core, 'village/ground']) this.load.image(k, artUrl(k));
+    for (const [key, url] of this.atlases.pages(COMMON)) this.load.image(key, url);
   }
   // ---- lazy-load theo nhu cầu: load.image khi cần, xong thì refresh (setTexture) tại chỗ ----
   ensureTexture(key: string, cb?: (texKey: string) => void) {
@@ -111,6 +111,21 @@ class WorldScene extends Phaser.Scene {
     let added = false;
     for (const key of [...this.lazyCbs.keys()]) {
       if (this.resolvedTex.has(key) || this.failedTex.has(key)) continue;
+      const group = this.atlases.groupOf(key);
+      if (group && !this.brokenAtlases.has(group)) {
+        if (this.atlases.arrived(group)) { this.openAtlas(group); if (this.resolvedTex.has(key)) continue; }
+        else {
+          for (const [page, url] of this.atlases.pages(group)) if (!this.textures.exists(page) && !this.loadingPages.has(page)) {
+            this.loadingPages.add(page); this.load.image(page, url); added = true;
+            this.load.once(`filecomplete-image-${page}`, () => {
+              this.loadingPages.delete(page);
+              if (!this.atlases.wanted(group)) this.textures.remove(page); // we have left that map already
+              else if (this.atlases.arrived(group)) this.openAtlas(group);
+            });
+          }
+          continue;
+        }
+      }
       if ([...this.inflightTex.values()].includes(key)) continue;
       // key đã có texture procedural (sprites.ts) thì nạp art vẽ tay dưới key+'~hd' để không bị
       // TextureManager từ chối trùng key; ảnh đang hiện bản procedural sẽ được refresh sang bản vẽ tay.
@@ -129,6 +144,23 @@ class WorldScene extends Phaser.Scene {
       added = true;
     }
     if (added) this.load.start();
+  }
+  /** An atlas has arrived: every sprite in it is ready, and whoever waited for one gets it now. */
+  openAtlas(group: string) {
+    for (const [key, texKey] of this.atlases.install(group)) {
+      this.resolvedTex.set(key, texKey);
+      (this.lazyCbs.get(key) || []).forEach(cb => cb(texKey)); this.lazyCbs.delete(key);
+    }
+  }
+  /** Frees the art of the map we just left. Runs after its objects are gone and before the new ones ask for theirs. */
+  switchAtlas(map: string) {
+    const next = atlasOfMap(map); if (next === this.atlases.map) return;
+    for (const key of [...this.lazyCbs.keys()]) if (this.atlases.groupOf(key) === this.atlases.map) this.lazyCbs.delete(key); // only objects of the old map waited for these
+    this.atlases.map = next;
+    for (const v of this.monsterViews.values()) { v.img.setTexture('__clear'); v.mobKey = ''; } // syncMonster() dresses those who live here
+    const lost = new Set(this.atlases.release());
+    this.animator.forget(lost);
+    for (const [key, texKey] of this.resolvedTex) if (lost.has(texKey)) this.resolvedTex.delete(key);
   }
   // add.image có lazy-load: hiện placeholder (procedural nếu có, không thì trong suốt), tải xong tự refresh
   lazyImg(x: number, y: number, key: string): Phaser.GameObjects.Image {
@@ -163,9 +195,11 @@ class WorldScene extends Phaser.Scene {
     });
   }
   create() {
+    if (this.atlases.arrived(COMMON)) this.openAtlas(COMMON);
     makeTextures(this); // procedural fallback; hand-drawn assets loaded in preload keep their keys
     if (!this.textures.exists('__clear')) this.textures.createCanvas('__clear', 2, 2);
     this.load.on('complete', () => this.flushLazy()); // nạp tiếp các asset lazy xếp hàng trong lúc loader bận
+    this.ensureTexture('fx-slash'); // the effects atlas, before the first fight
     this.cameras.main.setBackgroundColor('#183826'); this.cameras.main.setBounds(0,0,1600,1100); this.cameras.main.setZoom(1);
     this.heldKeys.listen(window, document);
     this.hud = mountHud(action => this.act(action));
@@ -281,6 +315,7 @@ class WorldScene extends Phaser.Scene {
   }
   renderWorld(map: string) {
     this.worldObjects.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); }); this.worldObjects = []; this.idlers = []; this.animator.clear();
+    this.switchAtlas(map);
     this.hud.place(MAP_NAMES[baseMap(map)] || (map.startsWith('bicanh:') ? 'Bí Cảnh' : map));
     this.farm.leave();
     if (map === 'village') this.renderVillage(); else if (baseMap(map) === FARM_MAP) void this.farm.enter(); else this.renderScatter(map);
@@ -289,7 +324,7 @@ class WorldScene extends Phaser.Scene {
   }
   // Hand-placed scene: layout in village.json, art built by design/dung-son-thon.py from the same file.
   renderVillage() {
-    this.worldObjects.push(this.add.image(0, 0, 'village/ground').setOrigin(0).setDepth(-3));
+    this.worldObjects.push(this.lazyImg(0, 0, 'village/ground').setOrigin(0).setDepth(-3));
     for (const [key, x, footY, scale] of village.scenery as [string, number, number, number][])
       this.worldObjects.push(this.lazyImg(x, footY, `village/${key}`).setOrigin(0.5, 1).setScale(scale).setDepth(depthAt(footY - FOOT)).setData('cover', true).setData('flat', FLAT.has(key)));
     const season = seasonAt(Date.now()), snow = season === 'Đông';
@@ -435,13 +470,20 @@ class WorldScene extends Phaser.Scene {
       }
       // Ít điểm nhấn nội địa, đảm bảo không che quái/NPC/cổng.
       let placed = 0;
-      for (let i = 0; i < 36 && placed < 12; i++) {
+      for (let i = 0; i < 36 && placed < 4; i++) {
         const x = 160 + rnd() * 1280, y = 180 + rnd() * 760;
         if (!isClear(x, y, 150)) continue;
         placeCover(x, y, props[Math.floor(rnd() * props.length)], 0.44 + rnd() * 0.12);
         placed++;
       }
       if (isClear(800, 320, 140) && !isCosmic && theme !== 'tuyetvuc') placeCover(800, 320, 'pavilion', 0.68);
+    }
+
+    // Everything else that belongs to the region: homes, trees, people, spirit animals (region.ts).
+    for (const { key, x, y, scale, covers } of dress(theme, clearPoints, (x, y) => !onPath(x, y))) {
+      if (covers) { placeCover(x, y, key, scale); continue; }
+      const img = this.lazyImg(x, y - 123 * scale, key).setScale(scale).setDepth(depthAt(y - FOOT)).setData('shadow', true); // figures are 246 px high
+      this.worldObjects.push(img); this.idlers.push({ img, art: key, from: x * 7 % 1000 });
     }
 
     // Hiệu ứng hạt nhẹ đúng không khí từng bản đồ (không lạm dụng cánh hoa/cầu vồng ở mọi nơi).
@@ -467,12 +509,7 @@ class WorldScene extends Phaser.Scene {
       this.worldObjects.push(this.add.text(p.x, p.y - 62, '→ ' + p.label, { ...TYPE, fontSize: '18px', color: '#bff3ff', stroke: '#10241a', strokeThickness: 3 }).setOrigin(0.5).setDepth(labelDepth));
     });
     st.npcs.forEach((n: any) => { if (n.map !== map) return;
-      const art = VILLAGERS[n.id] ?? (n.name.includes('Nam Cung Liệt') ? 'daoanh-tudonam' : n.name.includes('Điệp Vũ') ? 'daoanh-hongdiep'
-        : n.name.includes('Tử Mị Nhi') ? 'daoanh-lieumi' : n.name.includes('Bạch Kiếm Sinh') ? 'daoanh-chudat' : n.name.includes('Thanh Lôi') ? 'daoanh-thanhthuy'
-        : n.name.includes('Cự Nham') ? 'daoanh-thacsam' : n.name.includes('Thiên Cơ') ? 'daoanh-thienvantu' : n.name.includes('Ảnh Vô Tung') ? 'daoanh-donthien'
-        : n.name.includes('Kim Giáp Hầu') ? 'daoanh-langthienhau' : n.name.includes('Tuyết Vũ Dao') ? 'daoanh-dieutichthuyet'
-        : n.name.includes('Lâm Nghịch') ? 'daoanh-vuonglam'
-        : `${['donghua-huyen','donghua-nu'][n.name.length % 2]}-${[...n.name].reduce((a,c)=>a+c.charCodeAt(0),0) % 16}`);
+      const art = npcArt(n);
       const img = this.lazyImg(n.x, n.y, art);
       this.idlers.push({ img, art, from: n.x * 7 % 1000 }); // out of step with each other
       this.worldObjects.push(img.setDepth(inVillage ? depthAt(n.y) : 2).setData('shadow', true).setScale(0.34).setAlpha(n.id === 'npc-vuong' ? 0.6 : 1)); // the pearl's remnant soul is see-through
@@ -607,7 +644,7 @@ class WorldScene extends Phaser.Scene {
     if (!m?.id || this.monsterViews.has(m.id)) return;
     const barW = m.boss ? 116 : 68;
     const mobKey = monsterTexKey(m);
-    const img = this.lazyImg(0, 0, mobKey).setScale(monsterScale(mobKey, m.boss));
+    const img = this.add.image(0, 0, '__clear').setScale(monsterScale(mobKey, m.boss)); // syncMonster() dresses it once we share its map
     const label = this.add.text(0, -53, '', { ...TYPE, fontSize: '16px', color: '#ffd0ca', stroke: '#3a1010', strokeThickness: 3 }).setOrigin(0.5);
     const hpBg = this.add.rectangle(0, -36, barW, 9, 0x2a0f0f, 0.9).setStrokeStyle(1, 0x000000, 0.6);
     const hpBar = this.add.rectangle(-barW / 2 + 1, -36, barW - 2, 6, 0x6bd96b).setOrigin(0, 0.5);
@@ -616,7 +653,7 @@ class WorldScene extends Phaser.Scene {
     // The tag is apart from the body so that it can move away from other tags, and no other monster stands in front of it.
     const stem = this.add.rectangle(0, 0, 2, 1, 0xffd0ca, 0.75).setOrigin(0.5, 0).setVisible(false);
     const tag = this.add.container(m.x, m.y, [stem, label, hpBg, hpBar, hpText]).setDepth(TAG_DEPTH).setVisible(false);
-    this.monsterViews.set(m.id, { c, tag, stem, shift: 0, wantShift: 0, img, label, hpBg, hpBar, hpText, barW, mobKey, lastHp: m.hp, lastAlive: m.alive, tx: m.x, ty: m.y, speed: 0, way: 1, from: Math.abs(m.x) % 1000, dyingAt: 0 });
+    this.monsterViews.set(m.id, { c, tag, stem, shift: 0, wantShift: 0, img, label, hpBg, hpBar, hpText, barW, mobKey: '', lastHp: m.hp, lastAlive: m.alive, tx: m.x, ty: m.y, speed: 0, way: 1, from: Math.abs(m.x) % 1000, dyingAt: 0 });
     this.syncMonster(m);
     callbacks.onChange(m, () => this.syncMonster(m)); // HP/alive/pos/name/boss đổi là cập nhật ngay
   }
@@ -645,7 +682,7 @@ class WorldScene extends Phaser.Scene {
     }
     if (m.alive || m.map !== me?.map) v.dyingAt = 0;
     const mobKey = monsterTexKey(m); // quái spawn động: name/boss gán sau khi push
-    if (mobKey !== v.mobKey) { v.mobKey = mobKey; this.applyTexture(v.img, mobKey, monsterScale(mobKey, m.boss)); }
+    if (visible && mobKey !== v.mobKey) { v.mobKey = mobKey; this.applyTexture(v.img, mobKey, monsterScale(mobKey, m.boss)); }
     v.barW = m.boss ? 116 : 68; v.hpBg.width = v.barW; v.hpBar.x = -v.barW / 2 + 1;
     const ratio = Math.max(0, Math.min(1, m.maxHp ? m.hp / m.maxHp : 0));
     v.hpBar.width = Math.max(0, (v.barW - 2) * ratio);
@@ -898,7 +935,7 @@ class WorldScene extends Phaser.Scene {
   }
   drawMinimap() {
     const st: any = this.room?.state, me: any = st?.players.get(this.room!.sessionId); if (!me) return;
-    this.hud.minimap(me, st, me.map === 'village' ? this.textures.get('village/ground').getSourceImage() as HTMLImageElement : baseMap(me.map) === FARM_MAP ? this.farm.ground : undefined, groundColour(me.map));
+    this.hud.minimap(me, st, me.map === 'village' && this.textures.exists('village/ground') ? this.textures.get('village/ground').getSourceImage() as HTMLImageElement : baseMap(me.map) === FARM_MAP ? this.farm.ground : undefined, groundColour(me.map));
   }
   toggleMusic() {
     if (this.musicOn) { this.musicOn = false; clearInterval(this.musicTimer); this.audioCtx?.close(); this.audioCtx = undefined; return; }

@@ -103,7 +103,8 @@ Test dùng PostgreSQL thật vì khóa hàng và transaction là phần dễ sai
 | `src/client/hud.ts`, `hud.css` | HUD bằng HTML/CSS đặt trên canvas, khung HTML nằm trong `index.html` |
 | `design/anh-hud.py` | Tạo icon và chân dung WebP cho HUD vào `public/assets/hud/` |
 | `db/schema.sql` | Bảng và ràng buộc, chạy lại nhiều lần được |
-| `portal/` | Trang giới thiệu tĩnh, mở `portal/index.html` |
+| `design/dong-atlas.py`, `design/catalog.py` | Đóng sprite thành atlas theo bản đồ, dựng lại catalog |
+| `portal/` | Trang giới thiệu tĩnh kèm catalog sprite, mở `portal/index.html` |
 | `assets-unused/` | Ảnh không còn dùng, không vào bản build |
 
 Khi thêm API đổi tiền hoặc vật phẩm: khóa hàng nhân vật trước (nhiều nhân vật thì theo thứ tự id), rồi mới khóa hàng khác. Làm ngược thứ tự có thể gây deadlock.

@@ -51,3 +51,10 @@ Từ [issue #46](https://github.com/giathanh/tu-tien-web/issues/46). Số khung,
 - Nền chỉ vẽ bóng tiếp xúc ngay dưới chân vật. Bóng nắng do `src/client/lighting.ts` vẽ theo giờ.
 - Giờ, màu ánh sáng, mùa và vị trí đèn nằm trong `src/client/daylight.ts`. Thêm vật phát sáng thì thêm một dòng vào `LAMPS`.
 - Sơn Thôn: sửa `src/client/village.json`, chạy `python design/dung-son-thon.py`, rồi chạy `test/village.test.mjs`.
+
+## Atlas
+
+- Mỗi bản đồ một atlas, cộng atlas `chung` (nhân vật, hiệu ứng dùng mọi nơi) và một atlas cho mỗi Đạo Ảnh. Danh sách sprite do `design/liet-ke-sprite.mjs` lấy thẳng từ luật game.
+- `python design/dong-atlas.py` khử viền tím, bỏ mảnh vụn, đưa nhân vật về cùng canvas có chân ở mép dưới. `--check` chấm lại theo thang trên; dưới 95 điểm là phải sửa.
+- Trang ảnh có cạnh là lũy thừa của 2, tối đa 2048, lưu WebP không mất dữ liệu với 128 màu. WebP nén mất dữ liệu làm lem màu tím vào viền tối và kéo điểm xuống dưới 95, nên chỉ dùng cho hiệu ứng phát sáng và Đạo Ảnh.
+- Trạng thái trong catalog: "đã vào gameplay" khi mã nguồn có thể gọi tới sprite, "đã loại" khi hình bị cắt cụt hoặc chỉ là mảnh vụn, còn lại là "chỉ catalog".

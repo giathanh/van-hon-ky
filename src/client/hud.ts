@@ -6,7 +6,8 @@ import { baseMap } from '../server/farm-rules';
 import village from './village.json';
 import { byDevice, onDevice } from './keys';
 
-export const hudIcon = (name: string) => `assets/hud/${name}.webp`;
+const icons = import.meta.glob<string>('./icon/*.webp', { eager: true, query: '?url', import: 'default' }); // made by design/dong-atlas.py
+export const hudIcon = (name: string) => icons[`./icon/${name}.webp`] ?? `assets/hud/${name}.webp`;
 const sheet = ['Kiếm', 'Đao', 'Thương', 'Trượng', 'Cung', 'Quạt', 'Bút']; // column order of the weapon2..4 icon sheets
 /** Icons of the three attacks, plainest first. */
 export const weaponIcons = (weapon: string) => {
