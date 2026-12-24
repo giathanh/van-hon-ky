@@ -39,6 +39,8 @@ export class FarmView {
     this.visit++; this.ready = false;
     for (const key of [...this.views.keys()]) this.drop(key);
   }
+  /** Another player may come next: their farm is not this one. */
+  forget() { this.leave(); this.farm = undefined; this.seed = Object.keys(CROPS)[0]; }
   async enter() {
     this.leave();
     const visit = this.visit, { scene } = this;

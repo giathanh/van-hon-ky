@@ -3,76 +3,103 @@
 <link rel="icon" type="image/png" href="/favicon.png"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
 <link rel="stylesheet" href="/src/client/hud.css"></head><body>
-<div id="login"><div class="card men">
+<div id="login"><form class="card men" id="entry" novalidate>
 <div class="brand"><img class="brand-logo" src="/logo.webp" alt="" width="64" height="64"><div><h1>Cửu Tiêu Tiên Cảnh</h1><p class="sub">Tu từ Ngưng Khí tới Đạp Thiên</p></div></div>
-<img id="preview" src="assets/hud/portrait4-0.webp" alt="" width="92" height="92">
-<button class="btn" id="resume" hidden></button>
-<label>Đạo hiệu nhân vật (khi tạo mới)</label><input id="name" placeholder="Ví dụ: Lâm Nghịch" maxlength="24">
-<div class="row"><div><label>Giới tính</label><select id="gender"><option value="male">Nam</option><option value="female">Nữ</option></select></div>
-<div><label>Email</label><input id="email" type="email" placeholder="ban@example.com"></div></div>
-<label>Mật khẩu</label><input id="password" type="password" placeholder="Từ 8 ký tự" autocomplete="current-password">
-<label>Binh khí khởi đầu</label>
-<div class="weapons" id="weapons"></div>
-<button class="btn" id="signin">Đăng nhập</button>
-<div class="row"><button class="btn2" id="signup">Đăng ký mới</button><button class="btn2" id="guest">Chơi khách ngay</button></div>
+<button class="btn" id="resume" type="button" hidden></button>
+<div class="che-do" id="modes" role="group" aria-label="Cách vào game"><button type="button" data-mode="login">Đăng nhập</button><button type="button" data-mode="signup">Đăng ký</button><button type="button" data-mode="guest">Chơi khách</button></div>
+<p class="sub" id="modehint" role="status"></p>
+<div id="account"><label for="email">Email</label><input id="email" type="email" placeholder="ban@example.com" autocomplete="username">
+<label for="password">Mật khẩu</label><input id="password" type="password"></div>
+<div id="hero"><img id="preview" src="assets/hud/portrait4-0.webp" alt="" width="72" height="72">
+<div class="row"><div><label for="name">Đạo hiệu</label><input id="name" maxlength="24" autocomplete="off"></div>
+<div><label for="gender">Giới tính</label><select id="gender"><option value="male">Nam</option><option value="female">Nữ</option></select></div></div>
+<label id="weaponlabel">Binh khí khởi đầu</label>
+<div class="weapons" id="weapons" role="group" aria-labelledby="weaponlabel"></div></div>
+<button class="btn" id="signin" type="submit"></button>
 <div id="msg" role="alert"></div>
-</div></div>
+</form></div>
 <script>
 const WEAPONS=['Kiếm','Đao','Thương','Trượng','Quyền','Cung','Quạt','Bút'];
 const PORTRAITS={male:'portrait4-0',female:'portrait4-1'};
+const $=id=>document.getElementById(id);
 let weapon='Kiếm';
-const wbox=document.getElementById('weapons');
+const wbox=$('weapons');
 WEAPONS.forEach(w=>{const b=document.createElement('button');b.type='button';b.textContent=w;b.setAttribute('aria-pressed',w===weapon);
  b.onclick=()=>{weapon=w;[...wbox.children].forEach(x=>x.setAttribute('aria-pressed',x.textContent===w))};wbox.appendChild(b)});
-document.getElementById('gender').onchange=e=>document.getElementById('preview').src=`assets/hud/${PORTRAITS[e.target.value]}.webp`;
-const msg=(t,error=true)=>{const m=document.getElementById('msg');m.textContent=t;m.className=t&&error?'err':''};
+$('gender').onchange=e=>$('preview').src=`assets/hud/${PORTRAITS[e.target.value]}.webp`;
+const msg=(t,error=true)=>{$('msg').textContent=t;$('msg').className=t&&error?'err':''};
 async function api(method,path,body,token){
  const r=await fetch('/api/auth'+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:method==='POST'?JSON.stringify(body||{}):undefined})
   .catch(()=>{throw new Error('Không kết nối được máy chủ')});
  const data=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(data.error||('Lỗi '+r.status)),{status:r.status});return data}
 // shortcut: the token sits in localStorage, readable by any script on this origin; move to an httpOnly cookie before adding third-party scripts.
-const KEY='cuutieu-token',$=id=>document.getElementById(id);
+const KEY='cuutieu-token';
+/** Throws the message and puts the cursor where the player has to type. */
+const need=(id,text)=>{$(id).focus();throw new Error(text)};
+const credentials=()=>{const email=$('email').value.trim(),password=$('password').value;
+ if(!email)need('email','Nhập email');if(!password)need('password','Nhập mật khẩu');return {email,password}};
+// `token` opens or creates the account; the character fields show only where a character is made.
+const MODES={
+ login:{hint:'Vào nhân vật đã có bằng email.',submit:'Đăng nhập',email:true,hero:false,token:async()=>(await api('POST','/login',credentials())).token},
+ signup:{hint:'Tạo tài khoản email và nhân vật mới.',submit:'Tạo tài khoản',email:true,hero:true,
+  token:async()=>{const c=credentials();if(!$('name').value.trim())need('name','Nhập đạo hiệu cho nhân vật mới');return (await api('POST','/register',c)).token}},
+ guest:{hint:'Vào ngay, không cần email. Nhân vật chỉ nằm trên trình duyệt này.',submit:'Vào chơi',email:false,hero:true,token:async()=>(await api('POST','/guest')).token}};
+let mode,saved,pending; // saved: {name,token} of the character this browser holds; pending: token of an account that has no character yet
+function setMode(next){
+ mode=next;pending=undefined;const m=MODES[mode];
+ for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.mode===mode);
+ $('modehint').textContent=m.hint;$('signin').textContent=m.submit;$('account').hidden=!m.email;$('hero').hidden=!m.hero;$('resume').hidden=!saved||mode!=='login';
+ $('password').autocomplete=mode==='signup'?'new-password':'current-password';$('password').placeholder=mode==='signup'?'Từ 8 ký tự':'';
+ $('name').placeholder=mode==='guest'?'Để trống sẽ tự đặt':'Ví dụ: Lâm Nghịch';$('name').required=mode!=='guest';msg('')}
+function keep(character,token){saved=character&&{name:character.name,token};$('resume').hidden=!saved||mode!=='login';if(saved)$('resume').textContent='Tiếp tục: '+saved.name}
 async function enter(token){
  localStorage.setItem(KEY,token); // kept even when creating the character fails, so a taken name can be retried on the same account
- let {character}=await api('GET','/character',null,token);
+ let {character,email}=await api('GET','/character',null,token);
  if(!character){
-  const name=$('name').value.trim();
-  if(!name)throw new Error('Tài khoản chưa có nhân vật: nhập đạo hiệu rồi bấm lại');
+  const shown=!$('hero').hidden;pending=token;$('hero').hidden=false;
+  const name=$('name').value.trim()||(mode==='guest'?'Đạo hữu '+Math.floor(1000+Math.random()*9000):'');
+  if(!shown||!name)need('name','Tài khoản chưa có nhân vật: chọn đạo hiệu, giới tính, binh khí rồi bấm lại');
   ({character}=await api('POST','/character',{name,gender:$('gender').value,weapon},token)
-   .catch(e=>{throw $('email').value?new Error(e.message+'. Tài khoản đã có: sửa đạo hiệu rồi bấm Đăng nhập'):e}));
+   .catch(e=>{if(mode!=='guest'&&e.status!==401)e.message+='. Tài khoản đã có: sửa đạo hiệu rồi bấm lại';throw e}));
  }
- window.__auth={name:character.name,gender:character.gender,weapon:character.weapon,token};
+ pending=undefined;keep();$('password').value='';
+ window.__auth={name:character.name,gender:character.gender,weapon:character.weapon,token,email};
  msg('');$('login').style.display='none';
  window.dispatchEvent(new Event('cuutieu-login'));
 }
 async function attempt(getToken){
- const buttons=document.querySelectorAll('.card .btn,.card .btn2');buttons.forEach(b=>b.disabled=true);msg('Đang vào tiên cảnh…',false);
+ const buttons=document.querySelectorAll('#entry button');buttons.forEach(b=>b.disabled=true);msg('Đang vào tiên cảnh…',false);
  try{await enter(await getToken())}
- catch(e){if(e.status===401)localStorage.removeItem(KEY);msg(e.message)}
+ catch(e){if(e.status===401&&getToken!==MODES.login.token){localStorage.removeItem(KEY);keep();pending=undefined}msg(e.message)}
  buttons.forEach(b=>b.disabled=false);
 }
 // Another account replaces the saved token, and a guest character without an email cannot be reached again.
-const leaving=()=>{if(!$('resume').hidden&&!confirm('Trình duyệt đang giữ một nhân vật. Nếu đó là tài khoản khách chưa gắn email, bạn sẽ mất nhân vật này. Vẫn đổi tài khoản?'))throw new Error('Đã giữ nhân vật cũ, bấm Tiếp tục để vào')};
-const credentials=()=>{leaving();const email=$('email').value.trim(),password=$('password').value;
- if(!email||!password)throw new Error('Nhập email và mật khẩu, hoặc bấm Chơi khách ngay');return {email,password}};
-$('signin').onclick=()=>attempt(async()=>(await api('POST','/login',credentials())).token);
-$('signup').onclick=()=>attempt(async()=>{if(!$('name').value.trim())throw new Error('Nhập đạo hiệu trước khi đăng ký');return (await api('POST','/register',credentials())).token});
-// A guest whose name was rejected retries on the same account instead of creating another one.
-let guestToken;
-$('guest').onclick=()=>attempt(async()=>{leaving();if(!$('name').value.trim())$('name').value='Đạo hữu '+Math.floor(1000+Math.random()*9000);
- return guestToken??=(await api('POST','/guest')).token});
-const saved=localStorage.getItem(KEY);
-if(saved)api('GET','/character',null,saved).then(({character})=>{if(!character)return;
- const b=$('resume');b.hidden=false;b.textContent='Tiếp tục: '+character.name;b.onclick=()=>attempt(async()=>saved);
- if(sessionStorage.getItem('cuutieu-resume')){sessionStorage.removeItem('cuutieu-resume');b.click()}
+const leaving=()=>!saved||confirm('Trình duyệt đang giữ nhân vật '+saved.name+'. Nếu đó là tài khoản khách chưa gắn email, bạn sẽ mất nhân vật này. Vẫn đổi tài khoản?');
+$('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.mode)};
+$('account').oninput=()=>{pending=undefined;$('hero').hidden=!MODES[mode].hero}; // other credentials mean another account
+$('entry').onsubmit=e=>{e.preventDefault();
+ if(pending){const token=pending;void attempt(async()=>token)}
+ else if(leaving())void attempt(MODES[mode].token);
+ else msg('Đã giữ nhân vật cũ, chọn Đăng nhập rồi bấm Tiếp tục để vào',false)};
+$('resume').onclick=()=>{const {token}=saved;void attempt(async()=>token)};
+setMode('login');
+const stored=localStorage.getItem(KEY);
+if(stored)api('GET','/character',null,stored).then(({character})=>{if(!character||window.__auth)return;
+ keep(character,stored);
+ if(sessionStorage.getItem('cuutieu-resume')){sessionStorage.removeItem('cuutieu-resume');$('resume').click()}
 }).catch(e=>{if(e.status===401)localStorage.removeItem(KEY);else msg(e.message)});
-window.addEventListener('cuutieu-join-error',e=>{window.__auth=undefined;$('login').style.display='flex';msg(e.detail)});
+window.addEventListener('cuutieu-join-error',e=>{setMode('login');keep(window.__auth,window.__auth?.token);window.__auth=undefined;$('login').style.display='flex';msg(e.detail)});
+// The world has been left and saved: back to the login form without loading the page again.
+window.addEventListener('cuutieu-left',()=>{
+ const email=window.__auth?.email||'';window.__auth=undefined;localStorage.removeItem(KEY);keep();
+ setMode('login');$('email').value=email;$('password').value='';$('name').value='';$('login').style.display='flex';$('login').scrollTop=0;
+ if(!matchMedia('(pointer:coarse)').matches)$(email?'password':'email').focus()});
 // Phaser listens on window and swallows W/A/S/D and Space, which made those letters impossible to type.
 document.addEventListener('keydown',e=>{const typing=e.target.matches('input,select,textarea');
  if(typing&&e.key==='Escape')e.target.blur();
  if(typing||(e.target.matches('button')&&(e.key===' '||e.key==='Enter')))e.stopPropagation()});
 // A clicked HUD button must not keep the focus, or the next Space would press it again instead of attacking.
-document.addEventListener('mousedown',e=>{if(e.target.closest('form,#chatinput,#login'))return;
+document.addEventListener('mousedown',e=>{if(e.target.closest('form,dialog,#chatinput,#login'))return;
  if(e.target.closest('button'))e.preventDefault();document.activeElement.blur()});
 </script>
 <div id="hud" hidden>
@@ -140,5 +167,17 @@ window.__joy={x:0,y:0};
 <script>
 window.addEventListener('cuutieu-lost',e=>{document.getElementById('losttext').textContent=e.detail;document.getElementById('lost').hidden=false});
 document.getElementById('reconnect').onclick=()=>{sessionStorage.setItem('cuutieu-resume','1');location.reload()};
+</script>
+<dialog id="logout" class="men" aria-labelledby="logoutname" aria-describedby="logouttext"><h2 id="logoutname">Đăng xuất?</h2><p id="logouttext"></p>
+<div class="row"><button class="btn2" id="logoutno" type="button">Ở lại</button><button class="btn" id="logoutyes" type="button">Đăng xuất</button></div></dialog>
+<script>
+(function(){const box=document.getElementById('logout'),text=document.getElementById('logouttext');
+ window.addEventListener('cuutieu-ask-logout',e=>{const {guest}=e.detail;box.classList.toggle('canh-bao',guest);
+  text.textContent=guest?'⚠ Tài khoản khách chưa gắn email: đăng xuất là mất nhân vật này, không lấy lại được. Muốn giữ thì chọn Ở lại rồi gắn email.':'Tiến trình được lưu lại. Đăng nhập bằng email để chơi tiếp.';
+  box.showModal();document.getElementById('logoutno').focus()});
+ box.addEventListener('keydown',e=>e.stopPropagation()); // the game must not walk or close panels behind the question
+ document.getElementById('logoutno').onclick=()=>box.close();
+ document.getElementById('logoutyes').onclick=()=>{box.close();window.dispatchEvent(new Event('cuutieu-logout'))};
+})();
 </script>
 <script type="module" src="/src/client/main.ts"></script></body></html>

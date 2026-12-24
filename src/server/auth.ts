@@ -127,6 +127,6 @@ authRouter.post('/character', authMiddleware, async (req, res) => {
 authRouter.get('/character', authMiddleware, async (req, res) => {
   const userId = (req as any).userId;
   const r = await pool.query('select * from characters where user_id=$1 order by created_at limit 1', [userId]);
-  const u = await pool.query('select is_guest from users where id=$1', [userId]);
-  res.json({ character: r.rows[0] ?? null, guest: u.rows[0]?.is_guest ?? true });
+  const u = await pool.query('select is_guest,email from users where id=$1', [userId]);
+  res.json({ character: r.rows[0] ?? null, guest: u.rows[0]?.is_guest ?? true, email: u.rows[0]?.email ?? null });
 });

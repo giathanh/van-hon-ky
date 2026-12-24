@@ -73,6 +73,13 @@ export function mountHud(run: (action: string) => void) {
 
   return {
     show() { hud.hidden = false; },
+    /** Back to the state before the first player, for the login screen. */
+    reset() {
+      hud.hidden = talk.hidden = sheetBox.hidden = prompt.hidden = true;
+      this.choices([]);
+      weapon = ''; beads = -1; // the next update() redraws both, which also drops running cooldowns
+      $('chatlog').replaceChildren(); ($('chatinput') as HTMLInputElement).value = '';
+    },
     update(me: any) {
       const p = realmProgress(me.realm, me.layer, me.cultivation);
       put($('hudname'), me.name); put($('hudrealm'), realmText(me)); put($('hudgoal'), p.goal);
