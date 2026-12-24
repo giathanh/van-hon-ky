@@ -15,6 +15,11 @@ import { dressedKey, plainFrame, readDressed, wingsFor, type Dir } from './wardr
 import { bodyCode, isRare, itemsOf, parseLook } from '../server/fashion-rules';
 import { WorldLighting, type Actor, type Pond } from './lighting';
 import { SEASON_DRIFT } from './daylight';
+import { VillageView, type Body } from './village-view';
+import { WEATHER_TINT, WeatherView } from './weather-view';
+import { WorldTime } from './world-time';
+import { WEATHER_NAMES } from '../server/weather';
+import { housesAwake, placeOf } from '../server/village-life';
 import { FarmView, type FarmAction } from './farm';
 import { FARM_MAP, baseMap } from '../server/farm-rules';
 import { FOOT, HIT_FX, depthAt, flightAngle, flightMs, hitFx, walkFrame } from './fx';
@@ -84,6 +89,7 @@ class WorldScene extends Phaser.Scene {
   storyInfo?: { chapter: number; total: number; current: string; daoAnh?: string[]; activeDaoAnh?: string };
   panel!: ReturnType<typeof mountPanel>;
   animator = new Animator(this); idlers: { img: Phaser.GameObjects.Image; art: string; from: number }[] = []; nextBreath = 0;
+  life = new VillageView(this); sky = new WeatherView(this); clock = new WorldTime(); bodies = new Map<string, Body>(); // bodies: people of the room by id
   farm = new FarmView(this); farmBusy = false;
   pos = { x: 0, y: 0 }; posMap = ''; nextSendAt = 0; // vị trí dự đoán phía client của chính mình, server vẫn quyết định
   dialogueNpcId = ''; pillBusy = false; nextPromptCheck = 0;
@@ -242,6 +248,7 @@ class WorldScene extends Phaser.Scene {
     this.autoFarm = this.meditating = this.pendingSyncState = this.pillBusy = this.farmBusy = false;
     this.outfitStep = 0; this.outfit = { kind: 'default', daoIdx: 0, donghuaKey: '' };
     this.castUntil = this.lastCastAt = this.rageUntil = 0;
+    this.life.leave(); this.sky.forget(); this.bodies.clear();
     this.lighting.create();
     this.startTimers();
     window.dispatchEvent(new Event('cuutieu-left')); // the login form reads __auth, then clears it
@@ -316,17 +323,20 @@ class WorldScene extends Phaser.Scene {
   renderWorld(map: string) {
     this.worldObjects.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); }); this.worldObjects = []; this.idlers = []; this.animator.clear(); this.skillFx.endWarning();
     this.hud.place(MAP_NAMES[baseMap(map)] || (map.startsWith('bicanh:') ? 'Bí Cảnh' : map));
-    this.farm.leave();
+    this.farm.leave(); this.life.leave(); this.bodies.clear();
+    this.sky.enter(map, this.clock.now()); this.lighting.tint = WEATHER_TINT[this.sky.now]; this.lighting.awake = map === 'village' ? housesAwake(this.clock.now()) : undefined;
     if (map === 'village') this.renderVillage(); else if (baseMap(map) === FARM_MAP) void this.farm.enter(); else this.renderScatter(map);
     this.renderInhabitants(baseMap(map));
-    this.lighting.enter(map === 'village' ? village.pond as Pond : undefined);
+    if (map === 'village') this.life.enter(this.bodies, village.pond as Pond);
+    this.lighting.enter(this.clock.now(), map === 'village' ? village.pond as Pond : undefined);
+    this.tickClock(); // the new map shows its own weather at once
   }
   // Hand-placed scene: layout in village.json, art built by design/dung-son-thon.py from the same file.
   renderVillage() {
     this.worldObjects.push(this.add.image(0, 0, 'village/ground').setOrigin(0).setDepth(-3), ...addAccents(this, 'village'));
     for (const [key, x, footY, scale] of village.scenery as [string, number, number, number][])
       this.worldObjects.push(this.lazyImg(x, footY, `village/${key}`).setOrigin(0.5, 1).setScale(scale).setDepth(depthAt(footY - FOOT)).setData('cover', true).setData('flat', FLAT.has(key)));
-    const season = seasonAt(Date.now()), snow = season === 'Đông';
+    const season = seasonAt(this.clock.now()), snow = season === 'Đông';
     for (let i = 0; i < (snow ? 40 : 16); i++) { // blossoms from the two cherry trees, or whatever the season lets fall
       const [x, y] = snow ? [(i * 397) % 1600, (i * 211) % 960] : i % 2 ? [1380 + (i * 37) % 110, 130 + (i * 23) % 60] : [270 + (i * 37) % 100, 215 + (i * 23) % 60];
       const petal = this.add.ellipse(x, y, snow ? 4 : 6, 4, SEASON_DRIFT[season], 0.9).setDepth(6.5);
@@ -346,6 +356,7 @@ class WorldScene extends Phaser.Scene {
     const actors = new Map<object, Actor>();
     this.sprites.forEach(c => actors.set(c, { body: (c as any).mountArt ? (c as any).mount : (c as any).figure, x: c.x, feet: c.y + FOOT, visible: c.visible }));
     for (const v of this.monsterViews.values()) actors.set(v, { body: v.img, x: v.c.x, feet: v.c.y + v.img.displayHeight * (1 - v.img.originY), visible: v.c.visible });
+    this.life.addActors(actors);
     this.lighting.follow(actors, me);
   }
   renderScatter(map: string) {
@@ -482,13 +493,15 @@ class WorldScene extends Phaser.Scene {
     st.npcs.forEach((n: any) => { if (n.map !== map) return;
       const art = LOOKS[n.id]?.art ?? 'donghua-nu-10'; // looks.ts pairs the sprite with the portrait of the same person
       const img = this.lazyImg(n.x, n.y, art);
-      this.idlers.push({ img, art, from: n.x * 7 % 1000 }); // out of step with each other
-      this.worldObjects.push(img.setDepth(inVillage ? depthAt(n.y) : 2).setData('shadow', true).setScale(0.34).setAlpha(n.id === 'npc-vuong' ? 0.6 : 1)); // the pearl's remnant soul is see-through
-      this.worldObjects.push(this.lazyImg(n.x, n.y - 78, 'ui2-0').setScale(0.14).setDepth(inVillage ? 8.3 : 0));
-      this.worldObjects.push(this.add.text(n.x, n.y - 52, n.name, { ...TYPE, fontSize: '17px', color: '#ffe9a8', stroke: '#10241a', strokeThickness: 3 }).setOrigin(0.5).setDepth(labelDepth));
-      const mark = this.add.text(n.x + 30, n.y - 86, '!', { ...TYPE, fontSize: '24px', color: '#ffd24a', fontStyle: 'bold', stroke: '#5a3a10', strokeThickness: 3 }).setOrigin(0.5).setDepth(inVillage ? 8.3 : 3);
-      this.worldObjects.push(mark);
-      this.tweens.add({ targets: mark, y: n.y - 94, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      const walks = placeOf(n.id, 0) !== undefined;
+      if (!walks) this.idlers.push({ img, art, from: n.x * 7 % 1000 }); // out of step with each other
+      this.worldObjects.push(img.setDepth(inVillage ? depthAt(n.y) : 2).setData('shadow', !walks).setScale(0.34).setAlpha(n.id === 'npc-vuong' ? 0.6 : 1)); // the pearl's remnant soul is see-through
+      const icon = this.lazyImg(0, -78, 'ui2-0').setScale(0.14);
+      const name = this.add.text(0, -52, n.name, { ...TYPE, fontSize: '17px', color: '#ffe9a8', stroke: '#10241a', strokeThickness: 3 }).setOrigin(0.5);
+      const mark = this.add.text(30, -86, '!', { ...TYPE, fontSize: '24px', color: '#ffd24a', fontStyle: 'bold', stroke: '#5a3a10', strokeThickness: 3 }).setOrigin(0.5);
+      const tag = this.add.container(n.x, n.y, [icon, name, mark]).setDepth(labelDepth);
+      this.worldObjects.push(tag); this.bodies.set(n.id, { img, tag });
+      this.tweens.add({ targets: mark, y: -94, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     });
     this.syncAllMonsters(); // quái là view sống riêng (HP cập nhật theo state), không vẽ tĩnh theo map
   }
@@ -951,11 +964,12 @@ class WorldScene extends Phaser.Scene {
   }
   tickClock() {
     this.farm.tick();
-    const now = new Date();
-    const gameMin = (now.getHours() * 60 + now.getMinutes()) % (24 * 60);
+    const now = this.clock.now(), gameMin = Math.floor(this.clock.hour() * 60);
     const hh = Math.floor(gameMin / 60), mm = gameMin % 60;
     const phase = hh < 5 ? 'Đêm' : hh < 11 ? 'Sáng' : hh < 17 ? 'Chiều' : hh < 20 ? 'Hoàng hôn' : 'Đêm';
-    this.hud.time(`${phase}, ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`);
+    if (this.sky.tick(now)) { this.lighting.tint = WEATHER_TINT[this.sky.now]; (window as any).__sysLog?.(`Thời tiết đổi: ${WEATHER_NAMES[this.sky.now]}`); }
+    this.hud.time(`${phase}, ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`, WEATHER_NAMES[this.sky.now]);
+    if (this.lighting.awake) this.lighting.awake = housesAwake(now);
     this.lighting.tick(now);
   }
   drawMinimap() {
@@ -1171,9 +1185,11 @@ class WorldScene extends Phaser.Scene {
     this.room = room;
     const me: any = (room.state as any).players.get(sessionId);
     this.pos = { x: me.x, y: me.y }; this.posMap = me.map;
+    this.clock.sync((room.state as any).time, (room.state as any).timeSpeed);
     this.renderWorld(me.map);
     if (this.pendingSyncState) { this.pendingSyncState = false; room.send('syncState'); }
     const callbacks = Callbacks.get(room) as any;
+    callbacks.listen('time', (time: number) => this.clock.sync(time, (room.state as any).timeSpeed));
     this.myName = me.name; this.lastMoveAt = this.time.now;
     // quái spawn động sau khi vào game (boss thế giới/bí cảnh): onAdd tạo view HP ngay khi xuất hiện
     callbacks.onAdd('monsters', (m: any) => this.createMonsterView(m, callbacks));
@@ -1307,6 +1323,7 @@ class WorldScene extends Phaser.Scene {
       if (Math.abs(v.wantShift - v.shift) < 0.5) v.shift = v.wantShift;
       this.placeTag(v);
     });
+    this.life.update(this.clock.now(), now, dt, this.hud.talking ? this.dialogueNpcId : ''); this.sky.update(now, dt);
     this.fadeCovers(me);
     this.followShadows(me);
     if (this.dragonImg?.active) { this.dragonImg.setPosition(me.x, me.y - 24); this.dragonImg.rotation += 0.36 * dt; }

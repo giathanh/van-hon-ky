@@ -3,6 +3,8 @@ import { Router } from 'express';
 import { pool } from './db.js';
 import { authMiddleware } from './auth.js';
 import { REALMS } from './stats.js';
+import { worldClock } from './clock.js';
+import { WEATHER_NAMES, fishingBonus, weatherAt } from './weather.js';
 import {
   Character, GameError, amount, cooldown, giveItem, onlineCharacters, periodStamps, pick, season, spendStones, takeItem, text, uuid, withMyCharacter,
 } from './character.js';
@@ -45,9 +47,9 @@ extrasRouter.post('/gather/fish', async (req, res) => {
   res.json(await withMyCharacter(req, (c) => {
     cooldown(c, 'fish', GATHER_COOLDOWN_MS);
     giveItem(c, 'Linh Ngư');
-    const gain = season() === 'Hạ' ? 30 : 10;
+    const weather = weatherAt('village', worldClock.now()), gain = Math.round((season() === 'Hạ' ? 30 : 10) * fishingBonus(weather)); // the pond is in Sơn Thôn
     c.cultivation += gain;
-    return { caught: 'Linh Ngư', cultivationGain: gain, season: season() };
+    return { caught: 'Linh Ngư', cultivationGain: gain, season: season(), weather: WEATHER_NAMES[weather] };
   }));
 });
 extrasRouter.post('/gather/herb', async (req, res) => {
