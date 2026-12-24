@@ -100,7 +100,7 @@ kbd{font:700 15px/1.4 "Alegreya Sans",sans-serif}
 .giai h3{margin:0 0 4px;font:700 20px/1.15 Charm,Alegreya,serif;color:var(--chu-ngoc)}
 .giai dl{display:grid;grid-template-columns:auto 1fr;gap:1px 12px;margin:0}.giai dd{margin:0;font-weight:700;text-align:right}
 /* boss: the blood shows through the hole of the dragon frame */
-.boss{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:1;width:min(560px,42vw);pointer-events:none;text-align:center}
+.boss{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:1;width:min(560px,42vw);text-align:center}
 .mau-boss{position:relative;aspect-ratio:1122/203;background:url(./giao-dien/boss.webp) 0/100% 100%}
 .mau-boss::before,.mau-boss i{content:"";position:absolute;z-index:-1;left:20.5%;right:16.5%;top:54%;bottom:24%;background:#2a0d0a}
 .mau-boss i{z-index:-1;transform-origin:0 0;transition:transform .25s;background:linear-gradient(#ff6a52,#c4261b 45%,#7d120e)}
