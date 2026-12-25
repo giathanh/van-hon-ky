@@ -50,3 +50,17 @@ test('day and night change every HUD colour in the same frames, and not at all w
   assert.doesNotMatch(css, /\.men,\.do,\.lam,\.bai\{transition/);
   assert.match(css, /prefers-reduced-motion:reduce\)\{body,/);
 });
+
+test('on narrow mouse windows the boss bar and the idle strip move clear of the chat and the minimap', () => {
+  const css = source('hud.css');
+  const phone = '(pointer:coarse) and (orientation:landscape) and (max-height:560px)';
+  assert.ok(css.includes(`@media${phone}{`));
+  const start = css.indexOf(`@media(max-width:700px) and (not (${phone})){`);
+  assert.ok(start >= 0, 'the narrow boss layout must leave phones held sideways alone');
+  const narrow = css.slice(start, css.indexOf('\n}\n', start));
+  assert.match(narrow, /\.boss\{left:10px;transform:none;width:min\(300px,calc\(100vw - 150px\)\)\}/);
+  assert.match(narrow, /\.boss:not\(\[hidden\]\)~:is\(#chattoggle,#chat\)\{top:190px\}/);
+  assert.match(narrow, /body:has\(\.boss:not\(\[hidden\]\)\) \.treo\{top:300px\}/);
+  assert.match(narrow, /\.thoai:not\(\[hidden\]\)~#chat #chatlog\{display:none\}/);
+  assert.equal(css.split('top:190px}').length, 2, 'no second copy of the rules outside that block');
+});
