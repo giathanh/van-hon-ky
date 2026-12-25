@@ -5,6 +5,7 @@ import layout from './farm.json';
 import { FARM_ART, ITEM_ART } from './farm-art';
 import { FOOT, depthAt } from './fx';
 import { call } from './panel';
+import { FarmSync, type FarmAnswer } from './farm-sync';
 
 export type FarmAction = { label: string; path: string; body: Record<string, unknown> };
 /** `primary` is what F does; without it `text` only informs. */
@@ -23,24 +24,24 @@ const PATHS: [number, number, number, number][] = [ // x, y, width, height
 const clock = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 export class FarmView {
-  private farm?: Farm;
-  private skew = 0; // server clock minus ours
+  private sync = new FarmSync();
+  private get farm() { return this.sync.farm; }
   private seed = Object.keys(CROPS)[0];
   private views = new Map<string, View>();
   private visit = 0; // grows on every map change, so a late answer cannot draw on another map
   private ready = false;
   constructor(private scene: Host) {}
 
-  private now() { return Date.now() + this.skew; }
+  private now() { return Date.now() + this.sync.skew; }
   /** Painted ground for the minimap, once it exists. */
   get ground() { return this.scene.textures.exists(GROUND) ? this.scene.textures.get(GROUND).getSourceImage() as HTMLCanvasElement : undefined; }
 
   leave() {
-    this.visit++; this.ready = false;
+    this.visit++; this.ready = false; this.sync.invalidate();
     for (const key of [...this.views.keys()]) this.drop(key);
   }
   /** Another player may come next: their farm is not this one. */
-  forget() { this.leave(); this.farm = undefined; this.seed = Object.keys(CROPS)[0]; }
+  forget() { this.leave(); this.sync.reset(); this.seed = Object.keys(CROPS)[0]; }
   async enter() {
     this.leave();
     const visit = this.visit, { scene } = this;
@@ -59,14 +60,12 @@ export class FarmView {
     this.draw();
   }
   private async refresh() {
-    try { this.apply(await call('GET', '/farm')); } catch { /* tick() asks again */ }
+    try { if (await this.sync.refresh(() => call('GET', '/farm'))) this.draw(); } catch { /* tick() asks again */ }
   }
   private nextTry = 0;
   /** Takes the farm out of any API answer that carries it. */
-  apply(data: { farm?: Farm; now?: number }) {
-    if (!data?.farm) return;
-    this.farm = data.farm; this.skew = (data.now ?? Date.now()) - Date.now();
-    this.draw();
+  apply(data: FarmAnswer) {
+    if (this.sync.apply(data)) this.draw();
   }
   /** Once a second: crops ripen and animals finish without any message from the server. */
   tick() {

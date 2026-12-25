@@ -32,7 +32,7 @@ export const CLIPS: Record<Pose, Clip> = {
 };
 
 /** Frames drawn by hand, cut from design/mau-hanh-dong.png by design/chuan-hoa-sprite.py. */
-const DRAWN: [RegExp, Partial<Record<Pose, Frame[]>>][] = [
+export const DRAWN: readonly [RegExp, Partial<Record<Pose, Frame[]>>][] = [
   [/^char-(down|left|right|up)-\d$/, {
     hurt: [{ art: 'char-hurt-0', shape: {} }, { art: 'char-hurt-1', shape: {} }, { art: 'char-hurt-2', shape: {} }],
     death: [{ art: 'char-death-0', shape: {} }, { art: 'char-death-1', shape: {} }, { art: 'char-death-2', shape: {} },
@@ -45,6 +45,11 @@ const DRAWN: [RegExp, Partial<Record<Pose, Frame[]>>][] = [
 ];
 export function framesOf(art: string, pose: Pose): Frame[] {
   return DRAWN.find(([re]) => re.test(art))?.[1][pose] ?? CLIPS[pose].frames.map(shape => ({ shape }));
+}
+/** Frame `i` of a figure's clip. The index comes from the default clip, so a hand-drawn clip with fewer or more frames is clamped, never undefined. */
+export function frameFor(art: string, pose: Pose, i: number): Frame {
+  const frames = framesOf(art, pose);
+  return frames[Math.max(0, Math.min(Math.trunc(i) || 0, frames.length - 1))] ?? { shape: {} };
 }
 /** Drawn figures seen from the side, and the way they face. Everyone else looks at the player and is never mirrored. */
 const FACING: [RegExp, 1 | -1][] = [[/^mob-fox$/, 1], [/^mob-rabbit$/, 1], [/^char-(hurt|death)-/, 1], [/^boss2-[56]$/, -1]];

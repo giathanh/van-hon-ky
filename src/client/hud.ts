@@ -9,6 +9,7 @@ import { byDevice, onDevice } from './keys';
 import { MOOD_WORDS, portraitUrl } from './portraits';
 import type { Mood } from './story-lines';
 import { PARTS, loadFolded, questMoved, saveFolded, type Part, type Quest } from './hud-fold';
+import { loadChatOpen, saveChatOpen } from './chat-state';
 
 const icons = import.meta.glob<string>('./icon/*.webp', { eager: true, query: '?url', import: 'default' }); // made by design/dong-atlas.py
 export const hudIcon = (name: string) => icons[`./icon/${name}.webp`] ?? `assets/hud/${name}.webp`;
@@ -53,6 +54,34 @@ export function mountHud(run: (action: string) => void) {
   const instant = (b: HTMLElement) => !!b.closest('#chieu,#goi');
   hud.addEventListener('pointerdown', e => { const b = press(e); if (b && instant(b) && e.button === 0) use(b); });
   hud.addEventListener('click', e => { const b = press(e); if (b && (!instant(b) || e.detail === 0)) use(b); });
+
+  // The chat button keeps its place in both states. A hidden chat still receives lines, so the button says when one arrived.
+  const chat = $('chat'), chatBtn = $('chattoggle'), chatDot = $('chatdot'), chatLog = $('chatlog'), emoBox = $('emo');
+  let chatOpen = true, unread = false;
+  // Reading window.localStorage itself throws where storage is blocked, before chat-state's own guard runs.
+  const store = () => { try { return localStorage; } catch { return undefined; } };
+  const paintChat = () => {
+    chat.hidden = !chatOpen; chatDot.hidden = !unread;
+    chatBtn.setAttribute('aria-expanded', String(chatOpen));
+    chatBtn.setAttribute('aria-label', unread ? 'Khung chat, có tin mới' : 'Khung chat');
+  };
+  const setChat = (open: boolean, save = true) => {
+    chatOpen = open;
+    if (open) { unread = false; } else {
+      // Closing the picker and dropping the focus lets W A S D and the skill keys work at once. The typed text stays in the box.
+      if (emoBox.matches(':popover-open')) emoBox.hidePopover();
+      if (chat.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    }
+    paintChat();
+    if (open) chatLog.scrollTop = chatLog.scrollHeight;
+    if (save) saveChatOpen(store(), open);
+  };
+  chatBtn.addEventListener('click', () => setChat(!chatOpen));
+  new MutationObserver(list => {
+    // Lines logged on the login screen (weather) belong to no session, so they never raise the dot.
+    if (!hud.hidden && !chatOpen && !unread && list.some(r => r.addedNodes.length)) { unread = true; paintChat(); }
+  }).observe(chatLog, { childList: true });
+  setChat(loadChatOpen(store()), false);
 
   const tablet = (action: string, key: string, name: string, big = false) => {
     const b = make('button', '', big ? 'bai lon' : 'bai') as HTMLButtonElement, icon = make('span', '', 'hinh');
@@ -133,6 +162,7 @@ export function mountHud(run: (action: string) => void) {
       quest = undefined; news(false);
       weapon = ''; beads = -1; // the next update() redraws both, which also drops running cooldowns
       $('chatlog').replaceChildren(); ($('chatinput') as HTMLInputElement).value = '';
+      unread = false; paintChat();
     },
     update(me: any) {
       now = me;

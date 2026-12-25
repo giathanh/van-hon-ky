@@ -358,12 +358,18 @@ export function summarize(data: any): string {
 
 /** Posts an action, tells the player the result and lets the game refresh. */
 export async function runAction(label: string, path: string, body: Record<string, unknown>, report: Report = logReport): Promise<boolean> {
+  const token = auth()?.token;
   try {
     const data = await call('POST', path, body);
+    if (token !== auth()?.token) return false; // logged out or switched account while the request was in flight
     report(label, summarize(data), true);
     window.dispatchEvent(new CustomEvent('cuutieu-api-success', { detail: { path: '/api' + path, body, data } }));
     return true;
-  } catch (e) { report(label, (e as Error).message, false); return false; }
+  } catch (e) {
+    if (token !== auth()?.token) return false;
+    report(label, (e as Error).message, false);
+    return false;
+  }
 }
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', cls = '') => {
