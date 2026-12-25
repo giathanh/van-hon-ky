@@ -4,6 +4,7 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 
 ## Conventions
 
+- **Language**: write issue titles and bodies, including section headings, in Vietnamese with diacritics. Keep file names, identifiers, commands, labels, error messages and any `type(scope):` prefix as they are. Questions to the user in issue comments are also in Vietnamese; other issue comments stay in English. See the Git section of `AGENTS.md`.
 - **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
 - **Read an issue**: `gh issue view <number> --json number,title,body,labels,comments`.
 - **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
