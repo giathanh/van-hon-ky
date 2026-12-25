@@ -1,6 +1,7 @@
 // Shows the frames of poses.ts on Phaser images, and the small effects that belong to them.
 import Phaser from 'phaser';
 import { FOOT } from './fx';
+import { UseLog } from './frame-cache';
 import { CLIPS, bake, facing, frameAt, frameFor, framesOf, isStill, roomFor, type Pixels, type Pose } from './poses';
 
 type Img = Phaser.GameObjects.Image;
@@ -13,13 +14,14 @@ type Host = Phaser.Scene & {
 export type Act = { pose: Pose; start: number; until: number; way: 1 | -1; still?: boolean };
 export type Chore = 'fish' | 'plant' | 'pick' | 'brew';
 
-const KEEP_MS = 20_000, CROWDED = 140; // baked frames are dropped when unused this long, once there are this many
+const KEEP_MS = 20_000, CROWDED = 140, MAX_BAKED = 320, MAX_STILLS = 48; // baked frames: dropped when unused this long once CROWDED, and never more than MAX_BAKED; the same for still pixels
 const BAKES_PER_TICK = 2; // about 4 ms each: a new monster fades into motion instead of stopping the game
 export const SPIRIT = [0xbff3ff, 0xffffff, 0xffe9a8], GOLD = [0xffe08a, 0xfff6cf, 0xffc65a];
 
 export class Animator {
   private stills = new Map<string, Pixels | undefined>();
-  private used = new Map<string, number>(); // baked texture -> last time it was shown
+  private stillUse = new UseLog(MAX_STILLS / 2, MAX_STILLS, KEEP_MS); // still source -> last time it was baked from
+  private used = new UseLog(CROWDED, MAX_BAKED, KEEP_MS); // baked texture -> last time it was shown
   private met = new Set<string>(); // figures whose drawn frames were requested
   private specks = new Set<Phaser.GameObjects.Arc>();
   private bakes = 0; private now = 0;
@@ -28,8 +30,8 @@ export class Animator {
   /** Once per update, before any show(). */
   tick(now: number) {
     this.now = now; this.bakes = BAKES_PER_TICK;
-    if (this.used.size <= CROWDED) return;
-    for (const [name, at] of this.used) if (now - at > KEEP_MS) { this.used.delete(name); this.scene.textures.remove(name); }
+    for (const name of this.used.trim(now)) this.scene.textures.remove(name);
+    for (const source of this.stillUse.trim(now)) this.stills.delete(source);
   }
   /** Shows a pose of the figure `art`. Until its frame is ready the image keeps what it shows now. */
   play(img: Img, art: string, pose: Pose, elapsed: number, way: 1 | -1 = 1, slow = 1) {
@@ -46,7 +48,7 @@ export class Animator {
     const name = source && this.texture(source, pose, i, isStill(frame.shape) ? undefined : frame.shape, flip ? -way as 1 | -1 : way);
     if (!name) {
       if (!source) this.scene.ensureTexture(key);
-      if (this.used.has(img.texture.key)) this.used.set(img.texture.key, this.now); // still on screen
+      if (this.used.has(img.texture.key)) this.used.touch(img.texture.key, this.now); // still on screen
       return;
     }
     if (side) img.setFlipX(flip);
@@ -73,17 +75,18 @@ export class Animator {
       const image = tex.context.createImageData(made.width, made.height); image.data.set(made.data);
       tex.context.putImageData(image, 0, 0); tex.refresh();
     }
-    this.used.set(name, this.now);
+    this.used.touch(name, this.now);
     return name;
   }
   /** Frees the copies of a dressed look that left the map. */
   forget(code: string) {
     const mine = (name: string) => name.includes(`ao|${code}|`);
     for (const name of this.used.keys()) if (mine(name)) { this.used.delete(name); this.scene.textures.remove(name); }
-    for (const name of this.stills.keys()) if (mine(name)) this.stills.delete(name);
+    for (const name of [...this.stills.keys()]) if (mine(name)) { this.stills.delete(name); this.stillUse.delete(name); }
   }
   private pixels(source: string): Pixels | undefined {
-    if (!this.stills.has(source)) {
+    if (this.stills.has(source)) this.stillUse.touch(source, this.now);
+    else {
       const src = this.scene.textures.get(source).getSourceImage() as unknown;
       let still: Pixels | undefined;
       if (src instanceof HTMLImageElement || src instanceof HTMLCanvasElement) { // art drawn on the GPU by sprites.ts cannot be read and stays still
@@ -91,7 +94,7 @@ export class Animator {
         const ctx = canvas.getContext('2d', { willReadFrequently: true })!; ctx.drawImage(src, 0, 0);
         still = ctx.getImageData(0, 0, src.width, src.height);
       }
-      this.stills.set(source, still);
+      this.stills.set(source, still); this.stillUse.touch(source, this.now);
     }
     return this.stills.get(source);
   }
@@ -99,7 +102,7 @@ export class Animator {
   /** These textures are gone: so are the frames baked from them. */
   drop(lost: Set<string>) {
     for (const name of [...this.used.keys()]) if (lost.has(name.slice(5, name.lastIndexOf('/')))) { this.used.delete(name); this.scene.textures.remove(name); }
-    for (const key of lost) { this.stills.delete(key); this.met.delete(key); }
+    for (const key of lost) { this.stills.delete(key); this.stillUse.delete(key); this.met.delete(key); }
   }
   /** The map was left: what still floats belongs to the old one. */
   clear() { for (const m of this.specks) { this.scene.tweens.killTweensOf(m); m.destroy(); } this.specks.clear(); }
