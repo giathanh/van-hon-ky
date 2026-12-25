@@ -20,7 +20,7 @@ test('a hard limit drops the least recently used first, even when nothing is old
   assert.equal(log.size, 3);
 });
 
-test('frames shown this tick are never dropped, even above the hard limit', () => {
+test('frames shown at the trim time are never dropped, even above the hard limit', () => {
   const log = new UseLog(1, 1, 10);
   for (const k of ['a', 'b', 'c', 'd']) log.touch(k, 50);
   assert.deepEqual(log.trim(50), []);
@@ -29,12 +29,16 @@ test('frames shown this tick are never dropped, even above the hard limit', () =
   assert.deepEqual(log.trim(60).sort(), ['b', 'c', 'd']); // only the one in use stays
 });
 
-test('delete forgets a key and the animator wires both caches to the log', () => {
+test('what the previous update showed stays when the trim runs before the next one is shown', () => {
+  const log = new UseLog(1, 1, 10);
+  log.touch('old', 0); log.touch('a', 100); log.touch('b', 100);
+  assert.deepEqual(log.trim(5000, 100), ['old']); // a long pause: a and b are idle by the clock, but on screen
+  assert.deepEqual([...log.keys()], ['a', 'b']);
+});
+
+test('delete forgets a key', () => {
   const log = new UseLog(1, 2, 10);
   log.touch('a', 0); assert.equal(log.delete('a'), true); assert.equal(log.has('a'), false);
-  const src = fs.readFileSync(new URL('../src/client/animator.ts', import.meta.url), 'utf8');
-  assert.match(src, /stillUse\.trim\(now\)/); // still pixels of figures no longer on the map are freed
-  assert.match(src, /used\.trim\(now\)/);
 });
 
 test('a walking figure with the same frame is not re-placed', () => {

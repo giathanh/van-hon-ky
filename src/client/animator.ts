@@ -15,6 +15,7 @@ export type Act = { pose: Pose; start: number; until: number; way: 1 | -1; still
 export type Chore = 'fish' | 'plant' | 'pick' | 'brew';
 
 const KEEP_MS = 20_000, CROWDED = 140, MAX_BAKED = 320, MAX_STILLS = 48; // baked frames: dropped when unused this long once CROWDED, and never more than MAX_BAKED; the same for still pixels
+// With more than MAX_BAKED frames in regular use, dropped ones are baked again: memory stays bounded at the cost of extra bakes.
 const BAKES_PER_TICK = 2; // about 4 ms each: a new monster fades into motion instead of stopping the game
 export const SPIRIT = [0xbff3ff, 0xffffff, 0xffe9a8], GOLD = [0xffe08a, 0xfff6cf, 0xffc65a];
 
@@ -29,8 +30,9 @@ export class Animator {
 
   /** Once per update, before any show(). */
   tick(now: number) {
+    const last = this.now; // nothing has been shown yet this update: what the last one showed is still on screen
     this.now = now; this.bakes = BAKES_PER_TICK;
-    for (const name of this.used.trim(now)) this.scene.textures.remove(name);
+    for (const name of this.used.trim(now, last)) this.scene.textures.remove(name);
     for (const source of this.stillUse.trim(now)) this.stills.delete(source);
   }
   /** Shows a pose of the figure `art`. Until its frame is ready the image keeps what it shows now. */
@@ -56,7 +58,7 @@ export class Animator {
     img.setTexture(name);
     if (name === source) { img.setOrigin(0.5); return; }
     // The middle of the still image stays where it was: the space above the head must not move the figure.
-    const { height } = this.stills.get(source!)!, { top } = roomFor(height);
+    const { height } = this.scene.textures.get(source!).getSourceImage() as { height: number }, { top } = roomFor(height);
     img.setOrigin(0.5, (top + height / 2) / (top + height));
   }
   /** Back to the still image, for a figure that leaves the screen. */
