@@ -6,6 +6,7 @@ import { baseMap } from '../server/farm-rules';
 import { LEGEND, MAP_H, MAP_W, mark, type Mark } from './map-sketch';
 import { paintIcon } from './skill-icons';
 import { byDevice, onDevice } from './keys';
+import { Cooldown } from './motion';
 import { MOOD_WORDS, portraitUrl } from './portraits';
 import type { Mood } from './story-lines';
 import { PARTS, loadFolded, questMoved, saveFolded, type Part, type Quest } from './hud-fold';
@@ -95,7 +96,22 @@ export function mountHud(run: (action: string) => void) {
   PARTS.forEach(showFold); // after the tooltips above were collected: these two words carry no key
   const pill = tablet('pill', 'H', 'Hồi Xuân Đan');
   pill.append(make('em', '0')); pill.classList.add('het');
+  // Cooldown covers that are running. A redraw or a reset drops them: no timer or animation outlives its button.
+  const calmQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const running = new Map<Cooldown, { cover: HTMLElement; spin?: Animation }>();
+  const stopCooldowns = () => { for (const cd of [...running.keys()]) cd.cancel(); };
+  /** Reduced motion keeps a steady dark cover with the seconds left; otherwise the cover sweeps round. */
+  const paintCover = (cd: Cooldown) => {
+    const run = running.get(cd); if (!run) return;
+    if (calmQuery.matches) { run.spin?.cancel(); run.spin = undefined; run.cover.style.setProperty('--p', '0%'); }
+    else if (!run.spin) {
+      run.spin = run.cover.animate([{ '--p': `${cd.left / cd.totalMs * 100}%` }, { '--p': '0%' }] as unknown as Keyframe[], cd.left);
+      run.cover.style.removeProperty('--p');
+    }
+  };
+  calmQuery.addEventListener('change', () => { for (const cd of running.keys()) paintCover(cd); });
   const drawSkills = () => {
+    stopCooldowns();
     const names = SKILLS[weapon] ?? {};
     $('chieu').replaceChildren(
       tablet('normal', 'Space', names.normal), tablet('q', '1', names.q), tablet('w', '2', names.w),
@@ -160,6 +176,7 @@ export function mountHud(run: (action: string) => void) {
       hud.hidden = talk.hidden = sheetBox.hidden = prompt.hidden = $('treo').hidden = bossBar.hidden = bigMap.hidden = tip.hidden = true;
       this.choices([]);
       quest = undefined; news(false);
+      stopCooldowns();
       weapon = ''; beads = -1; // the next update() redraws both, which also drops running cooldowns
       $('chatlog').replaceChildren(); ($('chatinput') as HTMLInputElement).value = '';
       unread = false; paintChat();
@@ -185,14 +202,16 @@ export function mountHud(run: (action: string) => void) {
     cooldown(skill: string) {
       const ms = COOLDOWN_MS[skill], tab = $('chieu').querySelector(`[data-do="${skill}"]`);
       if (!ms || !tab) return;
+      for (const [cd, run] of running) if (run.cover.parentElement === tab) cd.cancel();
       tab.querySelector('.hoi')?.remove();
-      const cover = make('span', '', 'hoi'), end = performance.now() + ms;
+      const cover = make('span', '', 'hoi') as HTMLElement;
       tab.append(cover);
-      const count = () => put(cover, ms > 1000 ? String(Math.ceil((end - performance.now()) / 1000)) : '');
-      count();
-      const timer = setInterval(count, 200);
-      const spin = cover.animate([{ '--p': '100%' }, { '--p': '0%' }] as unknown as Keyframe[], ms);
-      spin.onfinish = spin.oncancel = () => { clearInterval(timer); cover.remove(); };
+      const cd: Cooldown = new Cooldown(ms, {
+        now: () => performance.now(), alive: () => cover.isConnected,
+        paint: label => { put(cover, label); paintCover(cd); },
+        finish: () => { running.get(cd)?.spin?.cancel(); running.delete(cd); cover.remove(); },
+      });
+      running.set(cd, { cover }); cd.start();
     },
     pills(n: number) { put(pill.querySelector('em')!, String(n)); pill.classList.toggle('het', !n); },
     /** What the auto-farm is doing and has earned; nothing hides the strip. */

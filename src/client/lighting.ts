@@ -5,6 +5,7 @@
 import Phaser from 'phaser';
 import { seasonAt } from '../server/rules';
 import { hourAt } from '../server/world-clock';
+import type { Ambient } from './motion';
 import { daylight, lampsOf, shearAsRotations, type Daylight } from './daylight';
 
 const MAP_W = 1600, MAP_H = 1100, SHADOW_SCALE = 3, LIGHT_SCALE = 2;
@@ -12,7 +13,7 @@ const SHADOW_DEPTH = -1.5, LIGHT_DEPTH = 8, GLOW_DEPTH = 8.1; // names are at 8.
 const SHADOWS = 'light/shadows', LIGHT = 'light/map', GLOW = 'light/glow';
 const css = (c: number, a = 1) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${a})`;
 
-type Host = Phaser.Scene & { worldObjects: Phaser.GameObjects.GameObject[]; reducedMotion: MediaQueryList };
+type Host = Phaser.Scene & { worldObjects: Phaser.GameObjects.GameObject[]; reducedMotion: MediaQueryList; ambient: Ambient<object, Phaser.Tweens.Tween> };
 type Img = Phaser.GameObjects.Image;
 type Lit = { x: number; y: number; reach: number; colour: number; on: boolean };
 export type Actor = { body: Img; x: number; feet: number; visible: boolean };
@@ -114,7 +115,7 @@ export class WorldLighting {
     for (const l of this.lamps.slice(this.glows.length)) {
       const g = this.glow(l.x, l.y, l.reach * 0.9, l.colour).setDepth(GLOW_DEPTH);
       this.glows.push(g); scene.worldObjects.push(g);
-      if (!scene.reducedMotion.matches) scene.tweens.add({ targets: g, scale: g.scale * 1.12, duration: 900 + this.glows.length * 137 % 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      scene.ambient.add({ targets: g, scale: g.scale * 1.12, duration: 900 + this.glows.length * 137 % 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     }
     this.glows.forEach((g, i) => { const l = this.lamps[i]; g.setPosition(l.x, l.y).setTint(l.colour).setAlpha(l.on ? 0.5 * this.now.lamp : 0); });
   }
@@ -155,19 +156,19 @@ export class WorldLighting {
   }
   /** Fireflies over the grass, and moonlight broken by ripples on the water. */
   private shine([px, py, a, b]: Pond) {
-    const { scene } = this, still = scene.reducedMotion.matches, rnd = Phaser.Math.Between;
+    const { scene } = this, rnd = Phaser.Math.Between;
     const add = (o: Img, alpha: number) => { this.nightOnly.push({ o, alpha }); scene.worldObjects.push(o); return o; };
     add(this.glow(px - 40, py - 20, 10, 0xbfd8ff).setDisplaySize(a * 1.3, b).setDepth(-1.4), 0.75);
     for (let i = 0; i < 16; i++) {
       const t = i * 2.399, r = Math.sqrt((i + 0.5) / 16) * 0.82;
       const streak = this.glow(px + Math.cos(t) * a * r, py + Math.sin(t) * b * r, 10, i % 4 ? 0xcfe4ff : 0xffb060).setDisplaySize(44 + i % 5 * 12, 9).setDepth(-1.3);
       add(streak, 1);
-      if (!still) scene.tweens.add({ targets: streak, x: streak.x + 12, scaleX: streak.scaleX * 0.35, duration: 1300 + i * 90, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      scene.ambient.add({ targets: streak, x: streak.x + 12, scaleX: streak.scaleX * 0.35, duration: 1300 + i * 90, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     }
     for (let i = 0; i < 34; i++) {
       const fly = this.glow(rnd(130, 1470), rnd(230, 1010), 15, 0xffe35a).setDepth(GLOW_DEPTH);
       add(fly, 1);
-      if (!still) scene.tweens.add({ targets: fly, x: fly.x + rnd(-70, 70), y: fly.y + rnd(-50, 30), scale: fly.scale * 0.25, duration: rnd(1800, 3600), yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: rnd(0, 1500) });
+      scene.ambient.add({ targets: fly, x: fly.x + rnd(-70, 70), y: fly.y + rnd(-50, 30), scale: fly.scale * 0.25, duration: rnd(1800, 3600), yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: rnd(0, 1500) });
     }
   }
 }
