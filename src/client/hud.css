@@ -234,7 +234,7 @@ kbd{font:700 15px/1.4 "Alegreya Sans",sans-serif}
 .the button{padding:3px 0 5px;border-bottom:3px solid transparent;margin-bottom:-1px}
 .the [aria-pressed=true]{font-weight:700;border-color:var(--ngoc)}
 /* result of the last action; outside the scrolling list, so it is always in view */
-#sysstatus{flex:none;margin:8px -14px -14px!important;padding:7px 14px 9px;border-top:2px solid var(--ngoc);border-radius:0 0 4px 4px;background:var(--men-sang);max-height:4.4em;overflow-y:auto;overflow-wrap:anywhere}
+#sysstatus{flex:none;margin:8px 0 2px!important;padding:5px 10px 6px;border-top:2px solid var(--ngoc);border-radius:0 0 3px 3px;background:var(--men-sang);max-height:4.4em;overflow-y:auto;overflow-wrap:anywhere}
 #sysstatus.loi{border-color:var(--son)}#sysstatus.loi b{color:var(--chu-son)}
 /* two columns of cards; everything that is not a half card spans both */
 #sysrows{flex:0 1 auto;min-height:0;overflow-y:auto;margin:0 -8px;padding:10px 8px 4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start;container-type:inline-size;scrollbar-width:thin;scrollbar-color:var(--men-toi) transparent}
@@ -328,27 +328,57 @@ label{display:block;margin:8px 0 0}
 
 /* compact desktop HUD; phones keep the larger touch targets above and their own sizes below */
 @media(min-width:1001px) and (min-height:561px){
-  .phai{width:190px}.ban-do{width:150px;height:150px}
-  .gio{padding:4px 9px 5px;margin-top:14px;font-size:14px}
-  .o-viec{margin-top:8px}.viec{padding:7px 11px 9px;font-size:14px}.viec b{font-size:15.5px;line-height:1.25}
-  .chieu{bottom:18px;gap:7px}.cach{width:8px}
-  .bai{width:50px;height:64px;border-radius:6px}
-  .bai.lon{width:62px;height:80px}
-  .bai kbd{height:20px;font-size:13px;line-height:18px}.bai :is(.hoi,.hinh){bottom:20px}.bai .hoi{font-size:18px}.bai em{right:3px;top:0;font-size:14px}
-  .chieu:not(.gon) .thu{position:absolute;top:0;right:12px}
-  .goi{bottom:136px;padding:4px 13px 5px;font-size:15px}.chon{bottom:174px;font-size:14.5px}
+  .vong{width:76px;height:76px}.vong img{inset:10px;width:56px;height:56px}
+  .than{width:212px;margin-left:-14px;padding:4px 10px 6px 22px;font-size:12px}.than .ten{font-size:15px}.minh .than p{margin-bottom:2px}
+  .do{height:13px;margin-top:3px;padding:0 6px;font-size:11.5px;line-height:13px}
+  .minh:not(.gon) .thu{width:22px;height:22px;font-size:17px}
+  .treo{top:108px;width:244px}
+  .phai{width:156px}.ban-do{width:108px;height:108px;box-shadow:0 0 0 2px var(--kim),0 0 0 6px var(--go),0 0 0 7px var(--go-toi),0 6px 14px #0b1f1c80}
+  .gio{padding:3px 8px 4px;margin-top:11px;font-size:13px;line-height:1.3}
+  .o-viec{margin-top:8px}.viec{padding:5px 9px 7px;font-size:13px;line-height:1.3}.viec b{font-size:14px;line-height:1.25}.viec em{margin-top:2px}
+  .o-viec .thu{width:24px;height:24px}
+  .to{top:108px;width:244px;min-height:0;max-height:calc(100vh - 308px);padding:13px 17px 18px;font-size:13.5px;line-height:1.35}.to h2{font-size:18px}.to dl{gap:1px 12px;margin-top:4px}
+  .to .dong{width:28px;height:28px;font-size:20px}
+  /* the skill bar is as tall as the menu bar beside it; the key sits on the foot of a square icon */
+  .chieu,.muc{height:59px}.chieu.gon{height:auto}
+  .chieu{bottom:18px;gap:8px;padding:6px 11px 10px;align-items:center}.chieu::after{bottom:3px;height:3px}.cach{width:4px}
+  .bai,.bai.lon{width:43px;height:43px;border-radius:5px}
+  .bai{box-shadow:0 0 0 1px var(--kim),0 0 0 2px var(--go-toi)}.bai.lon{box-shadow:0 0 0 2px var(--kim),0 0 0 3px var(--go-toi),0 0 10px #ffcf5a88}
+  .bai kbd{height:15px;font-size:12px;line-height:14px;border:0;background:#2a1710d9}.bai :is(.hoi,.hinh){bottom:0}.bai .hoi{font-size:17px}.bai em{right:3px;top:-2px;font-size:13px}
+  .chieu .thu{order:1}
+  .goi{bottom:92px;padding:4px 13px 5px;font-size:15px}.chon{bottom:130px;font-size:14.5px}
   .muc{bottom:18px;gap:2px;padding:5px 6px 4px}.muc button{width:50px;font-size:12.5px}.muc :is(img,svg){width:28px;height:28px}.muc #sysopen{min-width:50px}#more{bottom:88px}
   #chattoggle{bottom:18px}#chat{bottom:18px;width:250px;padding:6px 8px 8px;font-size:14px}#chatlog{height:74px;font-size:13.5px}
   #chatrow{margin-top:5px}#chatinput{padding:3px 8px 4px}#chatsend{padding:3px 10px 4px}
-  .thoai{bottom:136px;max-height:calc(100vh - 162px)}
+  .thoai{bottom:92px;max-height:calc(100vh - 118px)}
 }
 /* narrow laptops: the panel ends above the talk prompt */
 @media(max-width:1250px){#chat{width:230px}#system{max-height:calc(100vh - 186px)}}
 /* chat, skills and all five menu buttons only just fit side by side here */
 @media(min-width:1001px) and (max-width:1060px){.chieu,.goi,.chon{left:calc(50% - 22px)}.muc{right:12px}#chat{width:170px}}
 /* a stick on a wide touch screen sits above the chat, and the character sheet ends above the stick */
-@media(pointer:coarse) and (min-width:1001px) and (min-height:561px){#joy{bottom:178px}.to{max-height:calc(100vh - 436px)}}
+@media(pointer:coarse) and (min-width:1001px) and (min-height:561px){#joy{bottom:178px}.to{max-height:calc(100vh - 412px)}}
 @media(max-width:1100px){.thoai{width:600px}}
+/* With a mouse every panel of the menu bar stands on it, flush with its right edge: the bag (.tui) narrow with small slots, the others
+   wide enough for a line of text beside its buttons. Touch screens show the panels full screen. */
+@media(min-width:1001px) and (min-height:561px) and (not (pointer:coarse)){
+  :is(#system,.to,#more){inset:auto 26px 84px auto}
+  #system{width:400px;min-height:240px;max-height:min(560px,calc(100vh - 102px));padding:9px 16px 14px;font-size:13.5px}#system.tui{width:344px;min-height:369px}
+  #system header{padding-bottom:3px}#system h2{font-size:18px;gap:7px}#system h2 img{width:24px;height:24px}
+  #system .dong{width:28px;height:28px;font-size:20px}
+  #sysrows{flex:1 1 auto;gap:6px;padding-top:7px}#system.tui #sysrows{padding-top:4px}#sysstatus{font-size:13px;padding:3px 9px 4px}
+  #system :is(.lam,.phu){font-size:13px;padding:4px 10px 5px}
+  .nhom{margin-top:4px!important;font-size:15px!important}.nhom small{font-size:12px}
+  .tam{gap:6px 10px;padding:7px 10px}.tam>img{width:34px;height:34px}.chu{flex-basis:150px}.chu h3{font-size:14px!important}.chu p{font-size:12.5px}
+  .chips{gap:5px}.chip{padding:2px 9px 3px;font-size:13px}.mau{gap:6px;padding:7px 10px 9px}.mau h3{font-size:13.5px!important}.mau :is(input,select){font-size:13.5px}
+  .hang{padding:5px 10px}.hang>b{font-size:16px}.phim{gap:1px 8px;margin-top:6px}.phim>*{gap:8px;padding:3px 4px 4px}.phim kbd{flex-basis:58px;font-size:13px}
+  #system.tui .the{gap:0 14px;margin:2px 0 8px}
+  .luoi{gap:6px}.o{padding:4px}.o b{right:3px;bottom:0;font-size:12.5px;line-height:1.2}.o[aria-pressed=true]{outline-width:2px}
+  .ta{gap:6px 12px;margin-top:8px;padding:8px 0 0;min-height:66px}.ta>img{width:48px;height:48px}.ta .ten{font-size:17px}.ta div{line-height:1.3}
+  .to{max-height:calc(100vh - 102px)}
+  #more{width:320px;max-height:calc(100vh - 102px);box-sizing:border-box;padding:14px}#more button{min-height:54px;padding:4px 0;font-size:13px}#more img{width:30px;height:30px;margin-bottom:2px}
+}
+@media(min-width:1001px) and (max-width:1060px) and (min-height:561px) and (not (pointer:coarse)){:is(#system,.to,#more){right:14px}}
 @media(max-width:1000px),(max-height:560px){
   .minh{left:10px;top:8px;transform:scale(.88);transform-origin:0 0}
   .treo{left:10px;top:106px;width:190px;font-size:12.5px}.treo em{flex-basis:100%;text-align:left}
@@ -468,9 +498,9 @@ label{display:block;margin:8px 0 0}
 @media(min-width:1001px) and (min-height:561px){.boss{width:min(560px,42vw,calc(100vw - 740px))}.thoai{width:min(720px,calc(100vw - 444px))}}
 /* Fold buttons that have to grow to 44px where the space is tight; last, so they win over the sizes above. */
 @media(pointer:coarse) and (min-width:1001px) and (min-height:561px){
-  .chieu:not(.gon) .thu{top:auto;bottom:calc(100% + 6px);right:0;background:var(--go)}.thoai{bottom:174px;max-height:calc(100vh - 200px)}
-  .goi{bottom:174px}.chon{bottom:226px}
-  .o-viec .thu{top:0;right:0}.viec b{padding-right:36px}
+  .bai,.bai.lon{width:44px;height:44px}.chieu{padding-block:5px 10px}
+  .chon{bottom:144px}
+  .o-viec .thu{top:0;right:0;width:44px;height:44px}.to .dong{width:44px;height:44px}.viec b{padding-right:36px}
 }
 @media(pointer:coarse) and (max-width:1000px) and (min-height:561px){.minh .thu{width:50px;height:50px}} /* the character is scaled by .88 here */
 @media(pointer:coarse) and (orientation:landscape) and (max-height:560px){
