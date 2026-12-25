@@ -8,7 +8,7 @@ import { paintIcon } from './skill-icons';
 import { byDevice, onDevice } from './keys';
 import { MOOD_WORDS, portraitUrl } from './portraits';
 import type { Mood } from './story-lines';
-import { PARTS, loadFolded, questMoved, saveFolded, separateSpace, type Part, type Quest } from './hud-fold';
+import { PARTS, loadFolded, questMoved, saveFolded, type Part, type Quest } from './hud-fold';
 
 const icons = import.meta.glob<string>('./icon/*.webp', { eager: true, query: '?url', import: 'default' }); // made by design/dong-atlas.py
 export const hudIcon = (name: string) => icons[`./icon/${name}.webp`] ?? `assets/hud/${name}.webp`;
@@ -53,7 +53,6 @@ export function mountHud(run: (action: string) => void) {
   const instant = (b: HTMLElement) => !!b.closest('#chieu,#goi');
   hud.addEventListener('pointerdown', e => { const b = press(e); if (b && instant(b) && e.button === 0) use(b); });
   hud.addEventListener('click', e => { const b = press(e); if (b && (!instant(b) || e.detail === 0)) use(b); });
-  separateSpace(hud, () => (document.activeElement as HTMLElement | null)?.blur());
 
   const tablet = (action: string, key: string, name: string, big = false) => {
     const b = make('button', '', big ? 'bai lon' : 'bai') as HTMLButtonElement, icon = make('span', '', 'hinh');

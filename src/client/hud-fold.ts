@@ -21,15 +21,3 @@ export type Quest = { title: string; progress: string };
 /** Worth a mark on the folded tracker. A progress line that only now appears is the world finishing to load, not progress. */
 export const questMoved = (before: Quest | undefined, now: Quest) =>
   !!before && (before.title !== now.title || !!before.progress && before.progress !== now.progress);
-
-/**
- * Space is both the attack key of the game and the browser's "press the focused button" key; a fold button must only ever get one of the two.
- * A mouse press leaves no focus behind, so the next Space attacks and does not fold again. Space on a button reached with Tab folds and does not attack.
- */
-export function separateSpace(hud: Pick<EventTarget, 'addEventListener'>, dropFocus: () => void) {
-  const onFold = (e: Event) => !!(e.target as Element).closest('[data-thu]');
-  // preventDefault stops the button from taking focus, and also keeps focus where it was, so that one is let go by hand.
-  hud.addEventListener('mousedown', e => { if (onFold(e)) { e.preventDefault(); dropFocus(); } });
-  // Phaser listens on window. The default action, the click, still happens.
-  hud.addEventListener('keydown', e => { if ((e as KeyboardEvent).code === 'Space' && onFold(e)) e.stopPropagation(); });
-}
