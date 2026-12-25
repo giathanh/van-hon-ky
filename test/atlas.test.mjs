@@ -70,15 +70,35 @@ test('a sprite key lives in exactly one atlas group', () => {
   }
 });
 
-test('a shared key keeps its texture while a map atlas is left and entered again', () => {
-  const claims = new Claims(), has = Object.hasOwn;
-  assert.equal(claims.take('canh-chung', 'rock'), true); // the shared atlas made it
+// Same bookkeeping as Atlases in atlas.ts, over a fake texture list. The map atlas also holds the shared key here,
+// the overlap Claims guards against should a stale atlas ever ship one.
+const MAP_GROUPS = new Set(['village', 'nongtrai', 'bicanh', ...Object.keys(REGIONS)]);
+function world(shared) {
+  const textures = new Set(), claims = new Claims((g) => MAP_GROUPS.has(g), (k) => (k === 'rock' ? shared : undefined));
+  const install = (group, keys) => { const made = claims.install(group, keys, (t) => textures.has(t)); for (const [, t] of made) textures.add(t); return made; };
+  const release = (group) => { for (const t of claims.release(group)) textures.delete(t); };
+  return { textures, claims, install, release };
+}
+
+for (const order of ['shared first', 'map first']) test(`a shared key keeps its texture while a map atlas is left and entered again (${order})`, () => {
+  const mapOnly = 'building2-5', w = world('canh-chung');
+  assert.ok(Object.hasOwn(index.sect.frames, mapOnly) && Object.hasOwn(index['canh-chung'].frames, 'rock') && !Object.hasOwn(index.sect.frames, 'rock'));
+  if (order === 'shared first') w.install('canh-chung', ['rock']);
   for (let visit = 0; visit < 3; visit++) {
-    assert.equal(claims.take('sect', 'rock'), false, 'the map atlas must not make a second copy (rock~hd)');
-    assert.equal(claims.take('sect', 'tree-pine'), true);
-    claims.drop('sect'); // leaving the map
-    assert.equal(claims.ownerOf('rock'), 'canh-chung', 'still resolves from the shared atlas');
-    assert.equal(claims.ownerOf('tree-pine'), undefined);
+    const made = w.install('sect', ['rock', mapOnly]);
+    assert.deepEqual(made, [[mapOnly, mapOnly]], 'the map atlas never makes the shared key, nor rock~hd');
+    if (visit === 0 && order === 'map first') w.install('canh-chung', ['rock']);
+    w.release('sect'); // leaving the map
+    assert.equal(w.claims.ownerOf('rock'), 'canh-chung', 'still served by the shared atlas');
+    assert.ok(w.textures.has('rock') && !w.textures.has('rock~hd') && !w.textures.has(mapOnly));
   }
-  assert.ok(has(index['canh-chung'].frames, 'rock') && !has(index.sect.frames, 'rock'));
+});
+
+test('a texture made elsewhere is neither claimed nor released by an atlas', () => {
+  const w = world(undefined);
+  w.textures.add('rock').add('rock~hd'); // a stand-in and a single file loaded before the atlas
+  assert.deepEqual(w.install('sect', ['rock']), []);
+  assert.equal(w.claims.ownerOf('rock'), undefined);
+  w.release('sect');
+  assert.ok(w.textures.has('rock~hd'));
 });
