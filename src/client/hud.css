@@ -102,7 +102,7 @@ kbd{font:700 15px/1.4 "Alegreya Sans",sans-serif}
 /* the wooden stand under the skills, with the way to the next realm along its foot */
 .chieu{padding:8px 12px 15px;border-radius:8px;background:linear-gradient(#6b402a,#3c2116);box-shadow:0 0 0 1px #d9a93f99 inset,0 0 0 2px var(--go-toi),0 6px 16px #0b1f1c80}
 .chieu::after{content:"";position:absolute;inset:auto 12px 5px;height:5px;border-radius:3px;box-shadow:0 0 0 1px #0009;background:linear-gradient(90deg,#4fd0ae,#d8f6a8) 0/calc(var(--tu,0) * 100%) 100% no-repeat #1a0f0a}
-.giai{position:fixed;z-index:6;width:228px;padding:10px 14px 12px;font-size:14.5px;pointer-events:none}
+.giai{position:fixed;z-index:4;width:228px;padding:10px 14px 12px;font-size:14.5px;pointer-events:none}
 .giai h3{margin:0 0 4px;font:700 20px/1.15 Charm,Alegreya,serif;color:var(--chu-ngoc)}
 .giai dl{display:grid;grid-template-columns:auto 1fr;gap:1px 12px;margin:0}.giai dd{margin:0;font-weight:700;text-align:right}
 /* fold buttons: a corner of the character and the quest, the free strip above the small tablets of the skill bar */

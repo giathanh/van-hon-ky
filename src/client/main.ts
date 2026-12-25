@@ -26,7 +26,7 @@ import { WEATHER_NAMES } from '../server/weather';
 import { housesAwake, placeOf } from '../server/village-life';
 import { FarmView, type FarmAction } from './farm';
 import { FARM_MAP, baseMap } from '../server/farm-rules';
-import { FIGURE_SCALE, FOOT, HIT_FX, figureOriginY, depthAt, flightAngle, flightMs, hitFx, walkFrame } from './fx';
+import { FIGURE_SCALE, FOOT, HIT_FX, figureOriginY, depthAt, monsterDepth, flightAngle, flightMs, hitFx, walkFrame } from './fx';
 import { lookOfSpeaker, npcArt } from './looks';
 import { linesFor, sceneOf, type Line } from './story-lines';
 import { warmPortraits } from './portraits';
@@ -580,7 +580,7 @@ class WorldScene extends Phaser.Scene {
     this.worldObjects.push(glow);
   }
   renderInhabitants(map: string) {
-    const inVillage = map === 'village' || map === FARM_MAP, labelDepth = 8.5; // names stay above roofs and the light layer (8)
+    const labelDepth = 8.5; // names stay above roofs and the light layer (8)
     const st: any = this.room!.state;
     st.portals.forEach((p: any) => { if (p.map !== map) return;
       this.worldObjects.push(this.lazyImg(p.x, p.y, 'portal').setDepth(-1).setScale(0.5).setData('light', true));
@@ -591,7 +591,7 @@ class WorldScene extends Phaser.Scene {
       const img = this.lazyImg(n.x, n.y, art);
       const walks = placeOf(n.id, 0) !== undefined;
       if (!walks) this.idlers.push({ img, art, from: n.x * 7 % 1000 }); // out of step with each other
-      this.worldObjects.push(img.setDepth(inVillage ? depthAt(n.y) : 2).setData('shadow', !walks).setScale(0.34).setAlpha(n.id === 'npc-vuong' ? 0.6 : 1)); // the pearl's remnant soul is see-through
+      this.worldObjects.push(img.setDepth(depthAt(n.y)).setData('shadow', !walks).setScale(0.34).setAlpha(n.id === 'npc-vuong' ? 0.6 : 1)); // the pearl's remnant soul is see-through
       const icon = this.lazyImg(0, -78, 'ui2-0').setScale(0.14);
       const name = this.add.text(0, -52, n.name, { ...TYPE, fontSize: '17px', color: '#ffe9a8', stroke: '#10241a', strokeThickness: 3 }).setOrigin(0.5);
       const mark = this.add.text(30, -86, '!', { ...TYPE, fontSize: '24px', color: '#ffd24a', fontStyle: 'bold', stroke: '#5a3a10', strokeThickness: 3 }).setOrigin(0.5);
@@ -776,7 +776,7 @@ class WorldScene extends Phaser.Scene {
     if (!shown || far > 120) v.c.setPosition(m.x, m.y); // hồi sinh, đổi map: tới thẳng chỗ mới
     if (m.x !== v.tx || m.y !== v.ty) v.speed = far / SERVER_STEP_MS;
     v.tx = m.x; v.ty = m.y;
-    v.c.setDepth(this.monsterDepth(m.map, v.c.y)); v.c.setVisible(visible || !!v.dyingAt); // chết: diễn xong mới ẩn, khác map: ẩn ngay
+    v.c.setDepth(monsterDepth(v.c.y)); v.c.setVisible(visible || !!v.dyingAt); // chết: diễn xong mới ẩn, khác map: ẩn ngay
     if (!v.c.visible) { v.act = undefined; this.animator.rest(v.img, v.mobKey); }
     if (visible && !v.tag.visible) { this.layoutTags(); v.shift = v.wantShift; } // appears in its free place instead of sliding there
     v.tag.setVisible(visible); this.placeTag(v);
@@ -789,7 +789,6 @@ class WorldScene extends Phaser.Scene {
     }
     v.lastHp = m.hp; v.lastAlive = m.alive;
   }
-  monsterDepth(map: string, y: number) { return map === 'village' ? depthAt(y) : 3 + y / 1000; }
   /** The monster view a vfx message speaks of: the message carries only a name and a place. */
   monsterAt(name: string, x: number, y: number): any {
     let found: any, best = 90;
@@ -814,7 +813,7 @@ class WorldScene extends Phaser.Scene {
       const dx = v.tx - v.c.x, dy = v.ty - v.c.y, left = Math.hypot(dx, dy), acting = v.act && now < v.act.until;
       if (left > 0.3) {
         const k = Math.min(1, v.speed * dt * 1000 / left);
-        v.c.setPosition(v.c.x + dx * k, v.c.y + dy * k).setDepth(this.monsterDepth(map, v.c.y));
+        v.c.setPosition(v.c.x + dx * k, v.c.y + dy * k).setDepth(monsterDepth(v.c.y));
         this.placeTag(v); v.movedAt = now;
         if (Math.abs(dx) > 1 && !acting) v.way = dx < 0 ? -1 : 1;
       }
