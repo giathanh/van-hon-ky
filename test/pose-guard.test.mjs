@@ -27,6 +27,12 @@ test('reviving outside rage drops the death frame, staying alive repaints nothin
   assert.equal(needsRepaint(undefined, 'shadow'), true); // rage began
 });
 
+test('the outfit replaces the shadow once the rage is over', () => {
+  assert.equal(needsRepaint('shadow', 'living'), true);
+  assert.equal(needsRepaint('shadow', 'cast'), true);
+  assert.equal(needsRepaint('shadow', 'shadow'), false);
+});
+
 const frame = (over = {}) => ({ now: 100, castUntil: 500, rageUntil: 0, meditating: false, castId: 3, liveId: 3, castedAs: 'daoanh:0', wearing: 'daoanh:0', ...over });
 test('a cast frame shows only while its own cast runs in its own outfit', () => {
   assert.equal(castFrameAllowed(frame()), true);
@@ -42,5 +48,4 @@ test('a cast frame shows only while its own cast runs in its own outfit', () => 
 test('the scene asks the guard instead of deciding on its own', () => {
   const main = fs.readFileSync(new URL('../src/client/main.ts', import.meta.url), 'utf8');
   for (const call of ['bodyPlan(', 'needsRepaint(', 'castFrameAllowed(']) assert.ok(main.includes(call), `main.ts never calls ${call})`);
-  assert.equal(main.match(/this\.cancelCast\(\)/g)?.length, 2, 'both ways of changing outfit cancel the running cast');
 });

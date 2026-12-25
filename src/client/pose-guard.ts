@@ -9,10 +9,10 @@ export const bodyPlan = (s: { dead: boolean; raging: boolean; casting: boolean }
 
 /**
  * True when what is on screen was left by another state and nothing in the new one repaints it on its own:
- * a death frame after a revive, or anything but the shadow while the rage runs.
+ * a death frame after a revive, the shadow after the rage, or anything but the shadow while the rage runs.
  */
 export const needsRepaint = (shown: Shown | undefined, plan: Shown): boolean =>
-  plan === 'shadow' ? shown !== 'shadow' : shown === 'death' && plan !== 'death';
+  shown !== plan && (plan === 'shadow' || (plan !== 'death' && (shown === 'death' || shown === 'shadow')));
 
 export type CastFrame = {
   now: number; castUntil: number; rageUntil: number; meditating: boolean;

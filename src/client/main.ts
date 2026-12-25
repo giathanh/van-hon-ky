@@ -616,19 +616,18 @@ class WorldScene extends Phaser.Scene {
   }
   /** Which outfit is worn, as a string. */
   outfitKey() { const o = this.outfit; return o.kind === 'daoanh' ? `daoanh:${o.daoIdx}` : o.kind === 'donghua' ? `donghua:${o.donghuaKey}` : 'default'; }
-  /** A new outfit: frames of a cast drawn for the old one must not reach the screen any more. */
-  cancelCast() { this.castUntil = 0; this.castId++; }
+  /** The only way to change outfit: frames of a cast drawn for the old one must not reach the screen any more. */
+  wear(outfit: typeof this.outfit) { this.stopMeditate(false); this.castUntil = 0; this.castId++; this.outfit = outfit; }
   /** Returns the name of the new look. */
   cycleOutfit(): string { // mặc định -> các Đạo Ảnh đã mở (anim/cast) -> 32 tạo hình tĩnh -> quay vòng
     const owned = DAO_ANH_FORMS.map((f, i) => ({ ...f, i })).filter(f => (this.storyInfo?.daoAnh ?? ['Lâm Nghịch', 'Uyển Nhi']).includes(f.name));
     this.outfitStep = (this.outfitStep + 1) % (1 + owned.length + 32);
     const step = this.outfitStep;
     if (step >= 1 && step <= owned.length) { this.wearDaoAnh(owned[step - 1].i); return `Đạo Ảnh ${owned[step - 1].name}`; }
-    this.stopMeditate(false); this.cancelCast();
-    if (step === 0) { this.outfit = { kind: 'default', daoIdx: 0, donghuaKey: '' }; }
+    if (step === 0) this.wear({ kind: 'default', daoIdx: 0, donghuaKey: '' });
     else {
       const idx = step - 1 - owned.length;
-      this.outfit = { kind: 'donghua', daoIdx: 0, donghuaKey: `${['donghua-huyen', 'donghua-nu'][Math.floor(idx / 16)]}-${idx % 16}` };
+      this.wear({ kind: 'donghua', daoIdx: 0, donghuaKey: `${['donghua-huyen', 'donghua-nu'][Math.floor(idx / 16)]}-${idx % 16}` });
     }
     const look = step === 0 ? 'Tạo hình mặc định' : `Tạo hình tĩnh ${step - owned.length}/32`;
     this.showToast(look);
@@ -637,8 +636,7 @@ class WorldScene extends Phaser.Scene {
   }
   wearDaoAnh(index: number) {
     const form = DAO_ANH_FORMS[index]; if (!form) return;
-    this.stopMeditate(false); this.cancelCast();
-    this.outfit = { kind: 'daoanh', daoIdx: index, donghuaKey: '' };
+    this.wear({ kind: 'daoanh', daoIdx: index, donghuaKey: '' });
     // nạp sẵn 16 khung đi + 16 khung cast của Đạo Ảnh này (lazy, không chặn phím V)
     for (const d of ['down', 'left', 'right', 'up']) for (let i = 0; i < 4; i++) this.ensureTexture(`anim-${form.anim}-${d}-${i}`);
     for (const pose of ['attack', 'cast', 'meditate', 'life']) for (let i = 0; i < 4; i++) this.ensureTexture(`cast-${form.cast}-${pose}-${i}`);
@@ -653,7 +651,7 @@ class WorldScene extends Phaser.Scene {
     return this.failedTex.has(dressed) ? plain : dressed;
   }
   refreshBodyFrame() { // khung đứng yên của tạo hình đang mặc (sau đổi V / hết cast / hết nộ)
-    const body = this.myBody(); if (!body) return;
+    const body = this.myBody(); if (!body || this.time.now < this.rageUntil) return; // the rage shadow stays; animatePlayer() shows the outfit after it
     this.applyTexture(body, this.lookOf((this.room!.state as any).players.get(this.room!.sessionId), true, (body as any).dir), 0.34);
   }
   sendSkill(skill: string, ask?: Ask) {
@@ -861,7 +859,7 @@ class WorldScene extends Phaser.Scene {
       this.ensureTexture(look); look = this.lookOf(player, isMe);
       if (!this.resolvedTex.has(look)) { this.applyTexture(body, look, 0.34); return; }
     }
-    if (stale) this.animator.rest(body, look); // revived: the still image first, in case the living frame is not baked yet
+    if (stale) this.animator.rest(body, look); // revived or rage over: the still image first, in case the living frame is not baked yet
     body.setData('wantKey', look).setScale(0.34); // a late load must not replace the frame below
     const face = !dead && !c.act; if (face) body.setFlipX(((body as any).diag || 0) < 0 && (dir === 'up' || dir === 'down'));
     else body.setFlipX(false);
