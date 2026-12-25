@@ -30,7 +30,16 @@ body.dem{
   --men:#17352f;--men-sang:#22483f;--men-toi:#0e2420;--muc:#f0e6cb;
   --ngoc:#2c6f62;--chu-ngoc:#a5e3c9;--chu-son:#ff9d8a;--ke:#d9a93f40;
 }
-.men,.do,.lam,.bai{transition:background-color 1.2s,color 1.2s}
+/* The night palette is a set of registered colours animated on body, so every surface of the HUD changes in the same frames. */
+@property --men{syntax:'<color>';inherits:true;initial-value:#d5e3d8}
+@property --men-sang{syntax:'<color>';inherits:true;initial-value:#e8f0e8}
+@property --men-toi{syntax:'<color>';inherits:true;initial-value:#b9cfc0}
+@property --muc{syntax:'<color>';inherits:true;initial-value:#15302f}
+@property --ngoc{syntax:'<color>';inherits:true;initial-value:#1d4a44}
+@property --chu-ngoc{syntax:'<color>';inherits:true;initial-value:#1d4a44}
+@property --chu-son{syntax:'<color>';inherits:true;initial-value:#a03126}
+@property --ke{syntax:'<color>';inherits:true;initial-value:#1d4a4455}
+body{transition:--men 1.2s,--men-sang 1.2s,--men-toi 1.2s,--muc 1.2s,--ngoc 1.2s,--chu-ngoc 1.2s,--chu-son 1.2s,--ke 1.2s}
 html,body{margin:0;background:#0e2418;font:500 17px/1.35 "Alegreya Sans",sans-serif;font-variant-numeric:lining-nums tabular-nums}
 body{overflow:hidden}
 body>canvas{display:block;margin:auto}
@@ -213,7 +222,7 @@ kbd{font:700 15px/1.4 "Alegreya Sans",sans-serif}
 
 /* touch */
 #joy{position:fixed;left:22px;bottom:90px;width:118px;height:118px;border-radius:50%;box-shadow:0 0 0 2px var(--kim),0 0 0 5px var(--go);background:#1d4a4473;display:none;touch-action:none}
-#stick{position:absolute;left:34px;top:34px;width:50px;height:50px;border-radius:50%;background:var(--men)}
+#stick{position:absolute;left:34px;top:34px;width:50px;height:50px;border-radius:50%;background:var(--men);will-change:transform}
 @media(pointer:coarse){#joy{display:block}}
 
 /* system panel */
@@ -423,7 +432,7 @@ label{display:block;margin:8px 0 0}
   .chieu .thu{width:44px;height:44px;box-shadow:0 0 0 1px var(--kim) inset}
   .bai :is(.hinh,.hoi){inset:0}.ban-do i{display:none}
 }
-@media(prefers-reduced-motion:reduce){:is(.do i,.mau-boss i,.men,.do,.lam,.bai){transition:none}}
+@media(prefers-reduced-motion:reduce){body,:is(.do i,.mau-boss i){transition:none}}
 /* Wardrobe: four views on top, then slots, then the pieces */
 #sysrows>.tudo{grid-column:1/-1}
 .tudo-soi{position:sticky;top:-10px;z-index:1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:6px;border-radius:4px;background:radial-gradient(circle at 50% 60%,#8fb08a,#5c7f63)}

@@ -1,6 +1,7 @@
 // The "Thời trang" tab: try things on in four directions, then buy or wear them.
 import { FASHION, FASHION_SLOTS, isRare, lookCode, parseLook, type FashionItem, type Slot, type Worn } from '../server/fashion-rules';
 import { drawDoll } from './dressing';
+import { keepFocus } from './keep-focus';
 import { artUrl } from './repo-art';
 import type { Dir } from './wardrobe';
 
@@ -31,7 +32,7 @@ export function renderWardrobe({ owned, worn, gender }: Wardrobe, button: Button
   });
   let round = 0;
   const draw = () => {
-    const look: Worn = { ...worn, ...trying }, code = lookCode(look), id = ++round;
+    const restore = keepFocus(root), look: Worn = { ...worn, ...trying }, code = lookCode(look), id = ++round;
     for (const { dir, c, ratio } of views) { // painted aside first: a slow load of an older choice must not land on a newer one
       const next = node('canvas'); next.width = c.width; next.height = c.height;
       void drawDoll(next, gender, code, dir, 1.25 * ratio).then(() => { if (id === round) { const g = c.getContext('2d')!; g.clearRect(0, 0, c.width, c.height); g.drawImage(next, 0, 0); } }).catch(() => {});
@@ -54,6 +55,7 @@ export function renderWardrobe({ owned, worn, gender }: Wardrobe, button: Button
       box.append(look, words, set);
       return box;
     }));
+    restore();
   };
   draw(); root.append(stage, note, tabs, list);
   return root;

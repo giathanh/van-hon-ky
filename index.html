@@ -133,10 +133,10 @@ window.__joy={x:0,y:0};
 (function(){const joy=document.getElementById('joy'),stick=document.getElementById('stick');let id=null;
  const move=e=>{const r=joy.getBoundingClientRect(),cx=r.left+59,cy=r.top+59;
   let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy);if(d>42){dx*=42/d;dy*=42/d}
-  stick.style.left=(34+dx)+'px';stick.style.top=(34+dy)+'px';window.__joy={x:dx/42,y:dy/42}};
+  stick.style.transform='translate('+dx+'px,'+dy+'px)';window.__joy={x:dx/42,y:dy/42}};
  joy.addEventListener('pointerdown',e=>{id=e.pointerId;joy.setPointerCapture(id);move(e)});
  joy.addEventListener('pointermove',e=>{if(e.pointerId===id)move(e)});
- const end=()=>{id=null;stick.style.left='34px';stick.style.top='34px';window.__joy={x:0,y:0}};
+ const end=()=>{id=null;stick.style.transform='';window.__joy={x:0,y:0}};
  joy.addEventListener('pointerup',end);joy.addEventListener('pointercancel',end);
  // Under the "turn your phone" screen (same query as #rotate in hud.css) nothing may take a tap, the focus or a held stick.
  const upright=matchMedia('(pointer:coarse) and (orientation:portrait) and (max-width:600px)');
