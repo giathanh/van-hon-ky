@@ -13,6 +13,7 @@ Giai đoạn hiện tại: **thiết kế nền tảng** – không lập trình
 story/
 ├── README.md                  ← file này: quy ước, schema, cách build sơ đồ
 ├── registry.md                ← sổ ID gốc (mọi ID phải đăng ký ở đây)
+├── game-name-mapping.md       ← tên cũ → tên mới trong game (tông môn, chiêu), để tra dữ liệu cũ
 ├── CHANGELOG.md               ← ghi lại mọi thay đổi quy tắc đã khóa
 ├── world/                     ← tổng quan, quy luật, bản đồ, lịch sử, dòng thời gian
 ├── systems/                   ← cảnh giới, võ hồn, hồn hoàn, hồn kỹ, công pháp, binh khí, thần binh, pháp bảo, cân bằng

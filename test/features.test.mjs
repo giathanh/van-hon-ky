@@ -96,12 +96,21 @@ test('features', async (t) => {
     assert.equal(joins.filter((r) => r.status === 200).length, 4, 'a party holds 5 including its leader');
   });
 
+  await t.test('a member of a sect of the old world moves to the new one with the contribution', async () => {
+    const a = await player();
+    await pool.query(`update characters set state = state || '{"sect":"Luyện Hồn Tông","sectContribution":60,"inventory":{"Linh Thảo":2}}' where name=$1`, [a.name]);
+    const { contribution, rank } = await ok(a.post('/api/social/sect/task'));
+    assert.deepEqual([contribution, rank], [80, 'Nội môn']);
+    assert.equal((await a.me()).state.sect, 'Huyền Âm Các');
+    await refused(a.post('/api/social/sect/join', { sect: 'Luyện Hồn Tông' }));
+  });
+
   await t.test('story and quests: the claimable flag flips with the goal and the server still refuses early claims', async () => {
     const a = await player(), story = async () => (await a.get('/api/progression/story')).data;
     const claim = () => a.post('/api/progression/story/claim');
     const grow = (path, value) => pool.query(`update characters set state = jsonb_set(state, $2, $3) where name=$1`, [a.name, path, JSON.stringify(value)]);
     // Each step: what reaches the goal of that chapter.
-    const reach = [null, () => a.post('/api/social/sect/join', { sect: 'Cửu Tiêu Tông' }), () => grow('{stats,kills}', 5),
+    const reach = [null, () => a.post('/api/social/sect/join', { sect: 'Thiên Phong Kiếm Các' }), () => grow('{stats,kills}', 5),
       () => pool.query('update characters set layer=3 where name=$1', [a.name]), () => grow('{stats,herbs}', 6), () => grow('{honor}', 100)];
     for (const [i, go] of reach.entries()) {
       let s = await story();

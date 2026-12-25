@@ -56,7 +56,7 @@ Mới thay một số tên trùng với nguyên tác bằng tên tạm, danh sá
 
 ## Chưa làm
 
-- **Tên còn theo nguyên tác.** Nhân vật: Lý Nguyên Phong, Mộc Băng Mi, Nhiễm Vân Tinh, Thất Thải Tiên Tôn, Trần Đào, Tôn Thái, Văn Thú, Lôi Oa. Tông môn và địa danh: Huyền Đạo Tông, Vân Thiên Tông, Luyện Hồn Tông, Vực Ngoại Chiến Trường, Yêu Linh Chi Địa, Động Phủ Giới, Thanh Lâm. Công pháp: Phong Tiên Ấn, Sát Lục Tiên Quyết, Thủy Mạc Thiên Hoa. Tên các cảnh giới cũng vậy.
+- **Tên còn theo nguyên tác.** Linh thú Văn Thú và Lôi Oa, pháp bảo Phong Tiên Ấn, tên các cảnh giới. Cả ba loại đều cần xem dữ liệu đã lưu trước khi đổi. Tên tông và chiêu đã đổi theo `docs/story/game-name-mapping.md`.
 - **Mất kết nối chưa rõ nguyên nhân.** Một lần chạy trình duyệt bị ngắt lúc vào game, log server ghi `seat reservation expired`. Chạy lại nhiều lần, cả khi không có GPU, đều không lặp lại. Nếu gặp, người chơi bấm "Kết nối lại" là vào tiếp được.
 - **Token không thu hồi được.** Token sống 7 ngày. Muốn đăng xuất mọi người phải đổi `AUTH_SECRET`.
 - **Một phòng cho mọi bản đồ.** Tối đa 200 người và chỉ chạy được một tiến trình server.
