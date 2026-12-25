@@ -9,13 +9,20 @@ export function pathTo(root: Element, target: Element | null): number[] | null {
   return path;
 }
 
-/** Follows `path` as far as it still exists; where it breaks, the nearest focusable thing under the last element reached. */
+const USABLE = 'button:not(:disabled),[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex]:not(:disabled)';
+
+/** Follows `path` as far as it still exists. Where it breaks or ends on something that is off (a reward already
+ *  claimed), takes the nearest usable control: inside it first, then the next one around it, else the one before. */
 export function followPath(root: Element, path: number[]): HTMLElement | null {
   let n: Element = root;
   for (const i of path) { const next = n.children[i]; if (!next) break; n = next; }
   if (n === root) return null;
-  if (n instanceof HTMLElement && n.matches('button,[href],input,select,textarea,[tabindex]') && !(n as HTMLButtonElement).disabled) return n;
-  return n.querySelector<HTMLElement>('button:not(:disabled),[href],input,select,textarea,[tabindex]');
+  if (n.matches(USABLE)) return n as HTMLElement;
+  for (let scope: Element | null = n; scope; scope = scope === root ? null : scope.parentElement) {
+    const found = [...scope.querySelectorAll<HTMLElement>(USABLE)];
+    if (found.length) return found.find(x => n.compareDocumentPosition(x) & 4 /* follows n */) ?? found[found.length - 1];
+  }
+  return null;
 }
 
 /** Call before the rebuild; call the result after it. Does nothing unless focus was inside `root` and has since been lost. */

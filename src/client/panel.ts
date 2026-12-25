@@ -391,12 +391,10 @@ export function mountPanel(stones: () => number, press: (action: string, ask: As
   const waiting = (label: string) => { status.className = ''; status.textContent = `${label}: đang thực hiện…`; };
   const clearStatus = () => { status.className = ''; status.textContent = 'Kết quả thao tác sẽ hiện ở đây.'; };
   /** `quiet` keeps the list as it is unless the data changed, so a refresh never swallows a click or the focus. */
-  let mark: (() => void) | null = null; // focus taken before a button turned itself off, for the reload that follows
-  const load = async (quiet = false) => {
+  const load = async (quiet = false, restore = keepFocus(list)) => {
     const id = quiet ? loadId : ++loadId; // a quiet refresh must not cancel a real load
     const art = el('img'); art.src = BAR_ICONS[current] ? hudIcon(BAR_ICONS[current]) : menuArt(current); art.alt = '';
     title.replaceChildren(art, tabName(current));
-    const restore = mark ?? keepFocus(list); mark = null;
     let nodes: Node[], data = '';
     try {
       const rows = await TABS[current]();
@@ -413,9 +411,12 @@ export function mountPanel(stones: () => number, press: (action: string, ask: As
     restore();
   };
   const run = async (label: string, path: string, body: Record<string, unknown>, button: HTMLButtonElement) => {
-    mark = keepFocus(list); button.disabled = true; waiting(label);
-    if (await runAction(label, path, body, report)) await load();
+    const restore = keepFocus(list); // taken before the button turns itself off and drops the focus
+    button.disabled = true; waiting(label);
+    const ok = await runAction(label, path, body, report);
+    if (ok) await load(false, restore);
     button.disabled = false;
+    if (!ok) restore(); // the list was not rebuilt: give the focus back to the button
   };
   /** `subject` is the card or item the button belongs to: "Nhận thưởng" alone does not say which one. */
   const actionButton = (a: Action, subject = '') => {
