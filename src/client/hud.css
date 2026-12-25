@@ -328,11 +328,16 @@ label{display:block;margin:8px 0 0}
 
 /* compact desktop HUD; phones keep the larger touch targets above and their own sizes below */
 @media(min-width:1001px) and (min-height:561px){
+  .vong{width:76px;height:76px}.vong img{inset:10px;width:56px;height:56px}
+  .than{width:212px;margin-left:-14px;padding:4px 10px 6px 22px;font-size:12px}.than .ten{font-size:15px}.minh .than p{margin-bottom:2px}
+  .do{height:13px;margin-top:3px;padding:0 6px;font-size:11.5px;line-height:13px}
+  .minh:not(.gon) .thu{width:22px;height:22px;font-size:17px}
+  .treo{top:108px;width:244px}
   .phai{width:156px}.ban-do{width:108px;height:108px;box-shadow:0 0 0 2px var(--kim),0 0 0 6px var(--go),0 0 0 7px var(--go-toi),0 6px 14px #0b1f1c80}
   .gio{padding:3px 8px 4px;margin-top:11px;font-size:13px;line-height:1.3}
   .o-viec{margin-top:8px}.viec{padding:5px 9px 7px;font-size:13px;line-height:1.3}.viec b{font-size:14px;line-height:1.25}.viec em{margin-top:2px}
   .o-viec .thu{width:24px;height:24px}
-  .to{width:244px;min-height:0;padding:13px 17px 18px;font-size:13.5px;line-height:1.35}.to h2{font-size:18px}.to dl{gap:1px 12px;margin-top:4px}
+  .to{top:108px;width:244px;min-height:0;max-height:calc(100vh - 308px);padding:13px 17px 18px;font-size:13.5px;line-height:1.35}.to h2{font-size:18px}.to dl{gap:1px 12px;margin-top:4px}
   .to .dong{width:28px;height:28px;font-size:20px}
   /* the skill bar is as tall as the menu bar beside it; the key sits on the foot of a square icon */
   .chieu,.muc{height:59px}.chieu.gon{height:auto}
@@ -352,7 +357,7 @@ label{display:block;margin:8px 0 0}
 /* chat, skills and all five menu buttons only just fit side by side here */
 @media(min-width:1001px) and (max-width:1060px){.chieu,.goi,.chon{left:calc(50% - 22px)}.muc{right:12px}#chat{width:170px}}
 /* a stick on a wide touch screen sits above the chat, and the character sheet ends above the stick */
-@media(pointer:coarse) and (min-width:1001px) and (min-height:561px){#joy{bottom:178px}.to{max-height:calc(100vh - 436px)}}
+@media(pointer:coarse) and (min-width:1001px) and (min-height:561px){#joy{bottom:178px}.to{max-height:calc(100vh - 412px)}}
 @media(max-width:1100px){.thoai{width:600px}}
 @media(max-width:1000px),(max-height:560px){
   .minh{left:10px;top:8px;transform:scale(.88);transform-origin:0 0}
