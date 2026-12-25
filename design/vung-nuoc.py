@@ -17,14 +17,13 @@ OUT = ROOT / 'src/server/water-map.ts'
 W, H, CELL = 1600, 1100, 10
 BRIDGE = (760, 900, 840, 1010)  # planks between the rails, from bridge() in dung-son-thon.py, bank to bank
 RAILS = ((750, 900, 760, 1000), (840, 900, 850, 1000))
-BOULDER = (1510, 850, 1600, 890)  # the rock of village.json that closes the gap between the waterfall and the edge of the map
 
 
 def village():
     px = np.asarray(Image.open(ROOT / 'src/client/son-thon/village/ground.jpg').convert('RGB'), int)
     wet = (px[..., 2] > px[..., 0] + 40) & (px[..., 2] > 70)  # the only blue on this ground is water
     grid = cells(wet)
-    for (left, top, right, bottom), value in ((BRIDGE, False), *((rail, True) for rail in RAILS), (BOULDER, True)):
+    for (left, top, right, bottom), value in ((BRIDGE, False), *((rail, True) for rail in RAILS)):
         grid[top // CELL:bottom // CELL, left // CELL:right // CELL] = value
     return grid
 

@@ -1,7 +1,7 @@
 import { Room, Client } from '@colyseus/core';
 import { Schema, MapSchema, ArraySchema, type } from '@colyseus/schema';
 import { lookCode } from './fashion-rules.js';
-import { MAPS, PORTALS, NPCS, MONSTERS } from './world.js';
+import { DUNGEON, MAPS, PORTALS, NPCS, MONSTERS } from './world.js';
 import { worldClock } from './clock.js';
 import { placeOf } from './village-life.js';
 import { verifyToken } from './auth.js';
@@ -194,7 +194,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
       const nowMs = Date.now();
       p.moveBudget = Math.min(40, p.moveBudget + (nowMs - (p.lastMove || nowMs)) * p.speed / 1000);
       p.lastMove = nowMs;
-      const at = walk(p.map, p, to, p.moveBudget); // water stops everybody, riders and sword flyers too: only bridges lead across
+      const at = walk(p.map, p, to, p.moveBudget); // water, houses and trees stop everybody, riders and sword flyers too
       p.moveBudget -= Math.min(p.moveBudget, Math.hypot(at.x - p.x, at.y - p.y));
       p.x = at.x; p.y = at.y;
     });
@@ -420,11 +420,10 @@ export class WorldRoom extends Room<{ state: WorldState }> {
         this.clearDungeon(client.sessionId, 'bicanh:' + key);
         this.dungeonReadyAt.set(key, Date.now() + DUNGEON_COOLDOWN_MS);
         this.dungeonReturn.set(client.sessionId, { map: p.map, x: p.x, y: p.y });
-        p.map = 'bicanh:' + key; p.x = 800; p.y = 850;
-        const defs: [string,number,number,number,number][] = [['Bí Cảnh Hồn Thú',12,700,650,500],['Bí Cảnh Khôi Lỗi',13,850,950,500],['Tiên Khư Thủ Vệ',15,1600,800,300]];
-        defs.forEach((d,i) => {
+        p.map = 'bicanh:' + key; Object.assign(p, DUNGEON.arrival);
+        DUNGEON.monsters.forEach((d, i) => {
           const mob = new Monster();
-          Object.assign(mob, { id: 'dungeon-' + key + '-' + i, name:d[0], map:p.map, level:d[1], hp:d[2], maxHp:d[2], x:d[3], y:d[4], alive:true, boss:d[1]>=15 });
+          Object.assign(mob, { ...d, id: 'dungeon-' + key + '-' + i, map: p.map, maxHp: d.hp, alive: true, boss: d.level >= 15 });
           markSpawn(mob);
           this.state.monsters.push(mob);
         });
@@ -665,7 +664,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
         // onLeave của nó có guard nên không xóa nhầm session mới.
         try { this.kickClient(oldSession, 4000, 'Nhân vật đã đăng nhập ở phiên khác'); } catch { /* đã rớt mạng */ }
       }
-      Object.assign(p, nearestGround(p.map, p)); // saved in the middle of a lake before water stopped anybody
+      Object.assign(p, nearestGround(p.map, p)); // saved in a lake or a house, before those stopped anybody or before the house stood there
       this.characterIds.set(client.sessionId, characterId);
       this.sessionByCharacter.set(characterId!, client.sessionId);
       this.savedBase.set(client.sessionId, dbBase);

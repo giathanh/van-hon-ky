@@ -59,7 +59,7 @@ pnpm run art:write      # như trên và tạo lại son-thon, quai, lop, trang-
 | `src/client/held-keys.ts` | Phím di chuyển đang giữ, tự nhả khi trình duyệt có thể nuốt mất `keyup` (Cmd trên macOS, menu chuột phải, mất focus) |
 | `src/client/auto-farm.ts` | Treo máy: chọn mục tiêu, chiêu, hồi máu, điểm dừng (luật thuần, `test/auto-farm.test.mjs`) và cài đặt lưu trên máy người chơi |
 | `src/client/walk-target.ts` | Điểm đến khi click chuột: hướng đi, dừng khi tới, giới hạn vùng đi được, đổi tọa độ trang sang bản đồ (luật thuần) |
-| `src/server/terrain.ts`, `water-map.ts` | Nước chặn mọi nhân vật, chỉ qua được bằng cầu: luật dùng chung cho server và client, kèm tìm đường vòng cho click chuột và treo máy. `water-map.ts` do `design/vung-nuoc.py` sinh |
+| `src/server/terrain.ts`, `water-map.ts`, `scenery.ts` | Nước, nhà, cây và đồ vật chặn mọi nhân vật, qua nước chỉ bằng cầu: luật dùng chung cho server và client, kèm tìm đường vòng cho click chuột và treo máy. `water-map.ts` do `design/vung-nuoc.py` sinh. `scenery.ts` do `design/vat-can.mjs` sinh: vật gì đứng ở đâu trên mọi bản đồ (client vẽ các vùng ngoài làng từ đây) và phần chân không đi qua được |
 | `src/client/region.ts` | Cây, nhà, đạo cụ, người và thú nhỏ của từng bản đồ (`REGIONS`), chỗ đặt chúng (`dress`), art của NPC (`npcArt`) |
 | `src/client/atlas.ts`, `atlas/` | Nạp và giải phóng atlas theo bản đồ. Ảnh trong atlas vẫn gọi bằng tên sprite cũ; sinh bằng `design/dong-atlas.py` |
 | `src/client/icon/` | Icon trang bị và linh thú cho bảng, cũng do `design/dong-atlas.py` sinh |
@@ -103,7 +103,7 @@ pnpm run art:write      # như trên và tạo lại son-thon, quai, lop, trang-
 - **Nông trại**: mỗi nhân vật một bản đồ riêng; so tên bản đồ của người chơi với cổng/NPC phải qua `baseMap()`. Tiến độ nằm ở `state.farm`, thời gian chín do server tính. Phím F không bao giờ mua vật nuôi.
 - **Đồng hồ thế giới**: người, ánh sáng, thời tiết theo `worldClock` (giờ Việt Nam). Cây trồng, thời gian chờ, giới hạn ngày vẫn theo `Date.now()`. Muốn xem trước một giờ khác thì đặt `WORLD_CLOCK=2026-12-24T18:30` và `WORLD_CLOCK_SPEED`; test chạy ở giờ trời quang (`test/helpers.mjs`).
 - **NPC Sơn Thôn đi lại**: vị trí lấy từ `state.npcs`, không lấy từ `NPCS`. Mọi điểm dừng trong `PLACES` phải thoáng, `test/village-life.test.mjs` kiểm tra. NPC có tên không bao giờ vào trong nhà, để lúc nào cũng có người nói chuyện.
-- **Sông hồ**: `terrain.ts` chặn cả người đi bộ, cưỡi thú và ngự kiếm; quái không bị chặn. Đổi nền bản đồ (`dung-nen.py`, `dung-son-thon.py`) thì chạy lại `python3 design/vung-nuoc.py`. `test/terrain.test.mjs` kiểm tra mọi cổng, NPC, quái vẫn tới được và hai bờ Sơn Thôn chỉ nối nhau qua cầu.
+- **Sông hồ, nhà, cây**: `terrain.ts` chặn cả người đi bộ, cưỡi thú và ngự kiếm; quái không bị chặn. Đổi nền bản đồ (`dung-nen.py`, `dung-son-thon.py`) thì chạy lại `python3 design/vung-nuoc.py`. Đổi `village.json`, `farm.json`, `region.ts`, vị trí trong `world.ts` hoặc ảnh vật cảnh thì chạy lại `node design/vat-can.mjs`; phần tử thứ năm `true` của một dòng `scenery` là vật lật ngang. Chỉ phần chân (móng nhà, gốc cây) chặn đường, mái và tán thì không. `test/terrain.test.mjs` kiểm tra mọi cổng, NPC, quái vẫn tới được và hai bờ Sơn Thôn chỉ nối nhau qua cầu.
 - **Mưa** tự tưới ruộng khi người chơi mở nông trại và tăng tu vi khi câu cá (mưa 1,5 lần, giông 2 lần).
 - **Treo máy** chỉ gửi đúng message và gọi đúng API như khi chơi tay; không tự bật PvP, qua cổng, vào bí cảnh hay độ kiếp. Server đánh mục tiêu gần nhất (người trước, quái sau), nên client phải kiểm tra mục tiêu đó trước khi ra chiêu. Tổng nhận được lấy từ message `gain`.
 - **Xếp hạng**: luôn sắp theo `bridge desc`, thứ tự cảnh giới trong `REALMS`, `layer desc`, rồi mới tới `cultivation desc`.
@@ -117,7 +117,7 @@ pnpm run art:write      # như trên và tạo lại son-thon, quai, lop, trang-
 - Art nhân vật, quái và bản đồ theo `design/chuan-phong-cach.md`. Chữ và thanh HP phải nằm trên lớp ánh sáng (depth 8) để đọc được ban đêm.
 - Không để vật trang trí trên bản đồ che spawn, cổng, NPC hoặc quái:
   - Sơn Thôn (`village.json`) được kiểm tra tự động bởi `test/village.test.mjs` (và không dùng tên từ nguyên tác).
-  - Các bản đồ ngoài làng trong `renderScatter` phải dùng đúng đạo cụ/hạt theo theme (không đặt tre/hoa đào/liễu ở Huyết Hải, Tuyết Vực, Hỏa Phượng, map vũ trụ/bí cảnh) và đi qua kiểm tra vùng thoáng `isClear`.
+  - Các bản đồ ngoài làng (hàm `scatter` trong `design/vat-can.mjs`) phải dùng đúng đạo cụ/hạt theo theme (không đặt tre/hoa đào/liễu ở Huyết Hải, Tuyết Vực, Hỏa Phượng, map vũ trụ/bí cảnh) và đi qua kiểm tra vùng thoáng `isClear`.
 - Hiệu ứng chiêu đi qua `planFor` trong `skill-tiers.ts`: đánh thường không dùng lớp lớn, lĩnh vực chỉ phủ mặt đất (dưới nhân vật và vùng đỏ của boss). Vùng cảnh báo chạy theo giờ thật và tắt khi đòn nổ.
 - Thời trang không được đụng chỉ số. Đổi khung đi của `char`/`charf` thì chạy lại `design/tach-lop.py` để bản đồ lớp khớp từng điểm ảnh.
 - Chiêu 4 (`rageMode`) không được phủ tối hoặc đặt chân dung lớn che giữa màn hình trong lúc boss đánh.

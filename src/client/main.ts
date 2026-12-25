@@ -10,7 +10,7 @@ import { spreadTags, type Memory, type Tag } from './labels';
 import { monsterScale, monsterTexKey } from './monster-tex';
 import { artUrl } from './repo-art';
 import { Atlases, COMMON } from './atlas';
-import { atlasOfMap, dress } from './region';
+import { REGIONS, atlasOfMap } from './region';
 import { bodyPlan, castFrameAllowed, needsRepaint } from './pose-guard';
 import { Animator, GOLD, type Act, type Chore } from './animator';
 import { BOSS_SLOW, clipMs, type Pose } from './poses';
@@ -27,11 +27,12 @@ import { housesAwake, placeOf } from '../server/village-life';
 import { FarmView, type FarmAction } from './farm';
 import { FARM_MAP, baseMap } from '../server/farm-rules';
 import { headFor, nearestGround, walk } from '../server/terrain';
+import { SCENERY } from '../server/scenery';
 import { FIGURE_SCALE, FOOT, HIT_FX, figureOriginY, depthAt, monsterDepth, flightAngle, flightMs, hitFx, walkFrame } from './fx';
 import { lookOfSpeaker, npcArt } from './looks';
 import { linesFor, sceneOf, type Line } from './story-lines';
 import { warmPortraits } from './portraits';
-import { addAccents, isWet } from './accents';
+import { addAccents } from './accents';
 import { Ambient } from './motion';
 import { SkillFx, type Cast } from './skill-fx';
 import { ELEMENTS, EffectBudget, LEVELS, elementOf, planFor, tierOf, type Level } from './skill-tiers';
@@ -285,7 +286,7 @@ class WorldScene extends Phaser.Scene {
     if (!me || me.hp <= 0 || !this.room!.connection.isOpen) return;
     const at = pageToMap({ x: e.clientX, y: e.clientY }, this.game.canvas.getBoundingClientRect(), this.cameras.main.worldView);
     this.stopWalk();
-    const goal = this.walk.set(nearestGround(me.map, { x: at.x, y: at.y - FOOT })); // a click on a lake ends at its shore
+    const goal = this.walk.set(nearestGround(me.map, { x: at.x, y: at.y - FOOT })); // a click on a lake or a house ends beside it
     this.walkMark = this.add.ellipse(goal.x, goal.y + FOOT, 34, 17, 0xffe9a8, 0.22).setStrokeStyle(2.5, 0xffe9a8, 0.95).setDepth(1); // on the ground, under everyone
     this.ambient.add({ targets: this.walkMark, scale: 0.65, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
   }
@@ -445,7 +446,7 @@ class WorldScene extends Phaser.Scene {
       this.ambient.add({ targets: petal, x: petal.x - 90, y: petal.y + 130, angle: 260, alpha: 0, duration: 5200 + i * 410, repeat: -1, delay: i * 640 });
     }
   }
-  // Fade what stands in front of our own character; only water stops anybody (terrain.ts).
+  // Fade what stands in front of our own character; only the base of things stops people (terrain.ts), so they still walk behind roofs and crowns.
   fadeCovers(me: Phaser.GameObjects.Container) {
     for (const o of this.worldObjects as any[]) {
       if (!o.getData?.('cover')) continue;
@@ -462,120 +463,36 @@ class WorldScene extends Phaser.Scene {
   }
   renderScatter(map: string) {
     const theme = themeOf(map);
-    const st: any = this.room!.state;
     const isCosmic = ['thienvan', 'lathien', 'dapthien', 'dongphugioi'].includes(theme) || map.startsWith('bicanh:');
     // One painted ground per map (design/dung-nen.py), so shores, roads and snow meet without square steps.
     if (theme !== 'cave') this.worldObjects.push(this.lazyImg(0, 0, `nen/${GROUNDS.has(theme) ? theme : 'lathien'}`).setOrigin(0).setDepth(-3), ...addAccents(this, theme));
     else for (let x = 0; x < 1600; x += 64) for (let y = 0; y < 1100; y += 64)
       this.worldObjects.push(this.lazyImg(x + 32, y + 32, 'tile-wood').setDepth(-3).setDisplaySize(64, 64));
 
-    // Giữ thoáng quanh spawn, cổng, NPC và quái để không vật trang trí nào che mục tiêu.
-    const clearPoints: { x: number; y: number }[] = [{ x: 800, y: 620 }, { x: 800, y: 240 }];
-    st.portals.forEach((p: any) => { if (p.map === map) clearPoints.push({ x: p.x, y: p.y }); });
-    st.npcs.forEach((n: any) => { if (n.map === map) clearPoints.push({ x: n.x, y: n.y }); });
-    st.monsters.forEach((m: any) => { if (m.map === map) clearPoints.push({ x: m.x, y: m.y }); });
-    const onPath = (x: number, y: number) => (theme === 'sect' || theme === 'cave') && (Math.abs(x - 800) < 105 || Math.abs(y - 606) < 88);
-    const isClear = (x: number, y: number, pad = 115) => !onPath(x, y) && !isWet(theme, x, y) && clearPoints.every(p => Math.hypot(p.x - x, p.y - y) >= pad);
-    const placeCover = (x: number, y: number, key: string, scale: number) => {
-      const o = this.lazyImg(x, y, key === 'rock' ? 'village/rock' : key).setOrigin(0.5, 1).setScale(scale).setDepth(depthAt(y - FOOT)).setData('cover', true);
-      this.worldObjects.push(o);
-      return o;
-    };
-
-    let seed = map.length * 7919 + 13;
-    const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
-
-    if (theme === 'sect') {
-      // Cửu Tiêu Tông: bố cục sân đá đối xứng theo mẫu gọn gàng của Sơn Thôn.
-      placeCover(800, 210, 'gate', 0.9);
-      placeCover(420, 310, 'pavilion', 0.72);
-      placeCover(1180, 310, 'pavilion', 0.72);
-      for (const [x, y] of [[680, 290], [920, 290], [680, 680], [920, 680], [680, 900], [920, 900]] as const) {
-        if (isClear(x, y, 70)) placeCover(x, y, 'lantern', 0.34);
-      }
-      if (isClear(620, 490, 90)) placeCover(620, 490, 'stele', 0.42);
-      if (isClear(980, 490, 90)) placeCover(980, 490, 'furnace', 0.42);
-      for (let x = 60; x <= 1540; x += 96) {
-        if (Math.abs(x - 800) > 150) {
-          placeCover(x, 120 + (x % 24), x % 192 === 0 ? 'tree-peach' : 'tree-pine', 0.56);
-          placeCover(x, 1055, x % 192 === 0 ? 'bamboo' : 'tree-pine', 0.56);
-        }
-      }
-      for (let y = 200; y <= 980; y += 110) {
-        if (isClear(65, y, 100)) placeCover(65, y, y % 220 === 0 ? 'bamboo' : 'tree-pine', 0.55);
-        if (isClear(1535, y, 100)) placeCover(1535, y, y % 220 === 0 ? 'tree-peach' : 'tree-pine', 0.55);
-      }
-      for (let i = 0; i < 16; i++) {
-        const px = 140 + rnd() * 1320, py = 140 + rnd() * 820;
-        if (isClear(px, py, 95)) this.worldObjects.push(this.lazyImg(px, py, i % 2 ? 'flowers' : 'herbs').setDepth(-1.6).setScale(0.24));
-      }
-    } else if (theme === 'sea') {
-      // Huyết Hải: bãi cát + mặt biển viền + đá/thuyền, không có tre hay hoa đào.
-      for (let i = 0; i < 18; i++) {
-        const x = 100 + rnd() * 1400, y = 160 + rnd() * 800;
-        if (isClear(x, y, 120)) placeCover(x, y, i % 4 === 0 ? 'stele' : 'rock', 0.45 + rnd() * 0.2);
-      }
-      for (const [x, y] of [[360, 150], [1290, 1010]] as const) placeCover(x, y, 'boat', 0.5); // afloat in the two bays
-      if (isClear(310, 340, 120)) placeCover(310, 340, 'pavilion', 0.68);
-      for (const [x, y] of [[340, 620], [1220, 420]] as const) {
-        if (isClear(x, y, 100)) placeCover(x, y, 'lantern', 0.34);
-      }
-    } else if (theme === 'cave') {
+    if (theme === 'cave') {
       for (let x = 0; x < 1600; x += 64) this.worldObjects.push(this.lazyImg(x + 32, 606, 'tile-path').setDepth(-2).setDisplaySize(64, 64));
       for (let x = 0; x < 4; x++) for (let y = 0; y < 3; y++)
         this.worldObjects.push(this.lazyImg(1088 + x * 64, 768 + y * 64, 'tile-water').setDepth(-2).setDisplaySize(64, 64));
       for (let x = 0; x < 4; x++) for (let y = 0; y < 2; y++)
         this.worldObjects.push(this.lazyImg(224 + x * 64, 832 + y * 64, 'tile-farm').setDepth(-2).setDisplaySize(64, 64));
-      placeCover(800, 310, 'house', 0.85);
-      placeCover(1180, 860, 'bridge', 0.72);
-      for (const [x, y] of [[1020, 740], [1340, 740], [1020, 960], [1340, 960]] as const) placeCover(x, y, 'tree-willow', 0.58);
-      for (let i = 0; i < 12; i++) {
-        const x = 90 + rnd() * 1420, y = 130 + rnd() * 840;
-        if (isClear(x, y, 130)) placeCover(x, y, i % 3 === 0 ? 'tree-peach' : 'bamboo', 0.52);
-      }
-    } else {
-      // Các map còn lại: chọn đạo cụ đúng chủ đề, thưa và thoáng quanh bãi quái/NPC.
-      const propsByTheme: Record<string, string[]> = {
-        tuyetvuc: ['tree-pine', 'rock'],
-        chutuoc: ['tree-autumn', 'rock'],
-        battlefield: ['tree-autumn', 'rock', 'stele'],
-        tiencuong: ['stele', 'rock', 'lantern'],
-      };
-      const props = isCosmic ? ['stele', 'rock', 'lantern'] : (propsByTheme[theme] || ['tree-pine', 'rock']);
-      if (isCosmic) {
-        for (let i = 0; i < 4; i++) {
-          const isl = this.lazyImg(200 + i * 400, 120 + (i % 2) * 50, 'island').setDepth(-0.6).setScale(0.48).setAlpha(0.88);
-          this.worldObjects.push(isl);
-          this.ambient.add({ targets: isl, y: isl.y + 14, duration: 2800 + i * 350, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-        }
-      }
-      // Viền thưa ngoài mép để định khung bản đồ mà không chắn tầm nhìn.
-      for (let x = 90; x <= 1510; x += 150) {
-        if (isClear(x, 125, 110)) placeCover(x, 125, props[Math.floor(rnd() * props.length)], 0.52);
-        if (isClear(x, 1055, 110)) placeCover(x, 1055, props[Math.floor(rnd() * props.length)], 0.52);
-      }
-      for (let y = 240; y <= 940; y += 170) {
-        if (isClear(70, y, 110)) placeCover(70, y, props[Math.floor(rnd() * props.length)], 0.5);
-        if (isClear(1530, y, 110)) placeCover(1530, y, props[Math.floor(rnd() * props.length)], 0.5);
-      }
-      // Ít điểm nhấn nội địa, đảm bảo không che quái/NPC/cổng.
-      let placed = 0;
-      for (let i = 0; i < 36 && placed < 4; i++) {
-        const x = 160 + rnd() * 1280, y = 180 + rnd() * 760;
-        if (!isClear(x, y, 150)) continue;
-        placeCover(x, y, props[Math.floor(rnd() * props.length)], 0.44 + rnd() * 0.12);
-        placed++;
-      }
-      if (isClear(800, 320, 140) && !isCosmic && theme !== 'tuyetvuc') placeCover(800, 320, 'pavilion', 0.68);
+    }
+    if (isCosmic) for (let i = 0; i < 4; i++) {
+      const isl = this.lazyImg(200 + i * 400, 120 + (i % 2) * 50, 'island').setDepth(-0.6).setScale(0.48).setAlpha(0.88);
+      this.worldObjects.push(isl);
+      this.ambient.add({ targets: isl, y: isl.y + 14, duration: 2800 + i * 350, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    }
+    // The same list tells the server what blocks the way (design/vat-can.mjs), so what stands here is what stops people.
+    const alive = new Set([...REGIONS[theme].folk, ...REGIONS[theme].animals]);
+    for (const [key, x, y, scale] of SCENERY[map.startsWith('bicanh:') ? 'bicanh' : theme]) {
+      if (alive.has(key)) {
+        const img = this.lazyImg(x, y - 123 * scale, key).setScale(scale).setDepth(depthAt(y - FOOT)).setData('shadow', true); // figures are 246 px high
+        this.worldObjects.push(img); this.idlers.push({ img, art: key, from: x * 7 % 1000 });
+      } else if (key === 'flowers' || key === 'herbs') this.worldObjects.push(this.lazyImg(x, y, key).setDepth(-1.6).setScale(scale));
+      else this.worldObjects.push(this.lazyImg(x, y, key).setOrigin(0.5, 1).setScale(scale).setDepth(depthAt(y - FOOT)).setData('cover', true));
     }
 
-    // Everything else that belongs to the region: homes, trees, people, spirit animals (region.ts).
-    for (const { key, x, y, scale, covers } of dress(theme, clearPoints, (x, y) => !onPath(x, y) && !isWet(theme, x, y))) {
-      if (covers) { placeCover(x, y, key, scale); continue; }
-      const img = this.lazyImg(x, y - 123 * scale, key).setScale(scale).setDepth(depthAt(y - FOOT)).setData('shadow', true); // figures are 246 px high
-      this.worldObjects.push(img); this.idlers.push({ img, art: key, from: x * 7 % 1000 });
-    }
-
+    let seed = map.length * 7919 + 13;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
     // Hiệu ứng hạt nhẹ đúng không khí từng bản đồ (không lạm dụng cánh hoa/cầu vồng ở mọi nơi).
     const moteColor = theme === 'tuyetvuc' ? 0xffffff : theme === 'chutuoc' ? 0xff9a4a
       : theme === 'sea' ? 0xff7088 : theme === 'battlefield' ? 0xffc478 : isCosmic ? 0x9be7ff : 0xffe9a8;

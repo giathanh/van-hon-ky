@@ -1,6 +1,7 @@
-// Where characters may walk: rivers, lakes and seas stop them, bridges carry them over. Pure rules shared by both sides,
+// Where characters may walk: water, houses, trees and other standing things stop them, bridges carry them over water. Pure rules shared by both sides,
 // so the client predicts exactly what the room decides. Positions are those of Player.x/y, the middle of a figure.
 import { baseMap } from './farm-rules.js';
+import { SCENERY, SOLID } from './scenery.js';
 import { WATER_CELLS } from './water-map.js';
 
 export type Point = { x: number; y: number };
@@ -8,11 +9,12 @@ const CELL = 10, COLS = 160, ROWS = 110;
 /** A figure is drawn 42 px above its feet, and it is the feet that get wet. */
 const FEET = 42;
 const AREA = { left: 40, right: 1560, top: 40, bottom: 1060 };
-const START: Point = { x: 800, y: 620 }; // dry on every map (test/ground.test.mjs)
-const STRIDE = 5; // shorter than a cell, so no step jumps over water
-/** Straight on, else along the shore. None of them leads backwards, so nobody trembles in a corner. */
+const START: Point = { x: 800, y: 620 }; // free on every map (test/terrain.test.mjs)
+const STRIDE = 5; // shorter than a cell, so no step jumps over an obstacle
+/** Straight on, else along the edge. None of them leads backwards, so nobody trembles in a corner. */
 const TURNS = [0, Math.PI / 6, -Math.PI / 6, Math.PI / 3, -Math.PI / 3];
 
+const MIN_RADIUS = 7.5; // reaches the middle of a cell wherever the ellipse lies
 const SIDESTEPS = [4, 8, 12, -4, -8, -12]; // enough to get round the corner of a cell
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -23,18 +25,33 @@ const cellOf = (p: Point) => rowOf(p.y) * COLS + colOf(p.x);
 const centreOf = (cell: number): Point => inArea({ x: (cell % COLS + 0.5) * CELL, y: (Math.floor(cell / COLS) + 0.5) * CELL - FEET });
 
 const grounds = new Map<string, Uint8Array>();
-/** 1 for each cell that can be reached on foot. Banks that no bridge leads to count as closed. Undefined for maps without water. */
+/** 1 for each cell under water or under the base of something that stands there. */
+function closedCells(name: string): Uint8Array {
+  const closed = new Uint8Array(COLS * ROWS);
+  if (Object.hasOwn(WATER_CELLS, name)) WATER_CELLS[name].forEach((row, r) => {
+    for (let c = 0; c < COLS; c++) if (parseInt(row[c >> 2], 16) & (8 >> (c & 3))) closed[r * COLS + c] = 1;
+  });
+  for (const [art, x, foot, scale, mirrored] of SCENERY[name]) for (const [offset, half, depth, lift] of SOLID[art] ?? []) {
+    const cx = x + (mirrored ? -offset : offset) * scale, front = foot - lift * scale, cy = front - depth / 2 * scale;
+    const rx = Math.max(half * scale, MIN_RADIUS), ry = Math.max(depth / 2 * scale, MIN_RADIUS); // a thin post still fills a cell
+    // Round at the back, straight at the front down to the foot line: whoever stands beside it is drawn in front of it, not behind the wall.
+    for (let r = Math.max(0, Math.floor((cy - ry) / CELL)); r < Math.min(ROWS, front / CELL); r++)
+      for (let c = Math.max(0, Math.floor((cx - rx) / CELL)); c <= Math.min(COLS - 1, (cx + rx) / CELL); c++)
+        if (((c + 0.5) * CELL - cx) ** 2 / rx ** 2 + Math.min(0, (r + 0.5) * CELL - cy) ** 2 / ry ** 2 <= 1) closed[r * COLS + c] = 1;
+  }
+  return closed;
+}
+/** 1 for each cell that can be reached on foot. Banks that no bridge leads to and gaps nobody fits into count as closed. Undefined for unknown maps. */
 function groundOf(map: string): Uint8Array | undefined {
-  const name = baseMap(map);
-  if (!Object.hasOwn(WATER_CELLS, name)) return undefined;
+  const name = map.startsWith('bicanh:') ? 'bicanh' : baseMap(map); // every secret realm looks the same
   const known = grounds.get(name); if (known) return known;
-  const wet = WATER_CELLS[name], open = new Uint8Array(COLS * ROWS), queue = [cellOf(START)];
+  if (!Object.hasOwn(SCENERY, name)) return undefined;
+  const closed = closedCells(name), open = new Uint8Array(COLS * ROWS), queue = [cellOf(START)];
   const left = colOf(AREA.left), right = colOf(AREA.right), top = rowOf(AREA.top), bottom = rowOf(AREA.bottom);
   open[queue[0]] = 1;
   for (const cell of queue) for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const c = cell % COLS + dc, r = Math.floor(cell / COLS) + dr, next = r * COLS + c;
-    if (c < left || c > right || r < top || r > bottom || open[next]) continue;
-    if (parseInt(wet[r][c >> 2], 16) & (8 >> (c & 3))) continue;
+    if (c < left || c > right || r < top || r > bottom || open[next] || closed[next]) continue;
     open[next] = 1; queue.push(next);
   }
   grounds.set(name, open);
@@ -43,7 +60,7 @@ function groundOf(map: string): Uint8Array | undefined {
 
 export const canStand = (map: string, p: Point) => { const open = groundOf(map); return !open || open[cellOf(p)] === 1; };
 
-/** The point itself when it is dry, otherwise the closest dry one. */
+/** The point itself when somebody can stand there, otherwise the closest one where that is so. */
 export function nearestGround(map: string, p: Point): Point {
   const open = groundOf(map), at = inArea(p);
   if (!open || open[cellOf(at)]) return at;
@@ -57,7 +74,7 @@ export function nearestGround(map: string, p: Point): Point {
   return found;
 }
 
-/** Walks up to `reach` px towards `to`, along the shore where water is in the way, and stops where it cannot get closer. */
+/** Walks up to `reach` px towards `to`, along the edge of what is in the way, and stops where it cannot get closer. */
 export function walk(map: string, from: Point, to: Point, reach: number): Point {
   const open = groundOf(map), goal = inArea(to);
   let at = nearestGround(map, from), left = reach;
@@ -90,7 +107,7 @@ function isStraight(open: Uint8Array, a: Point, b: Point) {
 }
 
 const AROUND = [[1, 0, 5], [-1, 0, 5], [0, 1, 5], [0, -1, 5], [1, 1, 7], [1, -1, 7], [-1, 1, 7], [-1, -1, 7]] as const; // 7/5 stands for the diagonal
-/** Neighbours that can be entered; a diagonal needs both cells beside it, so no path cuts a wet corner. */
+/** Neighbours that can be entered; a diagonal needs both cells beside it, so no path cuts a corner. */
 function* exits(open: Uint8Array, cell: number): Generator<[cell: number, cost: number]> {
   for (const [dc, dr, cost] of AROUND) { // the border cells are never open, so an index cannot wrap to the next row
     if (open[cell + dc + dr * COLS] && open[cell + dc] && open[cell + dr * COLS]) yield [cell + dc + dr * COLS, cost];

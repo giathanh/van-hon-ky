@@ -1,10 +1,12 @@
-// Water stops everybody and only bridges lead across, yet every place that matters can still be reached on foot.
+// Water, houses and trees stop everybody and only bridges lead across water, yet every place that matters can still be reached on foot.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAPS, MONSTERS, NPCS, PORTALS } from '../dist-server/world.js';
+import { DUNGEON, MAPS, MONSTERS, NPCS, PORTALS } from '../dist-server/world.js';
 import { PLACES } from '../dist-server/village-life.js';
 import { canStand, headFor, nearestGround, walk } from '../dist-server/terrain.js';
-import { WATER_CELLS } from '../dist-server/water-map.js';
+import { SCENERY, SOLID } from '../dist-server/scenery.js';
+import { PENS, PLOTS } from '../dist-server/farm-rules.js';
+import { layout, solids } from '../design/vat-can.mjs';
 import { WalkTarget } from '../src/client/walk-target.ts';
 import { boot, sleep, waitFor } from './helpers.mjs';
 
@@ -26,11 +28,14 @@ function travel(map, from, to, reach = 4) {
 }
 
 test('gates, arrivals, people and monsters of every map can be reached from the spawn point', () => {
-  for (const map of Object.keys(MAPS)) {
+  for (const map of [...Object.keys(MAPS), 'bicanh:x']) {
     const places = [...PORTALS, ...NPCS, ...MONSTERS].filter((o) => o.map === map).concat(PORTALS.filter((p) => p.to === map).map((p) => ({ x: p.tx, y: p.ty })));
     if (map === 'village') places.push(...Object.values(PLACES).map(([x, y]) => feet(x, y)));
+    if (map === 'nongtrai') places.push(...[...PLOTS, ...Object.values(PENS)].map(({ x, y }) => feet(x, y)));
+    if (map === 'bicanh:x') places.push(DUNGEON.arrival, ...DUNGEON.monsters);
+    assert.ok(canStand(map, { x: 800, y: 620 }), `${map}: spawn`);
     for (const { x, y } of places) {
-      assert.ok(canStand(map, { x, y }), `${map} ${x},${y} is in the water`);
+      assert.ok(canStand(map, { x, y }), `${map} ${x},${y} is blocked`);
       const end = travel(map, { x: 800, y: 620 }, { x, y }).at(-1);
       assert.ok(Math.hypot(end.x - x, end.y - y) < 1e-6, `${map} ${x},${y}`);
     }
@@ -45,11 +50,11 @@ test('Sơn Thôn: the banks meet on the bridge and nowhere else', () => {
     assert.ok(crossing.length && crossing.every(onBridge), 'crossed beside the bridge');
   }
   // With the bridge taken away no cell of the south bank is connected to the north any more.
-  const wet = (c, r) => (c >= 76 && c < 84 && r >= 90 && r < 101) || (parseInt(WATER_CELLS.village[r][c >> 2], 16) & (8 >> (c & 3)));
+  const shut = (c, r) => (c >= 76 && c < 84 && r >= 90 && r < 101) || !canStand('village', feet(c * 10 + 5, r * 10 + 5));
   const seen = new Set(['80,66']);
   for (const cell of seen) {
     const [c, r] = cell.split(',').map(Number);
-    for (const [x, y] of [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]]) if (x >= 4 && x <= 156 && y >= 8 && y < 110 && !wet(x, y)) seen.add(`${x},${y}`);
+    for (const [x, y] of [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]]) if (x >= 4 && x <= 156 && y >= 8 && y < 110 && !shut(x, y)) seen.add(`${x},${y}`);
   }
   assert.ok(!seen.has('96,103'), 'there is a way around the bridge');
 });
@@ -69,11 +74,32 @@ test('along a slanted shore the hero slides on instead of sticking', () => {
   assert.ok(at.x > 1250 && canStand('village', at), JSON.stringify(at));
 });
 
-test('a click on a lake leads to its shore; maps without water stay as they were', () => {
+test('scenery.ts was written again after the last change of the layout or of a sprite (node design/vat-can.mjs)', () => {
+  const maps = layout();
+  assert.deepEqual(SCENERY, maps);
+  assert.deepEqual(SOLID, solids(maps));
+});
+
+test('nobody walks through a house or a trunk, but people pass behind roofs and under crowns', () => {
+  for (const [map, rows] of Object.entries(SCENERY)) for (const [key, x, foot, scale] of rows) {
+    if (x < 60 || x > 1540 || foot > 1050 || foot < 200) continue; // the rim of the map
+    const base = SOLID[key]; if (!base || base.length > 1) continue;
+    const [offset, half, depth] = base[0], cx = x + offset * scale;
+    assert.ok(!canStand(map, feet(cx, foot - depth * scale / 2)), `${map}: ${key} at ${x},${foot} is not solid`);
+    if (!/building|house|pavilion/.test(key)) continue;
+    let at = nearestGround(map, feet(cx, foot + 30)); // straight at the front door
+    for (let i = 0; i < 100; i++) at = walk(map, at, { x: at.x, y: at.y - 4 }, 4);
+    assert.ok(canStand(map, at) && at.y + FEET >= foot - 1e-6, `${map}: ${key} at ${x},${foot} lets people in at ${at.x},${at.y + FEET}`);
+  }
+  const [, x, foot, scale] = SCENERY.village.find(([key]) => key === 'village/tree4-10'); // the banyan on the square
+  assert.ok(canStand('village', feet(x + 80 * scale, foot - 20)), 'the crown must not block');
+});
+
+test('a click on a lake leads to its shore; an unknown map has no obstacles', () => {
   const shore = nearestGround('village', feet(1255, 902));
   assert.ok(canStand('village', shore) && Math.hypot(shore.x - 1255, shore.y + FEET - 902) < 120);
-  assert.deepEqual(walk('nongtrai:abc', { x: 100, y: 100 }, { x: 130, y: 140 }, 25), { x: 115, y: 120 });
-  assert.deepEqual(walk('bicanh:x', { x: 100, y: 100 }, { x: -50, y: 100 }, 500), { x: 40, y: 100 });
+  assert.deepEqual(walk('nowhere', { x: 100, y: 100 }, { x: 130, y: 140 }, 25), { x: 115, y: 120 });
+  assert.deepEqual(walk('nowhere', { x: 100, y: 100 }, { x: -50, y: 100 }, 500), { x: 40, y: 100 });
   assert.ok(canStand('__proto__', { x: 800, y: 620 }));
 });
 
