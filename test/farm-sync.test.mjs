@@ -40,3 +40,23 @@ test('an answer with nothing invalidating it is applied', async () => {
   assert.deepEqual(sync.farm, farmOf('mine'));
   assert.ok(sync.skew > 4000);
 });
+
+test('an older overlapping refresh() does not overwrite a newer one', async () => {
+  const sync = new FarmSync(), first = late(), second = late();
+  const p1 = sync.refresh(() => first.promise);
+  const p2 = sync.refresh(() => second.promise);
+  second.done({ farm: farmOf('newer'), now: Date.now() });
+  assert.equal(await p2, true);
+  first.done({ farm: farmOf('older'), now: Date.now() });
+  assert.equal(await p1, false);
+  assert.deepEqual(sync.farm, farmOf('newer'));
+});
+
+test('an older in-flight refresh() does not overwrite a completed apply()', async () => {
+  const sync = new FarmSync(), slow = late();
+  const pending = sync.refresh(() => slow.promise);
+  assert.equal(sync.apply({ farm: farmOf('mutated'), now: Date.now() }), true);
+  slow.done({ farm: farmOf('stale snapshot'), now: Date.now() });
+  assert.equal(await pending, false);
+  assert.deepEqual(sync.farm, farmOf('mutated'));
+});
