@@ -10,7 +10,7 @@ Giai đoạn hiện tại: **thiết kế nền tảng** – không lập trình
 ## 1. Cấu trúc thư mục
 
 ```text
-story/
+docs/story/
 ├── README.md                  ← file này: quy ước, schema, cách build sơ đồ
 ├── registry.md                ← sổ ID gốc (mọi ID phải đăng ký ở đây)
 ├── CHANGELOG.md               ← ghi lại mọi thay đổi quy tắc đã khóa
@@ -184,7 +184,7 @@ summary: "..."
 ---
 ```
 
-Ràng buộc kiểm tra: `Σaxes + special_cost − drawback_refund = budget`; mỗi trục ≤ 35% budget; trong `owners`, các chủ **cá nhân** (CHR) không được chồng thời gian. Mục `owners` có thể mang `custody: true` (chiếm giữ vật lý, chưa nhận chủ) – không tính là chủ cá nhân. Chủ là tổ chức không có ID (ví dụ "Thái Hằng Tông", "Thập Nhị Hội") ghi bằng tên trong ngoặc kép. `attune: "YYYY-MM"` là thời điểm bắt đầu đồng nhịp ở chế độ Cộng Minh, bắt buộc với người nhận cốt trong năm nghi thức Tân Ước ([world-rules §1.4](world/world-rules.md)). Khối `kit` là nguồn số liệu duy nhất của đặc năng, kỹ năng, nhược điểm: các bảng ở divine-weapons §2–§4 và mục §5, §6, §9 của file thần binh sinh từ đây bằng `node story/tools/balance-sim.mjs --write` ([power-balance §5](systems/power-balance.md)).
+Ràng buộc kiểm tra: `Σaxes + special_cost − drawback_refund = budget`; mỗi trục ≤ 35% budget; trong `owners`, các chủ **cá nhân** (CHR) không được chồng thời gian. Mục `owners` có thể mang `custody: true` (chiếm giữ vật lý, chưa nhận chủ) – không tính là chủ cá nhân. Chủ là tổ chức không có ID (ví dụ "Thái Hằng Tông", "Thập Nhị Hội") ghi bằng tên trong ngoặc kép. `attune: "YYYY-MM"` là thời điểm bắt đầu đồng nhịp ở chế độ Cộng Minh, bắt buộc với người nhận cốt trong năm nghi thức Tân Ước ([world-rules §1.4](world/world-rules.md)). Khối `kit` là nguồn số liệu duy nhất của đặc năng, kỹ năng, nhược điểm: các bảng ở divine-weapons §2–§4 và mục §5, §6, §9 của file thần binh sinh từ đây bằng `node docs/story/tools/balance-sim.mjs --write` ([power-balance §5](systems/power-balance.md)).
 
 ### 3.4. Chương (`type: chapter`)
 
@@ -254,14 +254,14 @@ Ngoài mục 1 (Thông tin cơ bản) – vốn được sinh từ frontmatter �
 ## 5. Build sơ đồ & kiểm tra
 
 ```bash
-node story/tools/build-map.mjs          # kiểm tra + sinh visualization/story-map.html, graph.json và 3 bảng tổng hợp trong relationships/
-node story/tools/build-map.mjs --check  # chỉ kiểm tra, in báo cáo lỗi/cảnh báo; mã thoát 1 khi có lỗi (cảnh báo không đổi mã thoát), 2 khi tham số sai
-node story/tools/build-map.mjs --check --all  # in đủ mọi mục thay vì 12 mục đầu mỗi loại
-node story/tools/balance-sim.mjs        # mô phỏng cân bằng 12 Nguyên Cốt, tiêu chí (a)–(g), (budget) và (luật); mã thoát 1 nếu trượt hoặc dữ liệu sai, 2 khi tham số sai
-node story/tools/balance-sim.mjs --tier bao     # 11 dòng binh khí tông môn ở cấp đó (linh, bao hoặc thanh)
-node story/tools/balance-sim.mjs --candidate <file.json> # kiểm thiết kế mới (mẫu ở tools/examples/)
-node story/tools/balance-sim.mjs --write       # sinh lại các khối <!-- sinh:… --> từ frontmatter, rồi mô phỏng mọi cấp; mã thoát 1 nếu còn binh khí trượt tiêu chí hoặc khối thiếu, lạ, trùng tên
-node story/tools/balance-sim.mjs --check-docs  # chỉ báo khối sinh lệch nguồn, thiếu, lạ hoặc trùng tên; mã thoát 1 nếu có
+node docs/story/tools/build-map.mjs          # kiểm tra + sinh visualization/story-map.html, graph.json và 3 bảng tổng hợp trong relationships/
+node docs/story/tools/build-map.mjs --check  # chỉ kiểm tra, in báo cáo lỗi/cảnh báo; mã thoát 1 khi có lỗi (cảnh báo không đổi mã thoát), 2 khi tham số sai
+node docs/story/tools/build-map.mjs --check --all  # in đủ mọi mục thay vì 12 mục đầu mỗi loại
+node docs/story/tools/balance-sim.mjs        # mô phỏng cân bằng 12 Nguyên Cốt, tiêu chí (a)–(g), (budget) và (luật); mã thoát 1 nếu trượt hoặc dữ liệu sai, 2 khi tham số sai
+node docs/story/tools/balance-sim.mjs --tier bao     # 11 dòng binh khí tông môn ở cấp đó (linh, bao hoặc thanh)
+node docs/story/tools/balance-sim.mjs --candidate <file.json> # kiểm thiết kế mới (mẫu ở tools/examples/)
+node docs/story/tools/balance-sim.mjs --write       # sinh lại các khối <!-- sinh:… --> từ frontmatter, rồi mô phỏng mọi cấp; mã thoát 1 nếu còn binh khí trượt tiêu chí hoặc khối thiếu, lạ, trùng tên
+node docs/story/tools/balance-sim.mjs --check-docs  # chỉ báo khối sinh lệch nguồn, thiếu, lạ hoặc trùng tên; mã thoát 1 nếu có
 ```
 
 Thư mục `tools/`: `build-map.mjs` (parser, kiểm tra, sinh sơ đồ), `balance-sim.mjs` (mô phỏng cân bằng và sinh bảng số), `lib/frontmatter.mjs` (bộ đọc frontmatter dùng chung), `examples/` (file mẫu cho `--candidate`), `story-map.template.html` (khuôn sơ đồ).
@@ -282,7 +282,7 @@ Sơ đồ **luôn được sinh từ frontmatter** – không chỉnh tay file H
 
 **Sơ đồ** có bốn góc nhìn (Trọng tâm, Cốt truyện, Thế lực, Quan hệ) và tab Dòng thời gian. Bộ lọc **Thời kỳ** (kỷ hoặc chương) dùng chung cho mọi góc nhìn và tab Dòng thời gian. Các nút Loại và nhóm nằm trong nút **Bộ lọc** cạnh ô Thời kỳ; nút này ghi số mục đang ẩn. Lựa chọn **Loại** cũng được giữ khi đổi góc nhìn, nhưng mỗi góc nhìn chỉ lọc các loại có nút ở đó: Trọng tâm mọi loại, Cốt truyện nhân vật, Thế lực nhân vật và thần binh, Dòng thời gian các bên tham gia; Quan hệ không lọc theo loại. Màn hình cảm ứng: kéo một ngón để di chuyển, chụm hai ngón để phóng. Sự kiện ảnh hưởng nhiều tuyến truyện (≥ 3 thế lực hoặc ≥ 6 nhân vật tham gia, cờ `multi` trong graph.json) được đánh dấu ★. Cạnh sở hữu thần binh mang cờ `custody`/`anomaly` nên sơ đồ phân biệt nhận chủ, sở hữu, chiếm giữ và nơi thất lạc; ở góc nhìn Thế lực, thần binh nằm ở phe đang sở hữu hợp lệ cuối truyện, chủ không có ID (Thập Nhị Hội) có vòng riêng.
 
-Script **không** kiểm logic cốt truyện, động cơ nhân vật, cân bằng của đặc năng hay nội dung văn bản. Cân bằng thần binh và binh khí dòng tông được kiểm riêng bằng `node story/tools/balance-sim.mjs` (mô phỏng phi tuyến; `--tier`, `--candidate` cho thiết kế mới; [power-balance §5](systems/power-balance.md)). "0 lỗi" là điều kiện cần, không phải bằng chứng không có mâu thuẫn; mọi thay đổi lớn vẫn cần review đọc chéo.
+Script **không** kiểm logic cốt truyện, động cơ nhân vật, cân bằng của đặc năng hay nội dung văn bản. Cân bằng thần binh và binh khí dòng tông được kiểm riêng bằng `node docs/story/tools/balance-sim.mjs` (mô phỏng phi tuyến; `--tier`, `--candidate` cho thiết kế mới; [power-balance §5](systems/power-balance.md)). "0 lỗi" là điều kiện cần, không phải bằng chứng không có mâu thuẫn; mọi thay đổi lớn vẫn cần review đọc chéo.
 
 ---
 

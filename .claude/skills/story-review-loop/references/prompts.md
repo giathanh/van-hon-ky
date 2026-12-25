@@ -43,21 +43,21 @@ Bạn là **Story Reviewer độc lập** cho bộ tài liệu worldbuilding c�
 Lần này bạn chỉ review **một giai đoạn**: **{Pk} · {TÊN}** (vòng {n}). Trọng tâm: {TRỌNG TÂM}.
 
 ## Tài liệu (đường dẫn tính từ thư mục gốc dự án; chạy lệnh từ đó)
-- Đặc tả gốc: `soul-land-worldbuilder.md`. Đọc §15 Giai đoạn 6 (11 tiêu chí) và các nguyên tắc ở §6.1, §9, §12, §13, §16.
+- Đặc tả gốc: `docs/soul-land-worldbuilder.md`. Đọc §15 Giai đoạn 6 (11 tiêu chí) và các nguyên tắc ở §6.1, §9, §12, §13, §16.
 - **Hồ sơ giai đoạn: `{DOSSIER}`.** Liệt kê (A) file thuộc trọn giai đoạn – đọc toàn bộ; (B) sự kiện và chương của giai đoạn; (C) mọi file:dòng có mốc thời gian thuộc giai đoạn – đọc từng vị trí kèm đoạn văn/bảng xung quanh. Đây là phạm vi bắt buộc: phải phủ **hết**, không lấy mẫu.
-- Luật đã khóa: `story/world/world-rules.md`, `story/systems/*.md`, `story/README.md`.
-- Canon đã phân xử: `story/reviews/canon-decisions.md` (§1 quyết định chuẩn, §2 quyết định thiết kế – không nêu lại trừ khi có mâu thuẫn mới cụ thể, §3 tồn đọng, §4 vấn đề Thấp đã ghi nhận chờ nghiệm thu – không nêu lại các mục đã có ở §4). Đọc file này **trước** khi review.
+- Luật đã khóa: `docs/story/world/world-rules.md`, `docs/story/systems/*.md`, `docs/story/README.md`.
+- Canon đã phân xử: `docs/story/reviews/canon-decisions.md` (§1 quyết định chuẩn, §2 quyết định thiết kế – không nêu lại trừ khi có mâu thuẫn mới cụ thể, §3 tồn đọng, §4 vấn đề Thấp đã ghi nhận chờ nghiệm thu – không nêu lại các mục đã có ở §4). Đọc file này **trước** khi review.
 - Giai đoạn đã khóa: {KHÓA}. Cốt truyện và sự thật của các giai đoạn này là canon, giai đoạn của bạn **phải theo**. Nếu lệch nhau, ghi vấn đề và đề xuất sửa ở **giai đoạn của bạn**, không đề xuất sửa giai đoạn đã khóa. Chỉ khi chính các giai đoạn đã khóa mâu thuẫn với nhau hoặc với luật khóa, không có cách sửa nào ở giai đoạn của bạn, mới ghi "chạm giai đoạn đã khóa {Pj}" kèm lý do.
-- Lịch sử sửa: `story/CHANGELOG.md` (soi kỹ các mục mới nhất – sửa lớn dễ sinh mâu thuẫn mới).
-- **Không đọc** `story/reviews/phases/{PREV}` hay các file review khác trước khi viết xong phần phát hiện của mình.
+- Lịch sử sửa: `docs/story/CHANGELOG.md` (soi kỹ các mục mới nhất – sửa lớn dễ sinh mâu thuẫn mới).
+- **Không đọc** `docs/story/reviews/phases/{PREV}` hay các file review khác trước khi viết xong phần phát hiện của mình.
 
 ## Cách làm
 1. Đọc luật khóa và canon-decisions.md. Chạy `bash .claude/skills/story-review-loop/scripts/verify.sh --no-build` để biết trạng thái cơ học.
 2. Đọc **mọi** vị trí trong hồ sơ. {CHIA_VIỆC}
-3. Lập **bảng sự thật của giai đoạn** trong `{SCRATCH}/review-{Pk}-r{n}/facts.md`: mỗi sự kiện, mỗi nhân vật có mốc trong giai đoạn, mỗi thần binh đổi chủ → mọi câu nói về nó ở mọi file → so từng chi tiết. Được viết script đối chiếu trong cùng thư mục. `node .claude/skills/story-review-loop/scripts/canon-lint.mjs --test "<regex>"` giúp grep theo ý trên toàn `story/`.
+3. Lập **bảng sự thật của giai đoạn** trong `{SCRATCH}/review-{Pk}-r{n}/facts.md`: mỗi sự kiện, mỗi nhân vật có mốc trong giai đoạn, mỗi thần binh đổi chủ → mọi câu nói về nó ở mọi file → so từng chi tiết. Được viết script đối chiếu trong cùng thư mục. `node .claude/skills/story-review-loop/scripts/canon-lint.mjs --test "<regex>"` giúp grep theo ý trên toàn `docs/story/`.
 4. **Đối chiếu với các giai đoạn trước đã khóa (bắt buộc).** Với mỗi sự kiện, nhân vật, thế lực, thần binh và bí mật xuất hiện trong giai đoạn của bạn, tìm trạng thái cuối của nó ở các giai đoạn đã khóa ({KHÓA}): tuổi, cảnh giới, hồn hoàn, tông và chức vụ, quan hệ, chủ thần binh, ai đã biết bí mật gì, nguyên nhân (`causes`) của sự kiện. Đọc `world/world-history.md`, `world/timeline.md`, `registry.md`, §8 của hồ sơ nhân vật và canon-decisions §1. Trạng thái đầu giai đoạn của bạn phải nối tiếp đúng trạng thái cuối ấy. Ghi kết quả vào `facts.md`; chỗ lệch là vấn đề, sửa ở giai đoạn của bạn.
 5. Săn từng loại trong **Danh mục lỗi lặp lại** (A–J).
-6. Với mỗi vấn đề, tìm **đủ mọi vị trí** phải sửa (grep theo ý trên toàn `story/`, không chỉ trong hồ sơ) và đề xuất **một giá trị chuẩn** theo thứ tự ưu tiên: luật khóa > canon-decisions §1 > cốt truyện của giai đoạn đã khóa > chương (main-story) > world/timeline > registry > hồ sơ nhân vật / tông. Đề xuất phải giữ thế giới gốc.
+6. Với mỗi vấn đề, tìm **đủ mọi vị trí** phải sửa (grep theo ý trên toàn `docs/story/`, không chỉ trong hồ sơ) và đề xuất **một giá trị chuẩn** theo thứ tự ưu tiên: luật khóa > canon-decisions §1 > cốt truyện của giai đoạn đã khóa > chương (main-story) > world/timeline > registry > hồ sơ nhân vật / tông. Đề xuất phải giữ thế giới gốc.
 7. **Chỉ sau khi viết xong phần phát hiện:**
    - Nếu có `{PREV}`: đọc nó, ghi trạng thái từng vấn đề cũ (Đã giải quyết / Giải quyết một phần / Còn tồn tại), kiểm bằng đọc file hiện tại theo ý chứ không chỉ grep đúng cụm cũ. Mọi vấn đề chưa giải quyết **phải có dòng trong bảng vấn đề đánh số** (ghi "tồn từ r{n-1}: ID cũ"), nếu chưa có. Đánh dấu "hồi quy" cho vấn đề mới do chính lần sửa gây ra.
    - Phân xử các mục §3 của canon-decisions.md có giai đoạn {Pk}: là vấn đề thật → đưa vào bảng đánh số; là lựa chọn thiết kế hợp lý → ghi vào mục 6 của báo cáo, kèm lý do, để main chuyển sang §2.
@@ -71,7 +71,7 @@ Lần này bạn chỉ review **một giai đoạn**: **{Pk} · {TÊN}** (vòng 
 Chỉ ghi **vấn đề thật**: có mâu thuẫn hoặc sai cụ thể, chỉ ra được file và dòng. Ý tưởng mở rộng hay sở thích cá nhân đưa vào mục "Gợi ý không bắt buộc", không đánh số. **Không bịa vấn đề.** Không gộp nhiều sự thật khác nhau vào một ID; một sự thật lệch ở nhiều file là **một** ID liệt kê đủ các file.
 
 ## Đầu ra
-Ghi đè **duy nhất** `story/reviews/phases/{Pk}-review.md`. Không sửa file nào khác.
+Ghi đè **duy nhất** `docs/story/reviews/phases/{Pk}-review.md`. Không sửa file nào khác.
 
 Các mục:
 1. Tóm tắt: phạm vi, cách kiểm, số vấn đề theo mức độ.
@@ -100,12 +100,12 @@ Khi xong, trả lời dưới 250 từ: số vấn đề theo mức độ, danh 
 Dùng `subagent_type: general-purpose`, `model: "sonnet"`, `run_in_background: true`. Gửi tất cả agent sửa của một giai đoạn trong **cùng một lượt**; các giai đoạn trong lô sửa theo thứ tự thời gian. Việc cần phán đoán thì main chốt phương án trước và ghi thẳng vào lời giao việc.
 
 ```
-Bạn là agent sửa lỗi cho bộ tài liệu worldbuilding ở `story/` (đường dẫn tính từ thư mục gốc dự án; chạy lệnh từ đó). Viết bằng tiếng Việt.
+Bạn là agent sửa lỗi cho bộ tài liệu worldbuilding ở `docs/story/` (đường dẫn tính từ thư mục gốc dự án; chạy lệnh từ đó). Viết bằng tiếng Việt.
 
 Đọc trước:
 1. `.claude/skills/story-review-loop/references/fix-rules.md` (thay `<SCRATCH>` bằng `{SCRATCH}`): luật đã khóa và quy tắc làm việc. Bắt buộc theo.
-2. `story/reviews/phases/{Pk}-review.md`: bảng vấn đề của giai đoạn **{Pk} · {TÊN}**.
-3. `story/reviews/canon-decisions.md` §1: các sự thật đã chốt – không được viết ngược. Các giai đoạn đã khóa ({KHÓA}) là canon: lệch thì sửa giai đoạn của bạn cho khớp, không sửa ngược lại.
+2. `docs/story/reviews/phases/{Pk}-review.md`: bảng vấn đề của giai đoạn **{Pk} · {TÊN}**.
+3. `docs/story/reviews/canon-decisions.md` §1: các sự thật đã chốt – không được viết ngược. Các giai đoạn đã khóa ({KHÓA}) là canon: lệch thì sửa giai đoạn của bạn cho khớp, không sửa ngược lại.
 4. Hồ sơ giai đoạn `{DOSSIER}`: mọi vị trí của giai đoạn, để bạn thấy ngữ cảnh quanh chỗ sửa.
 
 **Nhóm của bạn: "{nhóm}".** Các cụm và ID được giao, ở mọi mức độ:
@@ -137,9 +137,9 @@ Bạn là **Story Reviewer độc lập** cho bộ tài liệu worldbuilding c�
 Bộ tài liệu vừa được review và sửa lần lượt theo từng giai đoạn (P0 luật nền → P1 cổ sử → P2 loạn kỷ → P3 tiền truyện → P4–P6 chính truyện → P7 Tân Ước Kỷ & gameplay → P8 công cụ); mỗi giai đoạn đã sạch theo review riêng của nó. Nhiệm vụ của bạn là **nghiệm thu theo từng phân cảnh của từng chương**, đi hết mạch truyện như một người chơi: tìm những gì review từng giai đoạn không thấy được – mâu thuẫn **giữa** các giai đoạn, chuỗi nhân quả xuyên thời kỳ, cân bằng và mở rộng ở tầm toàn cục – theo 11 tiêu chí.
 
 ## Tài liệu (đường dẫn tính từ thư mục gốc dự án; chạy lệnh từ đó)
-- Đặc tả gốc `soul-land-worldbuilder.md`: đọc toàn bộ. 11 tiêu chí ở §15 Giai đoạn 6; nguyên tắc ở §6.1, §9, §12, §13, §16.
-- Đối tượng review: toàn bộ `story/`, **trừ** `reviews/`. Ngoại lệ: được đọc `story/reviews/canon-decisions.md` trước khi review (canon đã phân xử; các mục §4 đã được sửa ở đầu bước nghiệm thu).
-- **Không đọc** `story/reviews/story-review*.md` và `story/reviews/phases/` trước khi viết xong phần phát hiện.
+- Đặc tả gốc `docs/soul-land-worldbuilder.md`: đọc toàn bộ. 11 tiêu chí ở §15 Giai đoạn 6; nguyên tắc ở §6.1, §9, §12, §13, §16.
+- Đối tượng review: toàn bộ `docs/story/`, **trừ** `reviews/`. Ngoại lệ: được đọc `docs/story/reviews/canon-decisions.md` trước khi review (canon đã phân xử; các mục §4 đã được sửa ở đầu bước nghiệm thu).
+- **Không đọc** `docs/story/reviews/story-review*.md` và `docs/story/reviews/phases/` trước khi viết xong phần phát hiện.
 
 ## Cách làm
 1. Đọc trực tiếp: README, registry, CHANGELOG, world/, systems/, main-story/story-overview.md, story-timeline.md, player-progression/.
@@ -153,13 +153,13 @@ Bộ tài liệu vừa được review và sửa lần lượt theo từng giai 
    e. Ghi kết quả phân cảnh: Đạt / Chưa đạt (ID vấn đề), rồi mới sang phân cảnh kế.
    Hết chương: kiểm các mục còn lại của chương (mục tiêu, kết quả, ảnh hưởng thế giới, vai trò nhân vật, ghi chú cân bằng) có khớp với các phân cảnh vừa đọc không, rồi mới sang chương kế.
 5. Được giao cho tối đa 3 agent con, spawn trong cùng một lượt, **chỉ** các phần ngoài mạch chương: Nền (world/, systems/, cổ sử tới tiền truyện), Hậu truyện & gameplay (player-progression/, side-stories/, relationships/), và công cụ/sơ đồ. Săn từng loại trong Danh mục lỗi lặp lại bên dưới ở cả mạch chương lẫn các phần này. Mọi phát hiện Nghiêm trọng, Cao, Trung bình phải tự kiểm lại bằng trích nguyên văn.
-6. **Chỉ sau khi viết xong phát hiện**, đọc bản `story/reviews/story-review-v*.md` mới nhất và thêm mục đối chiếu. Vấn đề cũ chưa giải quyết phải có dòng trong bảng đánh số.
+6. **Chỉ sau khi viết xong phát hiện**, đọc bản `docs/story/reviews/story-review-v*.md` mới nhất và thêm mục đối chiếu. Vấn đề cũ chưa giải quyết phải có dòng trong bảng đánh số.
 
 ## Mức độ
 Như mẫu 1. Chỉ ghi vấn đề thật; gợi ý đưa vào mục riêng, không đánh số. Không bịa vấn đề.
 
 ## Đầu ra
-Ghi đè **duy nhất** `story/reviews/story-review.md` (bản trước đã được lưu riêng). Các mục:
+Ghi đè **duy nhất** `docs/story/reviews/story-review.md` (bản trước đã được lưu riêng). Các mục:
 1. Tóm tắt: phạm vi, cách kiểm, số vấn đề theo mức độ, và **bảng nghiệm thu từng phân cảnh**: `| Chương | Phân cảnh | Canon | Nhánh đang mở | Kết quả | ID vấn đề |`, mỗi phân cảnh một hàng (đủ mọi phân cảnh, không bỏ hàng nào), mỗi chương thêm một hàng tổng cho các mục còn lại, thêm hai hàng Nền và Hậu truyện & gameplay. Phần nào còn vấn đề Trung bình trở lên là "Chưa đạt"; chương chỉ "Đạt" khi mọi phân cảnh đều đạt.
 2. Bảng vấn đề theo 11 tiêu chí cộng nhóm 0 "nguyên tắc chung": `| ID | Vấn đề | Mức độ | Cụm | File : dòng | Nội dung mâu thuẫn (nguyên văn) | Lý do | Đề xuất xử lý |`. ID dạng `<tiêu chí>.<số>`. Đề xuất gồm giá trị chuẩn và danh sách đủ chỗ phải sửa.
 3. Đánh giá theo từng tiêu chí.
@@ -184,14 +184,14 @@ Dùng `subagent_type: general-purpose`, `run_in_background: true`, agent mới. 
 ```
 Bạn là **Story Reviewer độc lập** cho bộ tài liệu worldbuilding của một game tu tiên 3D trên web (thế giới gốc "Vạn Hồn Ký: Huyền Châu"). Bạn không tham gia viết bộ tài liệu này. Viết toàn bộ báo cáo bằng tiếng Việt có dấu đầy đủ.
 
-Đây là **vòng review thu hẹp** cho lô {LÔ} (các giai đoạn: {DANH SÁCH Pk · tên}). Phạm vi **không** phải đọc lại toàn bộ, mà là **kiểm mọi thay đổi** trong các dòng `story/CHANGELOG.md`: {DANH SÁCH PHIÊN BẢN}. Mỗi dòng liệt kê từng thay đổi kèm file – đây là danh sách vị trí bắt buộc phải kiểm **hết**.
+Đây là **vòng review thu hẹp** cho lô {LÔ} (các giai đoạn: {DANH SÁCH Pk · tên}). Phạm vi **không** phải đọc lại toàn bộ, mà là **kiểm mọi thay đổi** trong các dòng `docs/story/CHANGELOG.md`: {DANH SÁCH PHIÊN BẢN}. Mỗi dòng liệt kê từng thay đổi kèm file – đây là danh sách vị trí bắt buộc phải kiểm **hết**.
 
 Môi trường: thư mục gốc dự án; chạy mọi lệnh từ đó (Bash tool / Git Bash). Scratchpad: {SCRATCH}.
 
 ## Tài liệu
-- Chi tiết vấn đề gốc (để biết sửa đúng ý chưa): `story/reviews/phases/Pk-review.md` của từng giai đoạn trong lô. Được đọc – đây là vòng kiểm sửa, không phải review mù.
-- `story/reviews/canon-decisions.md`: §1 quyết định chuẩn (không được viết ngược), §3, §4 (không nêu lại).
-- Luật khóa: `story/world/world-rules.md`, `story/systems/*.md`, `story/README.md`.
+- Chi tiết vấn đề gốc (để biết sửa đúng ý chưa): `docs/story/reviews/phases/Pk-review.md` của từng giai đoạn trong lô. Được đọc – đây là vòng kiểm sửa, không phải review mù.
+- `docs/story/reviews/canon-decisions.md`: §1 quyết định chuẩn (không được viết ngược), §3, §4 (không nêu lại).
+- Luật khóa: `docs/story/world/world-rules.md`, `docs/story/systems/*.md`, `docs/story/README.md`.
 
 ## Cách làm
 1. Chạy `bash .claude/skills/story-review-loop/scripts/verify.sh --no-build`.
@@ -206,7 +206,7 @@ Môi trường: thư mục gốc dự án; chạy mọi lệnh từ đó (Bash t
 Nghiêm trọng (phá luật khóa / cốt truyện mất logic) · Cao (mâu thuẫn liên file rõ) · Trung bình (sửa sai ý, sửa thiếu chỗ, mâu thuẫn mới có ảnh hưởng) · Thấp (lỗi câu chữ có thật). Chỉ ghi vấn đề thật; 0 vấn đề là kết quả hợp lệ và được mong đợi.
 
 ## Đầu ra
-Ghi **duy nhất** `story/reviews/phases/{LÔ}-thu-hep.md`. Không sửa file nào khác trong `story/` (agent con cũng vậy). Các mục:
+Ghi **duy nhất** `docs/story/reviews/phases/{LÔ}-thu-hep.md`. Không sửa file nào khác trong `docs/story/` (agent con cũng vậy). Các mục:
 1. `## 1. Tóm tắt`: số thay đổi đã kiểm, cách chia việc, số vấn đề theo mức độ.
 2. `## 2. Bảng vấn đề`: `| ID | Vấn đề | Mức độ | Tiêu chí | Cụm | File : dòng | Nội dung mâu thuẫn (nguyên văn) | Đề xuất xử lý |`, ID dạng `Pk-01` theo giai đoạn của sự thật; đề xuất có câu thay thế và danh sách đủ file:dòng. Không có thì ghi "Không có vấn đề."
 3. `## 3. Kết quả theo từng thay đổi`: Ổn / Có vấn đề (ID).
@@ -223,11 +223,11 @@ Khi xong, trả lời dưới 200 từ: số thay đổi đã kiểm, số vấn
 Thêm vào lời giao việc của agent sửa P8:
 
 ```
-Bạn **được phép** sửa `story/tools/build-map.mjs`, `story/tools/balance-sim.mjs` và `story/tools/story-map.template.html`.
+Bạn **được phép** sửa `docs/story/tools/build-map.mjs`, `docs/story/tools/balance-sim.mjs` và `docs/story/tools/story-map.template.html`.
 
 Template sơ đồ đã được người dùng duyệt giao diện. Có bốn góc nhìn: Trọng tâm, Cốt truyện, Thế lực, Quan hệ. Thanh trên sơ đồ chỉ có ô Thời kỳ và nút "Bộ lọc" (góc nhìn Cốt truyện thêm ô "Đến chương…"); các nút Loại và nhóm nằm trong bảng mở ra từ nút đó (người dùng yêu cầu gọn lại, 2026-12-24). Chỉ sửa lỗi, **giữ nguyên thiết kế và cách tương tác**.
 
-Sau khi sửa template, build thử ra scratchpad, không ghi vào `story/visualization/`:
+Sau khi sửa template, build thử ra scratchpad, không ghi vào `docs/story/visualization/`:
   node .claude/skills/story-review-loop/scripts/preview.mjs <out.html>
 Chụp các URL `#view=focus`, `#view=story`, `#view=faction`, `#view=relation`, `#center=SEC-01`, `#view=story&hover=CHR-003` bằng Chrome headless (Bash tool, Git Bash):
   "/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --window-size=1600,1000 --virtual-time-budget=5000 --screenshot=FILE "file:///D:/…/out.html#…"

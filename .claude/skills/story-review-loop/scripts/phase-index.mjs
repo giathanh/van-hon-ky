@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Lập "hồ sơ giai đoạn": mọi file:dòng trong story/ chạm tới khoảng thời gian của một giai đoạn
+// Lập "hồ sơ giai đoạn": mọi file:dòng trong docs/story/ chạm tới khoảng thời gian của một giai đoạn
 // (qua năm HL, EVT-### hoặc CH-xx nhắc trong dòng), cộng các file luôn thuộc trọn giai đoạn đó.
 // Reviewer và agent sửa dùng hồ sơ này để đọc ĐỦ mọi chỗ của giai đoạn, không lấy mẫu.
 //
@@ -13,7 +13,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const STORY = path.resolve('story');
+const STORY = path.resolve('docs/story');
 const { phases: PHASES } = JSON.parse(fs.readFileSync(path.join(HERE, '../references/phases.json'), 'utf8'));
 const args = process.argv.slice(2);
 const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
@@ -94,7 +94,7 @@ const label = (p) => `${p.id} · ${p.name}` + (p.lo !== undefined ? ` (${p.from}
 function dossier(p) {
   const L = [];
   L.push(`# Hồ sơ giai đoạn ${label(p)}`, '', `Trọng tâm: ${p.focus}`, '');
-  L.push('Đường dẫn tính từ `story/`. Hồ sơ sinh tự động bởi `phase-index.mjs`; đọc **mọi** vị trí dưới đây, không lấy mẫu.', '');
+  L.push('Đường dẫn tính từ `docs/story/`. Hồ sơ sinh tự động bởi `phase-index.mjs`; đọc **mọi** vị trí dưới đây, không lấy mẫu.', '');
   const scoped = all.filter((f) => inFileScope(p, f));
   if (scoped.length) {
     L.push(`## A. File thuộc trọn giai đoạn (${scoped.length}) – đọc toàn bộ`, '');

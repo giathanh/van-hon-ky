@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 // Chặn "bản cũ còn sót": mỗi sự thật đã được phân xử ghi một dòng ở bảng §1 của
-// story/reviews/canon-decisions.md, kèm regex của cách viết CŨ (sai). Script grep toàn bộ story/
+// docs/story/reviews/canon-decisions.md, kèm regex của cách viết CŨ (sai). Script grep toàn bộ docs/story/
 // và báo mọi dòng còn khớp. Đây là loại lỗi lặp nhiều nhất qua các vòng review v1–v3.
 //
 // Cách dùng (từ thư mục gốc dự án):
 //   node canon-lint.mjs                         # kiểm theo canon-decisions.md, thoát 1 nếu còn chỗ sót
 //   node canon-lint.mjs --extra a.md b.md       # kiểm thêm các bảng đề xuất (cùng định dạng) trước khi gộp
-//   node canon-lint.mjs --test "<regex>" [--allow "<regex>"]   # grep theo ý trên story/, không tính lỗi
+//   node canon-lint.mjs --test "<regex>" [--allow "<regex>"]   # grep theo ý trên docs/story/, không tính lỗi
 //   node canon-lint.mjs --list                  # in các quyết định đang có
 import fs from 'fs';
 import path from 'path';
 
-const STORY = path.resolve('story');
+const STORY = path.resolve('docs/story');
 const DEFAULT = path.join(STORY, 'reviews/canon-decisions.md');
 const args = process.argv.slice(2);
 const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
