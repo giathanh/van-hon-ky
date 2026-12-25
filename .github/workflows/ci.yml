@@ -61,3 +61,12 @@ jobs:
 
       - name: Load test (20 client join/move/chat)
         run: node test/load.mjs
+
+      - name: Upload dialogue portrait artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dialogue-portraits
+          path: |
+            design/chan-dung-mau/*.webp
+            src/client/chan-dung/*.webp
+          retention-days: 30

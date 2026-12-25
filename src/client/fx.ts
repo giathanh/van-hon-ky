@@ -1,6 +1,11 @@
 // No Phaser import here: test/fx.test.mjs loads this file directly.
 
 export const FOOT = 42; // a character's feet are this far below its centre
+export const FIGURE_SCALE = 0.34; // every figure frame is drawn at this scale, whatever pose it shows
+export const WALK_CANVAS_H = 246; // walk frames share this canvas height, feet on its bottom edge
+/** Vertical origin of a figure frame. Đạo Ảnh cast frames sit on taller canvases than walk frames, so the origin
+ *  moves to keep their feet exactly where the walk frames' feet are (WALK_CANVAS_H / 2 below the centre). */
+export const figureOriginY = (key: string, canvasH: number) => key.startsWith('cast-') && canvasH > 0 ? 1 - WALK_CANVAS_H / 2 / canvasH : 0.5;
 export const depthAt = (y: number) => 5 + y / 1000;
 
 /** Art shown where a skill lands. Fixed per weapon and skill, so a move always looks the same. */

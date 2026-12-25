@@ -1,7 +1,7 @@
 // Shows the frames of poses.ts on Phaser images, and the small effects that belong to them.
 import Phaser from 'phaser';
 import { FOOT } from './fx';
-import { CLIPS, bake, facing, frameAt, framesOf, isStill, roomFor, type Pixels, type Pose } from './poses';
+import { CLIPS, bake, facing, frameAt, frameFor, framesOf, isStill, roomFor, type Pixels, type Pose } from './poses';
 
 type Img = Phaser.GameObjects.Image;
 /** What the animator needs from the scene: lazy loading of art, and the setting for less motion. */
@@ -41,7 +41,7 @@ export class Animator {
     this.show(img, art, pose, calm ? 0 : frameAt(pose, elapsed, slow), way);
   }
   private show(img: Img, art: string, pose: Pose, i: number, way: 1 | -1) {
-    const frame = framesOf(art, pose)[i], key = frame.art ?? art, source = this.scene.resolvedTex.get(key);
+    const frame = frameFor(art, pose, i), key = frame.art ?? art, source = this.scene.resolvedTex.get(key);
     const side = facing(key), flip = side !== 0 && side !== way;
     const name = source && this.texture(source, pose, i, isStill(frame.shape) ? undefined : frame.shape, flip ? -way as 1 | -1 : way);
     if (!name) {

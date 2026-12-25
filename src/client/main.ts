@@ -13,7 +13,7 @@ import { Atlases, COMMON } from './atlas';
 import { atlasOfMap, dress } from './region';
 import { bodyPlan, castFrameAllowed, needsRepaint } from './pose-guard';
 import { Animator, GOLD, type Act, type Chore } from './animator';
-import { clipMs, type Pose } from './poses';
+import { BOSS_SLOW, clipMs, type Pose } from './poses';
 import { composeFrame } from './dressing';
 import { dressedKey, plainFrame, readDressed, wingsFor, type Dir } from './wardrobe';
 import { bodyCode, isRare, itemsOf, parseLook } from '../server/fashion-rules';
@@ -26,7 +26,7 @@ import { WEATHER_NAMES } from '../server/weather';
 import { housesAwake, placeOf } from '../server/village-life';
 import { FarmView, type FarmAction } from './farm';
 import { FARM_MAP, baseMap } from '../server/farm-rules';
-import { FOOT, HIT_FX, depthAt, flightAngle, flightMs, hitFx, walkFrame } from './fx';
+import { FIGURE_SCALE, FOOT, HIT_FX, figureOriginY, depthAt, flightAngle, flightMs, hitFx, walkFrame } from './fx';
 import { lookOfSpeaker, npcArt } from './looks';
 import { linesFor, sceneOf, type Line } from './story-lines';
 import { warmPortraits } from './portraits';
@@ -224,14 +224,14 @@ class WorldScene extends Phaser.Scene {
   applyTexture(img: Phaser.GameObjects.Image, key: string, scale?: number) {
     img.setData('wantKey', key);
     const ready = this.resolvedTex.get(key);
-    if (ready) { img.setTexture(ready).setOrigin(0.5); if (scale) img.setScale(scale); return; }
+    if (ready) { img.setTexture(ready).setOrigin(0.5, figureOriginY(key, img.height)); if (scale) img.setScale(scale); return; }
     if (this.failedTex.has(key) || PROCEDURAL_ONLY.has(key)) {
-      if (this.textures.exists(key)) { img.setTexture(key).setOrigin(0.5); if (scale) img.setScale(scale); }
+      if (this.textures.exists(key)) { img.setTexture(key).setOrigin(0.5, figureOriginY(key, img.height)); if (scale) img.setScale(scale); }
       return;
     }
     this.ensureTexture(key, texKey => {
       if (img.active && img.getData('wantKey') === key && !this.failedTex.has(key)) {
-        img.setTexture(texKey).setOrigin(0.5); if (scale) img.setScale(scale);
+        img.setTexture(texKey).setOrigin(0.5, figureOriginY(key, img.height)); if (scale) img.setScale(scale);
       }
     });
   }
@@ -652,7 +652,7 @@ class WorldScene extends Phaser.Scene {
   }
   refreshBodyFrame() { // khung đứng yên của tạo hình đang mặc (sau đổi V / hết cast / hết nộ)
     const body = this.myBody(); if (!body || this.time.now < this.rageUntil) return; // the rage shadow stays; animatePlayer() shows the outfit after it
-    this.applyTexture(body, this.lookOf((this.room!.state as any).players.get(this.room!.sessionId), true, (body as any).dir), 0.34);
+    this.applyTexture(body, this.lookOf((this.room!.state as any).players.get(this.room!.sessionId), true, (body as any).dir), FIGURE_SCALE);
   }
   sendSkill(skill: string, ask?: Ask) {
     this.stopMeditate(false);
@@ -671,7 +671,7 @@ class WorldScene extends Phaser.Scene {
     if (c && this.time.now >= this.rageUntil) this.pose(c, pose, toX === undefined ? undefined : toX < c.x ? -1 : 1);
   }
   /** Plays a pose once on a player or monster view; the same pose already running only turns around. */
-  pose(who: { act?: Act; figure?: any }, pose: Pose, way?: 1 | -1, ms = clipMs(pose), still = false) {
+  pose(who: { act?: Act; figure?: any; barW?: number }, pose: Pose, way?: 1 | -1, ms = clipMs(pose, (who.barW ?? 0) > 100 ? BOSS_SLOW : 1), still = false) {
     const { now } = this.time, running = who.act && who.act.pose === pose && now < who.act.until;
     if (running) { if (way) who.act!.way = way; return; }
     who.act = { pose, start: now, until: now + ms, way: way ?? (who.figure?.dir === 'left' ? -1 : 1), still };
@@ -695,7 +695,7 @@ class WorldScene extends Phaser.Scene {
     this.lastCastAt = this.time.now; this.castUntil = this.time.now + total * frameMs + 30;
     const form = DAO_ANH_FORMS[this.outfit.daoIdx], castId = ++this.castId, castedAs = this.outfitKey();
     for (let i = 0; i < total; i++)
-      this.time.delayedCall(i * frameMs, () => { if (body.active && castFrameAllowed({ now: this.time.now, castUntil: this.castUntil, rageUntil: this.rageUntil, meditating: this.meditating, castId, liveId: this.castId, castedAs, wearing: this.outfitKey() })) this.applyTexture(body, `cast-${form.cast}-${pose}-${frames[i % frames.length]}`, 0.36); });
+      this.time.delayedCall(i * frameMs, () => { if (body.active && castFrameAllowed({ now: this.time.now, castUntil: this.castUntil, rageUntil: this.rageUntil, meditating: this.meditating, castId, liveId: this.castId, castedAs, wearing: this.outfitKey() })) this.applyTexture(body, `cast-${form.cast}-${pose}-${frames[i % frames.length]}`, FIGURE_SCALE); });
   }
   // ---- thiền định: phím X bật/tắt, hoặc tự vào khi đứng yên lâu (xem update) ----
   /** Returns what happened, for whoever asked. */
@@ -804,9 +804,9 @@ class WorldScene extends Phaser.Scene {
     const map = (this.room!.state as any).players.get(this.room!.sessionId)?.map;
     for (const v of this.monsterViews.values()) {
       if (!v.c.visible) continue;
-      const boss = v.barW > 100, slow = boss ? 1.5 : 1;
+      const slow = v.barW > 100 ? BOSS_SLOW : 1;
       if (v.dyingAt) {
-        if (now - v.dyingAt < clipMs('death') * slow) { this.animator.play(v.img, v.mobKey, 'death', now - v.dyingAt, v.way, slow); continue; }
+        if (now - v.dyingAt < clipMs('death', slow)) { this.animator.play(v.img, v.mobKey, 'death', now - v.dyingAt, v.way, slow); continue; }
         v.dyingAt = 0; v.c.setVisible(false); this.animator.rest(v.img, v.mobKey);
         if (v.loot) this.collect(v.c.x, v.c.y);
         continue;
@@ -857,10 +857,10 @@ class WorldScene extends Phaser.Scene {
     const way = dir === 'left' ? -1 : 1; let look = this.lookOf(player, isMe, dir);
     if (!this.resolvedTex.has(look)) { // still loading: face the camera meanwhile, those frames load first
       this.ensureTexture(look); look = this.lookOf(player, isMe);
-      if (!this.resolvedTex.has(look)) { this.applyTexture(body, look, 0.34); return; }
+      if (!this.resolvedTex.has(look)) { this.applyTexture(body, look, FIGURE_SCALE); return; }
     }
     if (stale) this.animator.rest(body, look); // revived or rage over: the still image first, in case the living frame is not baked yet
-    body.setData('wantKey', look).setScale(0.34); // a late load must not replace the frame below
+    body.setData('wantKey', look).setScale(FIGURE_SCALE); // a late load must not replace the frame below
     const face = !dead && !c.act; if (face) body.setFlipX(((body as any).diag || 0) < 0 && (dir === 'up' || dir === 'down'));
     else body.setFlipX(false);
     if (dead) this.animator.play(body, look, 'death', now - c.deadAt, way);
@@ -868,7 +868,7 @@ class WorldScene extends Phaser.Scene {
     else if (sitting) this.animator.play(body, look, 'sit', now, way);
     else if (!moving || c.mountArt || c.sword.visible) this.animator.play(body, look, 'idle', now + player.name.length * 170, way);
     else if (isMe && this.outfit.kind === 'donghua') this.animator.play(body, look, 'walk', now, way);
-    else { const prefix = look.replace(/-(down|left|right|up)-0$/, ''); this.applyTexture(body, `${prefix}-${dir}-${walkFrame(plainFrame(prefix), dir, Math.floor(now / 120) % 4)}`, 0.34); }
+    else { const prefix = look.replace(/-(down|left|right|up)-0$/, ''); this.applyTexture(body, `${prefix}-${dir}-${walkFrame(plainFrame(prefix), dir, Math.floor(now / 120) % 4)}`, FIGURE_SCALE); }
   }
   /** What is worn around the body: wings, ground circle, treasure and footprints. The same for every player on the map. */
   adorn(c: any, player: any, isMe: boolean, now: number) {
@@ -951,7 +951,7 @@ class WorldScene extends Phaser.Scene {
   }
   updateQuestTracker() {
     const me: any = this.room?.state.players.get(this.room.sessionId);
-    if (!this.storyInfo) { this.hud.quest('Nhiệm vụ thôn', `Gặp Trưởng thôn ở quảng trường, đứng gần rồi ${byDevice('bấm F', 'chạm Nói chuyện')}`); return; }
+    if (!this.storyInfo) { this.hud.quest('Nhiệm vụ thôn', `Gặp Trưởng thôn ở quảng trường, đứng gần rồi ${byDevice('bấm F', 'chạm Nói chuyện')}`, '', false); return; }
     const { chapter, total, current } = this.storyInfo;
     const progress = chapter === 3 ? `Đã hạ ${Math.min(5, this.sessionKills)}/5 quái từ lúc vào game`
       : chapter === 4 && me ? `Đang ở ${me.realm} tầng ${me.layer}`
@@ -1175,7 +1175,7 @@ class WorldScene extends Phaser.Scene {
       else if (v.radius || mob.act?.pose !== 'charge' || this.time.now >= mob.act.until) { // an ordinary blow does not break the wind-up
         if (!v.radius) mob.way = way;
         mob.act = undefined;
-        this.pose(mob, 'attack', mob.way, clipMs('attack') * (mob.barW > 100 ? 1.5 : 1));
+        this.pose(mob, 'attack', mob.way, clipMs('attack', mob.barW > 100 ? BOSS_SLOW : 1));
       }
       return;
     }
@@ -1321,7 +1321,7 @@ class WorldScene extends Phaser.Scene {
     refreshHud(); this.hud.show(); this.drawMinimap(); callbacks.onChange(me, refreshHud);
     callbacks.onAdd('players', (player: any, id: any) => {
       const isMe = id === sessionId, isFemale = player.gender === 'nữ';
-      const body = this.lazyImg(0, 0, isFemale ? 'charf-down-0' : 'char-down-0').setScale(0.34);
+      const body = this.lazyImg(0, 0, isFemale ? 'charf-down-0' : 'char-down-0').setScale(FIGURE_SCALE);
       const label = this.add.text(0, -42, player.name, { ...TYPE, fontSize: '17px', color: '#fff', stroke: '#10241a', strokeThickness: 3 }).setOrigin(0.5);
       const aura = this.lazyImg(0, 34, 'aura');
       const orb = this.lazyImg(30, -18, 'artifact-orb');
@@ -1450,7 +1450,7 @@ class WorldScene extends Phaser.Scene {
       if (frame !== this.lastMeditateFrame) {
         this.lastMeditateFrame = frame;
         const body = this.myBody();
-        if (body) this.applyTexture(body, `cast-${DAO_ANH_FORMS[this.outfit.daoIdx].cast}-meditate-${frame}`, 0.36);
+        if (body) this.applyTexture(body, `cast-${DAO_ANH_FORMS[this.outfit.daoIdx].cast}-meditate-${frame}`, FIGURE_SCALE);
       }
     }
   }
