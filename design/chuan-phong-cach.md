@@ -73,6 +73,7 @@ Màu theo hệ của vũ khí: hỏa (Đao, Quyền), băng (Kiếm, Trượng),
 ## Thời trang tách lớp
 
 - Tóc, y phục, đai, giày là lớp tô lại trên chính khung đi, theo bản đồ lớp cùng cỡ canvas, nên đổi đồ không làm nhảy pivot. Vũ khí và ngọc quan vẽ thẳng vào khung.
+- Bộ mặc định vẽ sẵn kiếm (nam) và quạt (nữ). Hệ khác thì vũ khí vẽ sẵn được gỡ ra và vũ khí đúng hệ đặt vào tay: ảnh trong `src/client/trang-suc/binh-khi/` do `design/binh-khi.py` cắt từ icon binh khí, vị trí nắm tay ở `HELD` và `FIST` trong `src/client/wardrobe.ts`. Hệ Quyền để tay không. Vũ khí thời trang được ưu tiên hơn vũ khí của hệ.
 - Cánh, hào quang, pháp bảo, dấu chân là ảnh rời quanh người. Cánh ở sau thân, trừ khi nhìn từ sau lưng.
 - Mỗi món ghi rõ nguồn: nét vẽ mới, biến thể màu, hay hình có sẵn.
 

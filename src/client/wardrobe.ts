@@ -1,8 +1,8 @@
 // Dresses the default figures: numbers and pixels only, no Phaser or DOM. test/fashion.test.mjs loads this file directly.
 import type { Items } from '../server/fashion-rules';
 
-/** Values of the layer maps made by design/tach-lop.py. */
-export const LAYER: Record<'toc' | 'y' | 'dai' | 'giay' | 'vukhi', number> = { toc: 40, y: 80, dai: 120, giay: 160, vukhi: 200 };
+/** Values of the layer maps made by design/tach-lop.py. The drawn weapon is `vukhi` where the body is behind it, `loose` over empty ground. */
+export const LAYER: Record<'toc' | 'y' | 'dai' | 'giay' | 'vukhi' | 'loose' | 'skin', number> = { toc: 40, y: 80, dai: 120, giay: 160, vukhi: 200, loose: 220, skin: 240 };
 export type Dir = 'down' | 'left' | 'right' | 'up';
 export type Pixels = { data: Uint8ClampedArray; width: number; height: number };
 
@@ -14,10 +14,10 @@ export function rampAt(ramp: [number, number, number], t: number): [number, numb
 }
 const lum = (d: Uint8ClampedArray, i: number) => (d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 10;
 
-/** Recolours each worn layer in place. Light and shadow stay, so the drawing stays; the size never changes, so nothing jumps. */
-export function dress(px: Pixels, mask: Uint8ClampedArray, items: Items): Pixels {
+/** Recolours each worn layer in place; `disarm` takes the drawn weapon off first. Light and shadow stay, so the drawing stays; the size never changes, so nothing jumps. */
+export function dress(px: Pixels, mask: Uint8ClampedArray, items: Items, disarm = !!items.vukhi): Pixels {
   const { data, width, height } = px;
-  if (items.vukhi) takeWeapon(px, mask);
+  if (disarm) takeWeapon(px, mask);
   for (const slot of ['toc', 'y', 'dai', 'giay'] as const) {
     const item = items[slot];
     if (!item?.ramp) continue;
@@ -47,21 +47,28 @@ function atEdge(d: Uint8ClampedArray, w: number, h: number, x: number, y: number
   }
   return false;
 }
-/** Takes the drawn weapon off: its pixels grow in from whatever lies around them, cloth or empty ground. */
+const INK = [38, 24, 32]; // the outline every figure has
+/** Takes the drawn weapon off: empty where nothing was behind it, elsewhere the cloth around it grows in, and the outline is closed again. */
 function takeWeapon({ data, width }: Pixels, mask: Uint8ClampedArray) {
-  let left: number[] = [];
-  for (let i = 0; i < mask.length; i++) if (mask[i] === LAYER.vukhi) left.push(i);
+  const near = (i: number) => [i - 1, i + 1, i - width, i + width].filter(n => n >= 0 && n < mask.length);
+  let left: number[] = [], bare: number[] = [];
+  mask.forEach((layer, i) => { if (layer === LAYER.vukhi) left.push(i); else if (layer === LAYER.loose) { bare.push(i); data[i * 4 + 3] = 0; } });
   const open = new Set(left);
   while (left.length) {
-    const filled: [number, number][] = [], rest: number[] = [];
+    const filled: [number, number[]][] = [], rest: number[] = [];
     for (const i of left) {
-      const from = [i - 1, i + 1, i - width, i + width].find(n => n >= 0 && n < mask.length && !open.has(n));
-      if (from === undefined) rest.push(i); else filled.push([i, from]);
+      const from = near(i).filter(n => !open.has(n) && data[n * 4 + 3] > 40), light = from.filter(n => lum(data, n * 4) > 60);
+      if (from.length) filled.push([i, light.length ? light : from]); else rest.push(i);
     }
     if (!filled.length) break;
-    for (const [i, from] of filled) { for (let c = 0; c < 4; c++) data[i * 4 + c] = data[from * 4 + c]; }
+    for (const [i, from] of filled) for (let c = 0; c < 4; c++) data[i * 4 + c] = from.reduce((sum, n) => sum + data[n * 4 + c], 0) / from.length;
     for (const [i] of filled) open.delete(i);
     left = rest;
+  }
+  for (let ring = 0; ring < 2; ring++) {
+    const edge = bare.filter(i => near(i).some(n => data[n * 4 + 3] > 40 && (ring > 0 ? mask[n] === LAYER.loose : lum(data, n * 4) > 60)));
+    for (const i of edge) data.set([...INK, 255], i * 4);
+    bare = bare.filter(i => data[i * 4 + 3] === 0);
   }
 }
 
@@ -73,6 +80,25 @@ export const WEAPON_SPOT: Record<Dir, Spot> = {
   right: { x: 0.48, y: 0.44, h: 0.74, angle: -8, flip: true, under: true },
   up: { x: 0.52, y: 0.42, h: 0.7, angle: 0, under: false },
 };
+
+/** Pictures made by design/binh-khi.py, upright, in pixels of the walk frames. `grip`: the point in the fist, as fractions of the picture. */
+export type Held = { art?: string; grip: [x: number, y: number]; tilt: number };
+export const HELD: Record<string, Held> = {
+  'Kiếm': { art: 'trang-suc/binh-khi/kiem', grip: [0.5, 0.84], tilt: 14 },
+  'Đao': { art: 'trang-suc/binh-khi/dao', grip: [0.46, 0.84], tilt: 14 },
+  'Thương': { art: 'trang-suc/binh-khi/thuong', grip: [0.5, 0.56], tilt: 5 },
+  'Trượng': { art: 'trang-suc/binh-khi/truong', grip: [0.53, 0.56], tilt: 5 },
+  'Quyền': { grip: [0, 0], tilt: 0 }, // bare hands
+  'Cung': { art: 'trang-suc/binh-khi/cung', grip: [0.3, 0.5], tilt: 6 },
+  'Quạt': { art: 'trang-suc/binh-khi/quat', grip: [0.8, 0.58], tilt: 0 },
+  'Bút': { art: 'trang-suc/binh-khi/but', grip: [0.5, 0.72], tilt: 14 },
+};
+/** The fist that holds the weapon, in pixels of the figure's canvas. `side`: -1 leans to the left, by `lean` degrees more than the weapon does itself. From the back the body hides the hand. */
+export const FIST: Record<'char' | 'charf', Record<Dir, { x: number; y: number; side: 1 | -1; lean?: number; under: boolean }>> = {
+  char: { down: { x: 53, y: 138, side: -1, under: false }, left: { x: 75, y: 146, side: -1, lean: 14, under: false }, right: { x: 106, y: 147, side: 1, lean: 14, under: false }, up: { x: 138, y: 146, side: 1, under: true } },
+  charf: { down: { x: 46, y: 135, side: -1, under: false }, left: { x: 50, y: 135, side: -1, under: false }, right: { x: 136, y: 131, side: 1, under: false }, up: { x: 146, y: 135, side: 1, under: true } },
+};
+
 export const CROWN_SPOT: Record<'char' | 'charf', Record<Dir, Spot>> = {
   char: {
     down: { x: 0.49, y: 0.055, h: 0.12, angle: 0, under: false }, left: { x: 0.52, y: 0.06, h: 0.12, angle: 0, under: false },

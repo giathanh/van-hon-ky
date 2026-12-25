@@ -56,6 +56,17 @@ export function parseLook(code: string): Worn {
 /** The slots painted into the body itself. Hair to weapon share one texture, the rest are pictures around it. */
 export const BODY_SLOTS: Slot[] = ['toc', 'y', 'dai', 'giay', 'vukhi'];
 export const bodyCode = (code: string) => lookCode(Object.fromEntries(Object.entries(parseLook(code)).filter(([slot]) => BODY_SLOTS.includes(slot as Slot))));
+/** The weapon already drawn on the default figures: a sword on his back, a fan in her hand. */
+const DRAWN_WEAPON: Record<string, string> = { nam: 'Kiếm', 'nữ': 'Quạt' };
+const HELD_SLOT = 'binhkhi:';
+/** What is painted into the default figure: the clothes, then the weapon of the class unless the drawing itself or a fashion weapon shows one. */
+export function figureCode(look: string, gender: string, weapon: string): string {
+  const clothes = bodyCode(look);
+  if (!weapon || DRAWN_WEAPON[gender] === weapon || parseLook(look).vukhi) return clothes;
+  return [clothes, HELD_SLOT + weapon].filter(Boolean).join(',');
+}
+/** The class weapon inside a figureCode(). */
+export const heldWeapon = (code: string): string | undefined => code.split(',').find(part => part.startsWith(HELD_SLOT))?.slice(HELD_SLOT.length);
 export const isRare = (worn: Worn) => Object.values(worn).some(id => FASHION[id!].rare);
 export type Items = Partial<Record<Slot, FashionItem>>;
 export const itemsOf = (code: string): Items => Object.fromEntries(Object.entries(parseLook(code)).map(([slot, id]) => [slot, FASHION[id]]));

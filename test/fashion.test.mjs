@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { Client } from '@colyseus/sdk';
 import { boot, waitFor } from './helpers.mjs';
-import { BODY_SLOTS, FASHION, FASHION_SLOTS, bodyCode, itemsOf, lookCode, parseLook } from '../dist-server/fashion-rules.js';
-import { LAYER, dress, dressedKey, plainFrame, rampAt, readDressed, wingsFor } from '../src/client/wardrobe.ts';
+import { BODY_SLOTS, FASHION, FASHION_SLOTS, bodyCode, figureCode, heldWeapon, itemsOf, lookCode, parseLook } from '../dist-server/fashion-rules.js';
+import { FIST, HELD, LAYER, dress, dressedKey, plainFrame, rampAt, readDressed, wingsFor } from '../src/client/wardrobe.ts';
 
 let app;
 before(async () => { app = await boot(); });
@@ -57,6 +57,27 @@ test('keys of dressed frames read back, and wings stay behind except from the ba
   assert.equal(plainFrame(key), 'char-down-0');
   assert.equal(dressedKey('', 'char-down-0'), 'char-down-0');
   assert.deepEqual(['down', 'left', 'right', 'up'].map((d) => wingsFor(d).front), [false, false, false, true]);
+});
+
+test('the figure shows the weapon of the class, for both genders', () => {
+  assert.equal(heldWeapon(figureCode('', 'nữ', 'Thương')), 'Thương');
+  assert.equal(heldWeapon(figureCode('', 'nam', 'Thương')), 'Thương');
+  assert.equal(figureCode('', 'nữ', 'Quạt'), ''); // the fan and the sword are in the drawing itself
+  assert.equal(figureCode('', 'nam', 'Kiếm'), '');
+  assert.equal(figureCode('y:y-hong,canh:canh-bach', 'nữ', 'Kiếm'), 'y:y-hong,binhkhi:Kiếm');
+  assert.equal(figureCode('vukhi:cung-dao', 'nữ', 'Thương'), 'vukhi:cung-dao'); // a bought weapon goes first
+  assert.deepEqual(itemsOf(figureCode('y:y-hong', 'nữ', 'Thương')), itemsOf('y:y-hong'));
+  assert.deepEqual(readDressed(dressedKey(figureCode('', 'nữ', 'Thương'), 'charf-up-0')), { code: 'binhkhi:Thương', frame: 'charf-up-0' });
+});
+
+test('every class weapon has its picture', () => {
+  const names = /const WEAPONS = \[(.+)\]/.exec(readFileSync(new URL('../src/server/auth.ts', import.meta.url), 'utf8'))[1].match(/[^', ]+/g);
+  assert.deepEqual(Object.keys(HELD).sort(), names.sort());
+  for (const [name, { art }] of Object.entries(HELD)) {
+    if (name === 'Quyền') assert.equal(art, undefined); // bare hands
+    else assert.ok(existsSync(new URL(`../src/client/${art}.webp`, import.meta.url)), name);
+  }
+  for (const kind of Object.values(FIST)) assert.equal(Object.keys(kind).length, 4);
 });
 
 test('buying, wearing and taking off; stats never move', async () => {

@@ -16,7 +16,7 @@ import { Animator, GOLD, type Act, type Chore } from './animator';
 import { BOSS_SLOW, clipMs, type Pose } from './poses';
 import { composeFrame } from './dressing';
 import { dressedKey, plainFrame, readDressed, wingsFor, type Dir } from './wardrobe';
-import { bodyCode, isRare, itemsOf, parseLook } from '../server/fashion-rules';
+import { figureCode, isRare, itemsOf, parseLook } from '../server/fashion-rules';
 import { WorldLighting, type Actor, type Pond } from './lighting';
 import { SEASON_DRIFT } from './daylight';
 import { VillageView, type Body } from './village-view';
@@ -135,13 +135,18 @@ class WorldScene extends Phaser.Scene {
   sew(key: string) {
     const done = () => { (this.lazyCbs.get(key) || []).forEach(cb => cb(key)); this.lazyCbs.delete(key); };
     composeFrame(key).then(canvas => {
-      if (!this.textures.exists(key)) this.textures.addCanvas(key, canvas);
+      if (!this.textures.exists(key)) { // on a sheet whose sides are powers of two: only those get mipmaps, and without them the figure looks jagged
+        const sheet = document.createElement('canvas'), side = (n: number) => 2 ** Math.ceil(Math.log2(n)); sheet.width = side(canvas.width); sheet.height = side(canvas.height);
+        sheet.getContext('2d')!.drawImage(canvas, 0, 0);
+        const tex = this.textures.addCanvas(key, sheet)!; tex.get().setSize(canvas.width, canvas.height);
+        tex.getSourceImage = () => canvas; // the animator bends the figure alone
+      }
       this.resolvedTex.set(key, key); done();
     }).catch(() => { this.failedTex.add(key); done(); });
   }
-  /** Drops the frames of a look nobody here wears any more: about 170 KB each, up to 16 for a look. */
+  /** Drops the frames of a look nobody here wears any more: about 0.5 MB each, up to 16 for a look. */
   unsew(code: string) {
-    if (!code || !this.room || [...(this.room.state as any).players.values()].some((p: any) => bodyCode(p.look) === code)) return;
+    if (!code || !this.room || [...(this.room.state as any).players.values()].some((p: any) => figureCode(p.look, p.gender, p.weapon) === code)) return;
     for (const key of [...this.resolvedTex.keys()]) if (readDressed(key)?.code === code) { this.resolvedTex.delete(key); this.textures.remove(key); }
     this.animator.forget(code);
   }
@@ -658,7 +663,7 @@ class WorldScene extends Phaser.Scene {
   lookOf(player: any, isMe: boolean, dir = 'down'): string {
     if (isMe && this.outfit.kind === 'daoanh') return `anim-${DAO_ANH_FORMS[this.outfit.daoIdx].anim}-${dir}-0`;
     if (isMe && this.outfit.kind === 'donghua') return this.outfit.donghuaKey; // cao ~250px như char/anim -> cùng scale 0.34 mới ngang tầm
-    const plain = `${player?.gender === 'nữ' ? 'charf' : 'char'}-${dir}-0`, dressed = dressedKey(bodyCode(player?.look ?? ''), plain);
+    const plain = `${player?.gender === 'nữ' ? 'charf' : 'char'}-${dir}-0`, dressed = dressedKey(figureCode(player?.look ?? '', player?.gender, player?.weapon), plain);
     return this.failedTex.has(dressed) ? plain : dressed;
   }
   refreshBodyFrame() { // khung đứng yên của tạo hình đang mặc (sau đổi V / hết cast / hết nộ)
@@ -883,13 +888,13 @@ class WorldScene extends Phaser.Scene {
   /** What is worn around the body: wings, ground circle, treasure and footprints. The same for every player on the map. */
   adorn(c: any, player: any, isMe: boolean, now: number) {
     if (c.look !== player.look) {
-      const old = bodyCode(c.look ?? ''); c.look = player.look; c.worn = itemsOf(player.look); c.rare = isRare(parseLook(player.look)); c.wingsAt = '';
+      const dressed = () => figureCode(c.look ?? '', player.gender, player.weapon), old = dressed(); c.look = player.look; c.worn = itemsOf(player.look); c.rare = isRare(parseLook(player.look)); c.wingsAt = '';
       const { canh, quang, bao } = c.worn;
       for (const w of c.wings) w.setVisible(!!canh).setTint(canh?.tint ?? 0xffffff);
       c.ring.setVisible(!!quang).setTint(quang?.tint ?? 0xffffff); c.aura.setVisible(!quang);
       this.applyTexture(c.orb, bao?.art ?? 'artifact-orb');
       if (bao) this.ensureTexture(bao.art!, () => { if (c.active && c.look === player.look) c.orb.setScale(34 / c.orb.height); }); else c.orb.setScale(1);
-      if (old !== bodyCode(c.look)) this.unsew(old);
+      if (old !== dressed()) this.unsew(old);
     }
     const own = isMe && this.outfit.kind !== 'default', dead = player.hp <= 0, dir: Dir = c.figure.dir || 'down', still = this.reducedMotion.matches;
     if (c.worn.canh) {
@@ -1332,8 +1337,8 @@ class WorldScene extends Phaser.Scene {
     };
     refreshHud(); this.hud.show(); this.drawMinimap(); callbacks.onChange(me, refreshHud);
     callbacks.onAdd('players', (player: any, id: any) => {
-      const isMe = id === sessionId, isFemale = player.gender === 'nữ';
-      const body = this.lazyImg(0, 0, isFemale ? 'charf-down-0' : 'char-down-0').setScale(FIGURE_SCALE);
+      const isMe = id === sessionId;
+      const body = this.lazyImg(0, 0, this.lookOf(player, isMe)).setScale(FIGURE_SCALE);
       const label = this.add.text(0, -42, player.name, { ...TYPE, fontSize: '17px', color: '#fff', stroke: '#10241a', strokeThickness: 3 }).setOrigin(0.5);
       const aura = this.lazyImg(0, 34, 'aura');
       const orb = this.lazyImg(30, -18, 'artifact-orb');
@@ -1361,7 +1366,7 @@ class WorldScene extends Phaser.Scene {
       };
       (c as any).animate = animate; callbacks.onChange(player, animate);
     });
-    callbacks.onRemove('players', (_p: any, id: any) => { const c: any = this.sprites.get(id); c?.label.destroy(); c?.destroy(); this.sprites.delete(id); this.unsew(bodyCode(c?.look ?? '')); });
+    callbacks.onRemove('players', (p: any, id: any) => { const c: any = this.sprites.get(id); c?.label.destroy(); c?.destroy(); this.sprites.delete(id); this.unsew(figureCode(c?.look ?? '', p.gender, p.weapon)); });
   }
   rageUntil = 0; dragonImg?: Phaser.GameObjects.Image;
   rageMode() {
