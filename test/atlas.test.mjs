@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { MONSTERS, NPCS, PORTALS } from '../dist-server/world.js';
 import { monsterTexKey } from '../src/client/monster-tex.ts';
 import { npcArt } from '../src/client/looks.ts';
+import { FIGURE_SCALE, figureOriginY } from '../src/client/fx.ts';
 import { REGIONS, atlasOfMap, dress } from '../src/client/region.ts';
 
 const root = new URL('../', import.meta.url), folder = new URL('src/client/atlas/', root);
@@ -47,6 +48,26 @@ test('walk frames and cast frames of one figure share a canvas, so no step makes
     const sets = Map.groupBy(Object.entries(frames).filter(([k]) => /^(charf?|anim-\w+)-(down|up|left|right)-\d$|^cast-/.test(k)), ([k]) => k.replace(/-\w+-\d$/, ''));
     for (const [who, list] of sets) assert.equal(new Set(list.map(([, f]) => `${f[7]}x${f[8]}`)).size, 1, who);
   }
+});
+
+test('every Đạo Ảnh frame, walking, casting, meditating or at work, puts the feet on the same line at the same scale', () => {
+  // feet = centre + (1 - originY) * canvas height * scale; frame = [page, x, y, w, h, offsetX, offsetY, canvasW, canvasH]
+  const feet = (key, f) => { assert.equal(f[6] + f[4], f[8], `${key}: feet are not on the bottom edge of the canvas`); return (1 - figureOriginY(key, f[8])) * f[8] * FIGURE_SCALE; };
+  const groups = Object.entries(index).filter(([name]) => name.startsWith('dao-'));
+  assert.equal(groups.length, 12);
+  for (const [name, { frames }] of groups) {
+    const all = Object.entries(frames), walk = all.filter(([k]) => k.startsWith('anim-')), other = all.filter(([k]) => k.startsWith('cast-'));
+    assert.equal(walk.length, 16, name); assert.equal(other.length, 16, name);
+    const base = feet(walk[0][0], walk[0][1]);
+    for (const [key, f] of [...walk, ...other]) assert.ok(Math.abs(feet(key, f) - base) <= 1, `${key}: feet are ${feet(key, f)}px below the centre, walking is ${base}px`);
+    assert.equal(new Set(walk.map(([, f]) => f[8])).size, 1, `${name}: walk frames differ in height`);
+  }
+});
+
+test('the scene draws Đạo Ảnh pose frames at the walking scale', () => {
+  const main = fs.readFileSync(new URL('src/client/main.ts', root), 'utf8');
+  for (const m of main.matchAll(/`cast-\$\{[^`]*`\s*,\s*([^)]*)\)/g)) assert.equal(m[1].trim(), 'FIGURE_SCALE');
+  assert.ok(!/cast-\$\{[^`]*`\s*,\s*0\.\d+/.test(main));
 });
 
 test('what a region adds never hides a gate, a person, a monster or the arrival point', () => {
