@@ -3,7 +3,8 @@ import Phaser from 'phaser';
 import { ANIMALS, CROPS, FERTILIZE_COST, PENS, PEN_SIZE, PLOTS, PLOT_SIZE, animalSellValue, beastStage, cropStage, expandCost, type Farm } from '../server/farm-rules';
 import layout from './farm.json';
 import { FARM_ART, ITEM_ART } from './farm-art';
-import { FOOT, depthAt } from './fx';
+import { BUBBLE_DEPTH, FOOT, depthAt } from './fx';
+import type { Ambient } from './motion';
 import { call } from './panel';
 import { FarmSync, type FarmAnswer } from './farm-sync';
 
@@ -12,6 +13,7 @@ export type FarmAction = { label: string; path: string; body: Record<string, unk
 export type FarmSpot = { text: string; primary?: FarmAction; choices: FarmAction[] };
 type Host = Phaser.Scene & {
   worldObjects: Phaser.GameObjects.GameObject[];
+  ambient: Ambient<object, Phaser.Tweens.Tween>;
   lazyImg(x: number, y: number, key: string): Phaser.GameObjects.Image;
   ensureTexture(key: string, cb?: (texKey: string) => void): void;
 };
@@ -214,13 +216,13 @@ export class FarmView {
       const d = depthAt(body.y - FOOT);
       shadow.setPosition(body.x, body.y - 6).setDepth(d - 0.0001);
       body.setDepth(d);
-      bubble?.setPosition(body.x, body.y - body.displayHeight - 14).setDepth(7.1);
+      bubble?.setPosition(body.x, body.y - body.displayHeight - 14).setDepth(BUBBLE_DEPTH);
     };
     const stroll = () => {
       if (!body.active) return;
       const to = spot(), far = Math.hypot(to.x - body.x, to.y - body.y);
       body.setFlipX(to.x < body.x);
-      scene.tweens.add({ targets: body, x: to.x, y: to.y, duration: far * 32, delay: 1200 + Math.random() * 4200, onStart: () => body.setFlipX(to.x < body.x), onUpdate: follow, onComplete: stroll });
+      scene.ambient.add({ targets: body, x: to.x, y: to.y, duration: far * 32, delay: 1200 + Math.random() * 4200, onStart: () => body.setFlipX(to.x < body.x), onUpdate: follow, onComplete: stroll });
     };
     follow(); stroll();
     return { objects, body };

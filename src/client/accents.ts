@@ -1,6 +1,7 @@
 // What moves on the ground of each region: red surf, driven snow, falling stars, rolling clouds, ripples on the village pond.
 // The painted ground (nen/<map>.webp) stays still; this file only adds small sprites above it. Where the liquid is comes from nen.json.
 import Phaser from 'phaser';
+import type { Ambient } from './motion';
 import wetGrid from './nen/nen.json';
 
 const CELL = 50, W = 1600, H = 1100;
@@ -42,7 +43,7 @@ function brushes(scene: Phaser.Scene) {
 }
 
 /** Returns everything it added, so the caller clears it together with the map. */
-export function addAccents(scene: Phaser.Scene, theme: string): Phaser.GameObjects.GameObject[] {
+export function addAccents(scene: Phaser.Scene & { ambient: Ambient<object, Phaser.Tweens.Tween> }, theme: string): Phaser.GameObjects.GameObject[] {
   brushes(scene);
   const out: Phaser.GameObjects.GameObject[] = [];
   let seed = theme.length * 5381 + 7;
@@ -53,14 +54,14 @@ export function addAccents(scene: Phaser.Scene, theme: string): Phaser.GameObjec
   const surf = (colour: number, n: number, drift: number, alpha = 0.75) => { // crests that rise, slide ashore and sink
     for (const [x, y] of pick(wetSpots(theme), n)) {
       const w = put('acc-wave', x, y).setTint(colour).setAlpha(0).setScale(0.9 + rnd() * 0.9);
-      scene.tweens.add({ targets: w, x: x + drift * (rnd() < 0.5 ? -1 : 1), y: y + (y > H / 2 ? -10 : 10), duration: 2400 + rnd() * 1800, repeat: -1, delay: rnd() * 3000, ease: 'Sine.Out' });
-      scene.tweens.add({ targets: w, alpha, duration: 1200 + rnd() * 900, yoyo: true, repeat: -1, delay: rnd() * 3000, ease: 'Sine.InOut' });
+      scene.ambient.add({ targets: w, x: x + drift * (rnd() < 0.5 ? -1 : 1), y: y + (y > H / 2 ? -10 : 10), duration: 2400 + rnd() * 1800, repeat: -1, delay: rnd() * 3000, ease: 'Sine.Out' });
+      scene.ambient.add({ targets: w, alpha, duration: 1200 + rnd() * 900, yoyo: true, repeat: -1, delay: rnd() * 3000, ease: 'Sine.InOut' });
     }
   };
   const ripples = (spots: [number, number][], colour = 0xe8fff8) => {
     for (const [x, y] of spots) {
       const r = put('acc-ring', x + rnd() * 20 - 10, y + rnd() * 12 - 6).setTint(colour).setScale(0.2).setAlpha(0.7);
-      scene.tweens.add({ targets: r, scale: 1.3 + rnd() * 0.5, alpha: 0, duration: 2600 + rnd() * 1500, repeat: -1, repeatDelay: rnd() * 2600, delay: rnd() * 2600, ease: 'Sine.Out' });
+      scene.ambient.add({ targets: r, scale: 1.3 + rnd() * 0.5, alpha: 0, duration: 2600 + rnd() * 1500, repeat: -1, repeatDelay: rnd() * 2600, delay: rnd() * 2600, ease: 'Sine.Out' });
     }
   };
 
@@ -68,7 +69,7 @@ export function addAccents(scene: Phaser.Scene, theme: string): Phaser.GameObjec
     ripples([[1180, 900], [1310, 935], [1240, 860], [1390, 900], [960, 955], [730, 1010]]);
     for (let i = 0; i < 7; i++) { // spray at the foot of the waterfall (village.json: thac-nuoc)
       const s = scene.add.rectangle(1474 + i * 5, 846, 4, 4, 0xf4ffff, 0.95).setDepth(5.9); out.push(s);
-      scene.tweens.add({ targets: s, x: s.x + (i - 3) * 6, y: 826 - (i % 3) * 7, alpha: 0, duration: 700 + i * 90, repeat: -1, delay: i * 130, ease: 'Quad.Out' });
+      scene.ambient.add({ targets: s, x: s.x + (i - 3) * 6, y: 826 - (i % 3) * 7, alpha: 0, duration: 700 + i * 90, repeat: -1, delay: i * 130, ease: 'Quad.Out' });
     }
   } else if (theme === 'sect') ripples(pick(wetSpots(theme), 8));
   else if (theme === 'sea') { surf(0xffb8a0, 64, 40, 0.95); ripples(pick(wetSpots(theme), 8), 0xffa090); }
@@ -76,33 +77,33 @@ export function addAccents(scene: Phaser.Scene, theme: string): Phaser.GameObjec
     surf(0xfff0a0, 14, 18, 0.7);
     for (const [x, y] of pick(wetSpots(theme), 14)) { // bubbles that burst on the lava
       const b = scene.add.circle(x, y, 5, 0xffe070, 0.95).setDepth(-1.8).setScale(0.2); out.push(b);
-      scene.tweens.add({ targets: b, scale: 1.6, alpha: 0, y: y - 8, duration: 1100 + rnd() * 700, repeat: -1, repeatDelay: rnd() * 2200, delay: rnd() * 2400 });
+      scene.ambient.add({ targets: b, scale: 1.6, alpha: 0, y: y - 8, duration: 1100 + rnd() * 700, repeat: -1, repeatDelay: rnd() * 2200, delay: rnd() * 2400 });
     }
   } else if (theme === 'tuyetvuc') {
     for (let i = 0; i < 70; i++) { // driven snow: long flakes that cross the map on the wind
       const y = rnd() * H, near = rnd(), f = put('acc-flake', -60, y, 6.6).setAngle(18).setScale(0.7 + near).setTint(i % 2 ? 0xffffff : 0x6f9cd0).setAlpha(0.6 + near * 0.4);
-      scene.tweens.add({ targets: f, x: { from: -80, to: W + 80 }, y: { from: y - 180, to: y + 320 }, duration: 4200 - near * 2000, repeat: -1, delay: rnd() * 4000 });
+      scene.ambient.add({ targets: f, x: { from: -80, to: W + 80 }, y: { from: y - 180, to: y + 320 }, duration: 4200 - near * 2000, repeat: -1, delay: rnd() * 4000 });
     }
     for (let i = 0; i < 6; i++) { // powder that the gusts lift from the ground
       const y = 200 + rnd() * 780, g = put('acc-cloud', -200, y, 4.6).setScale(2.4, 0.6).setTint(0xb4cdea).setAlpha(0.3);
-      scene.tweens.add({ targets: g, x: { from: -340, to: W + 340 }, duration: 6500 + rnd() * 4000, repeat: -1, delay: i * 1300 });
+      scene.ambient.add({ targets: g, x: { from: -340, to: W + 340 }, duration: 6500 + rnd() * 4000, repeat: -1, delay: i * 1300 });
     }
   } else if (theme === 'tiencuong') ripples(pick(wetSpots(theme).filter(([x, y]) => x > 150 && x < 1450 && y > 150 && y < 1000), 8));
 
   if (SPACE.has(theme)) {
     for (const [x, y] of pick(wetSpots(theme), 24)) { // stars that breathe in the void
       const s = scene.add.star(x + rnd() * 30, y + rnd() * 30, 4, 1.5, 5, 0xe8f0ff).setDepth(-1.9).setAlpha(0.15); out.push(s);
-      scene.tweens.add({ targets: s, alpha: 0.95, duration: 900 + rnd() * 1600, yoyo: true, repeat: -1, delay: rnd() * 2000 });
+      scene.ambient.add({ targets: s, alpha: 0.95, duration: 900 + rnd() * 1600, yoyo: true, repeat: -1, delay: rnd() * 2000 });
     }
     for (let i = 0; i < 5; i++) { // a falling star now and then
       const x = 200 + rnd() * 1200, m = put('acc-star', x, -60, 6.6).setAngle(145).setAlpha(0).setTint([0xbfe0ff, 0xffe6b0, 0xe0c8ff][i % 3]);
-      scene.tweens.add({ targets: m, x: { from: x, to: x - 620 }, y: { from: -40, to: 400 }, alpha: { from: 0.95, to: 0 }, duration: 1100, repeat: -1, repeatDelay: 5200 + rnd() * 6000, delay: 600 + i * 2100, ease: 'Quad.In' });
+      scene.ambient.add({ targets: m, x: { from: x, to: x - 620 }, y: { from: -40, to: 400 }, alpha: { from: 0.95, to: 0 }, duration: 1100, repeat: -1, repeatDelay: 5200 + rnd() * 6000, delay: 600 + i * 2100, ease: 'Quad.In' });
     }
   }
   if (theme === 'dapthien') for (let i = 0; i < 9; i++) { // the cloud sea rolls past both sides of the bridge
     const top = i % 2 === 0, y = top ? 40 + rnd() * 170 : 1000 + rnd() * 90, c = put('acc-cloud', 0, y, top ? -1.8 : 6.4).setScale(1.3 + rnd() * 1.1).setAlpha(0.5);
-    scene.tweens.add({ targets: c, x: { from: -320, to: W + 320 }, duration: 26000 + rnd() * 14000, repeat: -1 }).seek(i * 4200); // already spread out on arrival
-    scene.tweens.add({ targets: c, y: y + 12, duration: 3200 + rnd() * 1500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    scene.ambient.add({ targets: c, x: { from: -320, to: W + 320 }, duration: 26000 + rnd() * 14000, repeat: -1 }).seek(i * 4200); // already spread out on arrival
+    scene.ambient.add({ targets: c, y: y + 12, duration: 3200 + rnd() * 1500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
   }
   return out;
 }
