@@ -8,6 +8,7 @@ import { MONSTERS, NPCS, PORTALS } from '../dist-server/world.js';
 import { monsterTexKey } from '../src/client/monster-tex.ts';
 import { npcArt } from '../src/client/looks.ts';
 import { REGIONS, atlasOfMap, dress } from '../src/client/region.ts';
+import { Claims } from '../src/client/atlas-claims.ts';
 
 const root = new URL('../', import.meta.url), folder = new URL('src/client/atlas/', root);
 const index = JSON.parse(fs.readFileSync(new URL('atlas.json', folder), 'utf8'));
@@ -18,7 +19,8 @@ test('the atlases hold exactly the sprites the game rules ask for', () => {
 });
 
 test('whoever stands on a map is in its atlas', () => {
-  const has = (map, key) => [atlasOfMap(map), 'chung'].some((g) => Object.hasOwn(index[g].frames, key));
+  const maps = new Set(['village', 'nongtrai', 'bicanh', ...Object.keys(REGIONS)]);
+  const has = (map, key) => Object.entries(index).some(([g, { frames }]) => (g === atlasOfMap(map) || !maps.has(g)) && Object.hasOwn(frames, key));
   for (const n of NPCS) assert.ok(has(n.map, npcArt(n)), n.name);
   for (const m of MONSTERS) assert.ok(has(m.map, monsterTexKey(m)), m.name);
   assert.equal(atlasOfMap('bicanh:abc'), 'bicanh'); assert.equal(atlasOfMap('nongtrai:42'), 'nongtrai');
@@ -59,4 +61,44 @@ test('what a region adds never hides a gate, a person, a monster or the arrival 
       assert.ok(!s.covers || Math.abs(p.x - s.x) > half || p.y < s.y - high || p.y > s.y, `${map}: ${s.key} stands on ${p.name ?? p.label}`);
     }
   }
+});
+
+test('a sprite key lives in exactly one atlas group', () => {
+  const seen = new Map();
+  for (const [name, { frames }] of Object.entries(index)) for (const key of Object.keys(frames)) {
+    assert.ok(!seen.has(key), `${key} is in both ${seen.get(key)} and ${name}: run design/dong-atlas.py`); seen.set(key, name);
+  }
+});
+
+// Same bookkeeping as Atlases in atlas.ts, over a fake texture list. The map atlas also holds the shared key here,
+// the overlap Claims guards against should a stale atlas ever ship one.
+const MAP_GROUPS = new Set(['village', 'nongtrai', 'bicanh', ...Object.keys(REGIONS)]);
+function world(shared) {
+  const textures = new Set(), claims = new Claims((g) => MAP_GROUPS.has(g), (k) => (k === 'rock' ? shared : undefined));
+  const install = (group, keys) => { const made = claims.install(group, keys, (t) => textures.has(t)); for (const [, t] of made) textures.add(t); return made; };
+  const release = (group) => { for (const t of claims.release(group)) textures.delete(t); };
+  return { textures, claims, install, release };
+}
+
+for (const order of ['shared first', 'map first']) test(`a shared key keeps its texture while a map atlas is left and entered again (${order})`, () => {
+  const mapOnly = 'building2-5', w = world('canh-chung');
+  assert.ok(Object.hasOwn(index.sect.frames, mapOnly) && Object.hasOwn(index['canh-chung'].frames, 'rock') && !Object.hasOwn(index.sect.frames, 'rock'));
+  if (order === 'shared first') w.install('canh-chung', ['rock']);
+  for (let visit = 0; visit < 3; visit++) {
+    const made = w.install('sect', ['rock', mapOnly]);
+    assert.deepEqual(made, [[mapOnly, mapOnly]], 'the map atlas never makes the shared key, nor rock~hd');
+    if (visit === 0 && order === 'map first') w.install('canh-chung', ['rock']);
+    w.release('sect'); // leaving the map
+    assert.equal(w.claims.ownerOf('rock'), 'canh-chung', 'still served by the shared atlas');
+    assert.ok(w.textures.has('rock') && !w.textures.has('rock~hd') && !w.textures.has(mapOnly));
+  }
+});
+
+test('a texture made elsewhere is neither claimed nor released by an atlas', () => {
+  const w = world(undefined);
+  w.textures.add('rock').add('rock~hd'); // a stand-in and a single file loaded before the atlas
+  assert.deepEqual(w.install('sect', ['rock']), []);
+  assert.equal(w.claims.ownerOf('rock'), undefined);
+  w.release('sect');
+  assert.ok(w.textures.has('rock~hd'));
 });
