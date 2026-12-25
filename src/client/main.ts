@@ -649,7 +649,7 @@ class WorldScene extends Phaser.Scene {
   }
   refreshBodyFrame() { // khung đứng yên của tạo hình đang mặc (sau đổi V / hết cast / hết nộ)
     const body = this.myBody(); if (!body) return;
-    this.applyTexture(body, this.lookOf((this.room!.state as any).players.get(this.room!.sessionId), true, (body as any).dir), 0.34);
+    this.applyTexture(body, this.lookOf((this.room!.state as any).players.get(this.room!.sessionId), true, (body as any).dir), FIGURE_SCALE);
   }
   sendSkill(skill: string, ask?: Ask) {
     this.stopMeditate(false);
@@ -849,9 +849,9 @@ class WorldScene extends Phaser.Scene {
     const way = dir === 'left' ? -1 : 1; let look = this.lookOf(player, isMe, dir);
     if (!this.resolvedTex.has(look)) { // still loading: face the camera meanwhile, those frames load first
       this.ensureTexture(look); look = this.lookOf(player, isMe);
-      if (!this.resolvedTex.has(look)) { this.applyTexture(body, look, 0.34); return; }
+      if (!this.resolvedTex.has(look)) { this.applyTexture(body, look, FIGURE_SCALE); return; }
     }
-    body.setData('wantKey', look).setScale(0.34); // a late load must not replace the frame below
+    body.setData('wantKey', look).setScale(FIGURE_SCALE); // a late load must not replace the frame below
     const face = !dead && !c.act; if (face) body.setFlipX(((body as any).diag || 0) < 0 && (dir === 'up' || dir === 'down'));
     else body.setFlipX(false);
     if (dead) this.animator.play(body, look, 'death', now - c.deadAt, way);
@@ -859,7 +859,7 @@ class WorldScene extends Phaser.Scene {
     else if (sitting) this.animator.play(body, look, 'sit', now, way);
     else if (!moving || c.mountArt || c.sword.visible) this.animator.play(body, look, 'idle', now + player.name.length * 170, way);
     else if (isMe && this.outfit.kind === 'donghua') this.animator.play(body, look, 'walk', now, way);
-    else { const prefix = look.replace(/-(down|left|right|up)-0$/, ''); this.applyTexture(body, `${prefix}-${dir}-${walkFrame(plainFrame(prefix), dir, Math.floor(now / 120) % 4)}`, 0.34); }
+    else { const prefix = look.replace(/-(down|left|right|up)-0$/, ''); this.applyTexture(body, `${prefix}-${dir}-${walkFrame(plainFrame(prefix), dir, Math.floor(now / 120) % 4)}`, FIGURE_SCALE); }
   }
   /** What is worn around the body: wings, ground circle, treasure and footprints. The same for every player on the map. */
   adorn(c: any, player: any, isMe: boolean, now: number) {
@@ -1312,7 +1312,7 @@ class WorldScene extends Phaser.Scene {
     refreshHud(); this.hud.show(); this.drawMinimap(); callbacks.onChange(me, refreshHud);
     callbacks.onAdd('players', (player: any, id: any) => {
       const isMe = id === sessionId, isFemale = player.gender === 'nữ';
-      const body = this.lazyImg(0, 0, isFemale ? 'charf-down-0' : 'char-down-0').setScale(0.34);
+      const body = this.lazyImg(0, 0, isFemale ? 'charf-down-0' : 'char-down-0').setScale(FIGURE_SCALE);
       const label = this.add.text(0, -42, player.name, { ...TYPE, fontSize: '17px', color: '#fff', stroke: '#10241a', strokeThickness: 3 }).setOrigin(0.5);
       const aura = this.lazyImg(0, 34, 'aura');
       const orb = this.lazyImg(30, -18, 'artifact-orb');

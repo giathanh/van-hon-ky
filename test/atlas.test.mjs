@@ -70,6 +70,15 @@ test('the scene draws Đạo Ảnh pose frames at the walking scale', () => {
   assert.ok(!/cast-\$\{[^`]*`\s*,\s*0\.\d+/.test(main));
 });
 
+test('applyTexture() moves the origin on every path that swaps the texture', () => {
+  // main.ts needs Phaser and cannot be loaded here, so its wiring is checked in the source.
+  const main = fs.readFileSync(new URL('src/client/main.ts', root), 'utf8'), start = main.indexOf('\n  applyTexture(');
+  assert.ok(start > 0);
+  const body = main.slice(start, main.indexOf('\n  }\n', start)), swaps = body.match(/\.setTexture\(/g) ?? [];
+  assert.equal(swaps.length, 3);
+  assert.equal(body.split('.setOrigin(0.5, figureOriginY(key, img.height))').length - 1, swaps.length);
+});
+
 test('what a region adds never hides a gate, a person, a monster or the arrival point', () => {
   for (const map of Object.keys(REGIONS)) {
     const points = [{ x: 800, y: 620 }, ...[...PORTALS, ...NPCS, ...MONSTERS].filter((o) => o.map === map)], spots = dress(map, points);
