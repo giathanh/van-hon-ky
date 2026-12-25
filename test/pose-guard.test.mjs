@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { bodyPlan, castFrameAllowed, needsRepaint } from '../src/client/pose-guard.ts';
 
 test('dying wins over rage, rage over a drawn cast frame', () => {
@@ -36,4 +37,10 @@ test('a cast frame shows only while its own cast runs in its own outfit', () => 
   assert.equal(castFrameAllowed(frame({ castUntil: 0 })), false, 'died mid-cast');
   assert.equal(castFrameAllowed(frame({ rageUntil: 200 })), false, 'rage running');
   assert.equal(castFrameAllowed(frame({ meditating: true })), false);
+});
+
+test('the scene asks the guard instead of deciding on its own', () => {
+  const main = fs.readFileSync(new URL('../src/client/main.ts', import.meta.url), 'utf8');
+  for (const call of ['bodyPlan(', 'needsRepaint(', 'castFrameAllowed(']) assert.ok(main.includes(call), `main.ts never calls ${call})`);
+  assert.equal(main.match(/this\.cancelCast\(\)/g)?.length, 2, 'both ways of changing outfit cancel the running cast');
 });

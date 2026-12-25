@@ -11,6 +11,7 @@ import { monsterScale, monsterTexKey } from './monster-tex';
 import { artUrl } from './repo-art';
 import { Atlases, COMMON } from './atlas';
 import { atlasOfMap, dress } from './region';
+import { bodyPlan, castFrameAllowed, needsRepaint } from './pose-guard';
 import { Animator, GOLD, type Act, type Chore } from './animator';
 import { clipMs, type Pose } from './poses';
 import { composeFrame } from './dressing';
@@ -25,7 +26,7 @@ import { WEATHER_NAMES } from '../server/weather';
 import { housesAwake, placeOf } from '../server/village-life';
 import { FarmView, type FarmAction } from './farm';
 import { FARM_MAP, baseMap } from '../server/farm-rules';
-import { FIGURE_SCALE, FOOT, HIT_FX, figureOriginY, depthAt, flightAngle, flightMs, hitFx, walkFrame } from './fx';
+import { FOOT, HIT_FX, depthAt, flightAngle, flightMs, hitFx, walkFrame } from './fx';
 import { lookOfSpeaker, npcArt } from './looks';
 import { linesFor, sceneOf, type Line } from './story-lines';
 import { warmPortraits } from './portraits';
@@ -87,7 +88,7 @@ class WorldScene extends Phaser.Scene {
   lazyCbs = new Map<string, ((texKey: string) => void)[]>(); inflightTex = new Map<string, string>();
   atlases = new Atlases(this); loadingPages = new Set<string>(); brokenAtlases = new Set<string>(); // atlases that failed to load: their sprites come one by one
   outfitStep = 0; outfit: { kind: 'default' | 'daoanh' | 'donghua'; daoIdx: number; donghuaKey: string } = { kind: 'default', daoIdx: 0, donghuaKey: '' };
-  castUntil = 0; lastCastAt = 0; myName = '';
+  castUntil = 0; lastCastAt = 0; castId = 0; myName = '';
   tagMemory: Memory = new Map(); nextTagLayout = 0;
   monsterViews = new Map<string, any>(); sessionKills = 0;
   countedKillIds = new Set<string>(); // quái đã tính kill cho mình, xóa khi quái sống lại (chống đếm trùng vfx/state)
@@ -223,14 +224,14 @@ class WorldScene extends Phaser.Scene {
   applyTexture(img: Phaser.GameObjects.Image, key: string, scale?: number) {
     img.setData('wantKey', key);
     const ready = this.resolvedTex.get(key);
-    if (ready) { img.setTexture(ready).setOrigin(0.5, figureOriginY(key, img.height)); if (scale) img.setScale(scale); return; }
+    if (ready) { img.setTexture(ready).setOrigin(0.5); if (scale) img.setScale(scale); return; }
     if (this.failedTex.has(key) || PROCEDURAL_ONLY.has(key)) {
-      if (this.textures.exists(key)) { img.setTexture(key).setOrigin(0.5, figureOriginY(key, img.height)); if (scale) img.setScale(scale); }
+      if (this.textures.exists(key)) { img.setTexture(key).setOrigin(0.5); if (scale) img.setScale(scale); }
       return;
     }
     this.ensureTexture(key, texKey => {
       if (img.active && img.getData('wantKey') === key && !this.failedTex.has(key)) {
-        img.setTexture(texKey).setOrigin(0.5, figureOriginY(key, img.height)); if (scale) img.setScale(scale);
+        img.setTexture(texKey).setOrigin(0.5); if (scale) img.setScale(scale);
       }
     });
   }
@@ -305,7 +306,7 @@ class WorldScene extends Phaser.Scene {
     this.storyInfo = undefined; this.sessionKills = 0; this.dialogueNpcId = ''; this.myName = ''; this.posMap = '';
     this.autoFarm = this.pills = undefined; this.meditating = this.pendingSyncState = this.pillBusy = this.farmBusy = false;
     this.outfitStep = 0; this.outfit = { kind: 'default', daoIdx: 0, donghuaKey: '' };
-    this.castUntil = this.lastCastAt = this.rageUntil = 0;
+    this.castUntil = this.lastCastAt = this.rageUntil = 0; this.castId++;
     this.life.leave(); this.sky.forget(); this.bodies.clear();
     this.lighting.create();
     this.startTimers();
@@ -613,13 +614,17 @@ class WorldScene extends Phaser.Scene {
     if (!this.room) return undefined;
     return (this.sprites.get(this.room.sessionId) as any)?.figure as Phaser.GameObjects.Image | undefined;
   }
+  /** Which outfit is worn, as a string. */
+  outfitKey() { const o = this.outfit; return o.kind === 'daoanh' ? `daoanh:${o.daoIdx}` : o.kind === 'donghua' ? `donghua:${o.donghuaKey}` : 'default'; }
+  /** A new outfit: frames of a cast drawn for the old one must not reach the screen any more. */
+  cancelCast() { this.castUntil = 0; this.castId++; }
   /** Returns the name of the new look. */
   cycleOutfit(): string { // mặc định -> các Đạo Ảnh đã mở (anim/cast) -> 32 tạo hình tĩnh -> quay vòng
     const owned = DAO_ANH_FORMS.map((f, i) => ({ ...f, i })).filter(f => (this.storyInfo?.daoAnh ?? ['Lâm Nghịch', 'Uyển Nhi']).includes(f.name));
     this.outfitStep = (this.outfitStep + 1) % (1 + owned.length + 32);
     const step = this.outfitStep;
     if (step >= 1 && step <= owned.length) { this.wearDaoAnh(owned[step - 1].i); return `Đạo Ảnh ${owned[step - 1].name}`; }
-    this.stopMeditate(false);
+    this.stopMeditate(false); this.cancelCast();
     if (step === 0) { this.outfit = { kind: 'default', daoIdx: 0, donghuaKey: '' }; }
     else {
       const idx = step - 1 - owned.length;
@@ -632,7 +637,7 @@ class WorldScene extends Phaser.Scene {
   }
   wearDaoAnh(index: number) {
     const form = DAO_ANH_FORMS[index]; if (!form) return;
-    this.stopMeditate(false);
+    this.stopMeditate(false); this.cancelCast();
     this.outfit = { kind: 'daoanh', daoIdx: index, donghuaKey: '' };
     // nạp sẵn 16 khung đi + 16 khung cast của Đạo Ảnh này (lazy, không chặn phím V)
     for (const d of ['down', 'left', 'right', 'up']) for (let i = 0; i < 4; i++) this.ensureTexture(`anim-${form.anim}-${d}-${i}`);
@@ -690,9 +695,9 @@ class WorldScene extends Phaser.Scene {
     const body = this.myBody(); if (!body) return;
     const total = frames.length * loops;
     this.lastCastAt = this.time.now; this.castUntil = this.time.now + total * frameMs + 30;
-    const form = DAO_ANH_FORMS[this.outfit.daoIdx];
+    const form = DAO_ANH_FORMS[this.outfit.daoIdx], castId = ++this.castId, castedAs = this.outfitKey();
     for (let i = 0; i < total; i++)
-      this.time.delayedCall(i * frameMs, () => { if (body.active && this.time.now < this.castUntil && this.time.now >= this.rageUntil && !this.meditating) this.applyTexture(body, `cast-${form.cast}-${pose}-${frames[i % frames.length]}`, FIGURE_SCALE); });
+      this.time.delayedCall(i * frameMs, () => { if (body.active && castFrameAllowed({ now: this.time.now, castUntil: this.castUntil, rageUntil: this.rageUntil, meditating: this.meditating, castId, liveId: this.castId, castedAs, wearing: this.outfitKey() })) this.applyTexture(body, `cast-${form.cast}-${pose}-${frames[i % frames.length]}`, 0.36); });
   }
   // ---- thiền định: phím X bật/tắt, hoặc tự vào khi đứng yên lâu (xem update) ----
   /** Returns what happened, for whoever asked. */
@@ -844,13 +849,19 @@ class WorldScene extends Phaser.Scene {
     if (c.act && (now >= c.act.until || (c.act.still && c.movedAt))) c.act = undefined;
     const moving = !!c.movedAt, raging = isMe && now < this.rageUntil, sitting = isMe && this.meditating;
     this.ride(c, player, moving, dead || sitting || !!c.act?.still, now); this.adorn(c, player, isMe, now);
-    if (!dead && raging) return; // giữ thân bóng tối Hắc Long Nộ
-    if (!dead && isMe && this.outfit.kind === 'daoanh' && (sitting || now < this.castUntil)) return; // khung cast-* vẽ sẵn
+    const plan = bodyPlan({ dead, raging, casting: isMe && this.outfit.kind === 'daoanh' && (sitting || now < this.castUntil) }), stale = needsRepaint(c.shown, plan);
+    c.shown = plan;
+    if (plan === 'shadow') { // giữ thân bóng tối Hắc Long Nộ; sau khi hồi sinh phải vẽ lại, không để khung chết
+      if (stale) { this.applyTexture(body, 'rage-shadow', 0.15); body.setFlipX(false); }
+      return;
+    }
+    if (plan === 'cast') { if (stale) this.lastMeditateFrame = -1; return; } // khung cast-* vẽ sẵn
     const way = dir === 'left' ? -1 : 1; let look = this.lookOf(player, isMe, dir);
     if (!this.resolvedTex.has(look)) { // still loading: face the camera meanwhile, those frames load first
       this.ensureTexture(look); look = this.lookOf(player, isMe);
       if (!this.resolvedTex.has(look)) { this.applyTexture(body, look, 0.34); return; }
     }
+    if (stale) this.animator.rest(body, look); // revived: the still image first, in case the living frame is not baked yet
     body.setData('wantKey', look).setScale(0.34); // a late load must not replace the frame below
     const face = !dead && !c.act; if (face) body.setFlipX(((body as any).diag || 0) < 0 && (dir === 'up' || dir === 'down'));
     else body.setFlipX(false);
@@ -1441,7 +1452,7 @@ class WorldScene extends Phaser.Scene {
       if (frame !== this.lastMeditateFrame) {
         this.lastMeditateFrame = frame;
         const body = this.myBody();
-        if (body) this.applyTexture(body, `cast-${DAO_ANH_FORMS[this.outfit.daoIdx].cast}-meditate-${frame}`, FIGURE_SCALE);
+        if (body) this.applyTexture(body, `cast-${DAO_ANH_FORMS[this.outfit.daoIdx].cast}-meditate-${frame}`, 0.36);
       }
     }
   }
