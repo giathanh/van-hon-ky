@@ -11,3 +11,5 @@ test
 src/client/assets-raw
 assets-unused
 portal
+# Local 3D models (about 600 MB, gitignored); public/assets is still sent
+/assets
