@@ -225,7 +225,14 @@ class WorldScene extends Phaser.Scene {
   applyTexture(img: Phaser.GameObjects.Image, key: string, scale?: number) {
     img.setData('wantKey', key);
     const ready = this.resolvedTex.get(key);
-    if (ready) { img.setTexture(ready).setOrigin(0.5, figureOriginY(key, img.height)); if (scale) img.setScale(scale); return; }
+    if (ready) {
+      // Same frame as last time, with nothing moved by anyone else: a walking figure must not be re-placed on every update.
+      const at = img.getData('placed') as { ready: string; oy: number; scale?: number } | undefined;
+      if (at && at.ready === ready && at.scale === scale && img.texture.key === ready && img.originY === at.oy && (!scale || img.scaleX === scale)) return;
+      img.setTexture(ready).setOrigin(0.5, figureOriginY(key, img.height)); if (scale) img.setScale(scale);
+      img.setData('placed', { ready, oy: img.originY, scale });
+      return;
+    }
     if (this.failedTex.has(key) || PROCEDURAL_ONLY.has(key)) {
       if (this.textures.exists(key)) { img.setTexture(key).setOrigin(0.5, figureOriginY(key, img.height)); if (scale) img.setScale(scale); }
       return;
@@ -300,6 +307,7 @@ class WorldScene extends Phaser.Scene {
     if (this.musicOn) this.toggleMusic();
     clearTimeout(this.asked?.timer); this.asked = undefined;
     this.farm.forget(); this.panel.reset(); this.hud.reset();
+    this.skillFx.endWarning(); this.sky.forget(); // stop boss zones and weather effects (and their update listeners) before the objects are destroyed
     this.tweens.killAll(); this.ambient.clear(); this.time.removeAllEvents();
     this.cameras.main.stopFollow(); this.cameras.main.resetFX();
     for (const o of this.children.getAll()) o.destroy();
@@ -309,7 +317,7 @@ class WorldScene extends Phaser.Scene {
     this.autoFarm = this.pills = undefined; this.meditating = this.pendingSyncState = this.pillBusy = this.farmBusy = false;
     this.outfitStep = 0; this.outfit = { kind: 'default', daoIdx: 0, donghuaKey: '' };
     this.castUntil = this.lastCastAt = this.rageUntil = 0; this.castId++;
-    this.life.leave(); this.sky.forget(); this.bodies.clear();
+    this.life.leave(); this.bodies.clear();
     this.lighting.create();
     this.startTimers();
     window.dispatchEvent(new Event('cuutieu-left')); // the login form reads __auth, then clears it

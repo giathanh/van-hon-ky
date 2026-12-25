@@ -10,7 +10,9 @@ const SWORD = 'chieu/sword'; // hangs point down, unlike the weapon icons
 
 /** Draws the layers of skill-tiers.ts. Every object removes itself when its tween ends. */
 export class SkillFx {
-  constructor(private scene: Phaser.Scene, private img: (x: number, y: number, key: string) => Img, private burst: (x: number, y: number, color: number, n: number) => void) {}
+  private scene: Phaser.Scene; private img: (x: number, y: number, key: string) => Img; private burst: (x: number, y: number, color: number, n: number) => void;
+  // Plain assignments, not parameter properties, so the test can load this file without a build.
+  constructor(scene: Phaser.Scene, img: (x: number, y: number, key: string) => Img, burst: (x: number, y: number, color: number, n: number) => void) { this.scene = scene; this.img = img; this.burst = burst; }
 
   /** Loads the layers before the first cast, which would otherwise be over before its art arrives. */
   static readonly ART = ['slash', 'ring', 'sword', 'sigil', 'bolt', 'spirit', 'halo', 'warn', 'rock'].map(name => 'chieu/' + name);
@@ -110,7 +112,7 @@ export class SkillFx {
     if (!still) scene.tweens.add({ targets: seal, angle: 90, duration: ms });
     // Real time, not the scene clock: that one falls behind on a slow machine and the zone would outlive the blow.
     const end = Date.now() + ms;
-    const grow = () => { const left = end - Date.now(); if (left <= 0) { stop(); return; } fill.setScale(1 - left / ms); count.setText(String(secondsLeft(left))); };
+    const grow = () => { if (!all[0].scene) { stop(); return; } const left = end - Date.now(); if (left <= 0) { stop(); return; } fill.setScale(1 - left / ms); count.setText(String(secondsLeft(left))); };
     const beat = scene.time.addEvent({ delay: WARN_BEAT_MS, loop: true, callback: () => {
       if (!alive()) { stop(); return; }
       if (!still) scene.tweens.add({ targets: edge, alpha: { from: 1, to: 0.45 }, duration: WARN_BEAT_MS * 0.8 });
