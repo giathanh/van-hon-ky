@@ -70,7 +70,9 @@ export function stopReason(hp: number, tribulationReady: boolean, s: Settings): 
   return hp <= 0 ? 'down' : s.stopWhenReady && tribulationReady ? 'ready' : undefined;
 }
 
-export type View = { me: Fighter; mobs: Mob[]; foes: Point[]; pills?: number; now: number; steering: boolean };
+export type View = { me: Fighter; mobs: Mob[]; foes: Point[]; pills?: number; now: number; steering: boolean;
+  /** Where to head to get to a point, when water lies in between. Straight on without it. */
+  headFor?: (to: Point) => Point };
 export type Step = { dx: number; dy: number; action?: string; noPill?: boolean; note: string };
 
 /** One run, from switching on to switching off: where it began, what it earned, what is cooling down. */
@@ -98,7 +100,7 @@ export class AutoFarm {
       if (heal === 'pill' || heal === 'e') return { ...still, action: act(heal), note: 'Đang hồi khí huyết' };
       if (heal === 'no-pill' && !this.warned) noPill = this.warned = true;
     }
-    const walk = (to: Point) => { const d = gap(to, me) || 1; return { dx: (to.x - me.x) / d, dy: (to.y - me.y) / d }; };
+    const walk = (goal: Point) => { const to = v.headFor?.(goal) ?? goal, d = gap(to, me) || 1; return { dx: (to.x - me.x) / d, dy: (to.y - me.y) / d }; };
     const target = chooseTarget(me, v.mobs, v.foes, this.anchor, s, this.info.normal.range);
     if (!target) {
       const here = v.mobs.filter(m => m.map === me.map);

@@ -19,7 +19,7 @@ test('only rabbit monsters use the rabbit sprite', () => {
 });
 
 test('every monster the server spawns, and a nameless one, maps to a sprite file that exists', () => {
-  const names = [...(read('world.ts') + read('WorldRoom.ts')).matchAll(/(?:"name": "|\[')([^'"\n]+)/g)].map((m) => m[1]);
+  const names = [...(read('world.ts') + read('WorldRoom.ts')).matchAll(/(?:"name": "|\bname: ?')([^'"\n]+)/g)].map((m) => m[1]);
   assert.ok(names.includes('Yêu Thỏ') && names.includes('Bí Cảnh Hồn Thú'), 'the pattern no longer finds the monster names');
   assert.ok(names.length >= 7, `found only ${names}`);
   for (const boss of [false, true]) for (const name of ['', ...names]) {

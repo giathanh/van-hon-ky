@@ -976,3 +976,11 @@ export const MONSTERS = [
   "boss": true
  }
 ];
+/** The secret realm: where the visitor arrives and who waits there. */
+export const DUNGEON = {
+  arrival: { x: 800, y: 850 },
+  monsters: [
+    { name: 'Bí Cảnh Hồn Thú', level: 12, hp: 700, x: 650, y: 500 }, { name: 'Bí Cảnh Khôi Lỗi', level: 13, hp: 850, x: 950, y: 500 },
+    { name: 'Tiên Khư Thủ Vệ', level: 15, hp: 1600, x: 800, y: 300 },
+  ],
+};
