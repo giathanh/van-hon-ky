@@ -43,6 +43,7 @@ pnpm run art:write      # như trên và tạo lại son-thon, quai, lop, trang-
 | `src/server/rules.ts` | Luật thuần dùng chung giữa server và client (`SKILLS`, `COOLDOWN_MS`, `TOP_LAYER`, `LAYER_CULTIVATION`, `tribulationNeed`, `realmProgress`) — không import module chỉ có ở server |
 | `src/server/world.ts` | Dữ liệu 12 bản đồ, cổng, NPC và quái (`bicanh:*` tạo động trong room, `nongtrai:<characterId>` là nông trại riêng) |
 | `src/server/farm.ts`, `farm-rules.ts` | Nông trại: API `/api/farm/*` và luật thuần dùng chung với client (giống cây, vật nuôi, giá, vị trí ô ruộng và chuồng, `baseMap`) |
+| `src/server/passages.ts` | Luật đứng ở đâu thì sang được bản đồ khác (dùng chung): gần cổng, hoặc bước vào khu ruộng Sơn Thôn để tới nông trại (không có cổng) |
 | `src/client/farm.ts`, `farm.json`, `farm/*.png` | Cảnh nông trại, bố cục trang trí và hình pixel art (sinh bằng `pixel-art/nong-trai/build.py`, nằm trong git) |
 | `src/server/{auth,economy,social,progression,life,extras}.ts` | REST routers theo từng hệ |
 | `src/client/main.ts` | Phaser scene, bản đồ, VFX, điều khiển |

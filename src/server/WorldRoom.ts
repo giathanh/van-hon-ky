@@ -9,6 +9,7 @@ import { lockCharacters, myCharacterId, onlineCharacters, GameError, giveItem, t
 import { pool } from './db.js';
 import { computeBonus, derivedStats, guildBonusPct, partyBonusPct } from './stats.js';
 import { FARM_MAP, baseMap } from './farm-rules.js';
+import { canTake } from './passages.js';
 import { COOLDOWN_MS, LAYER_CULTIVATION, PVP_MAPS, SKILLS, SKILL_STATS, TOP_LAYER } from './rules.js';
 export { computeBonus };
 
@@ -200,8 +201,8 @@ export class WorldRoom extends Room<{ state: WorldState }> {
     });
     this.onMessage('travel', (client) => {
       const p = this.state.players.get(client.sessionId); if (!p || this.isDown(p)) return;
-      const portal = PORTALS.find(pt => pt.map === baseMap(p.map) && Math.hypot(pt.x - p.x, pt.y - p.y) < 120);
-      if (!portal) { this.reply(client, 'interact', false, 'Hãy đứng gần cổng truyền tống'); return; }
+      const portal = PORTALS.find(pt => pt.map === baseMap(p.map) && canTake(pt, p));
+      if (!portal) { this.reply(client, 'interact', false, 'Hãy đứng gần cổng truyền tống hoặc bước vào khu ruộng'); return; }
       // Nông trại là bản đồ riêng của từng nhân vật (khách chưa có nhân vật thì theo phiên).
       p.map = portal.to === FARM_MAP ? `${FARM_MAP}:${this.characterIds.get(client.sessionId) ?? client.sessionId}` : portal.to;
       p.x = portal.tx; p.y = portal.ty;

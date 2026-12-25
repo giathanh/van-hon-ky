@@ -26,6 +26,7 @@ import { WEATHER_NAMES } from '../server/weather';
 import { housesAwake, placeOf } from '../server/village-life';
 import { FarmView, type FarmAction } from './farm';
 import { FARM_MAP, baseMap } from '../server/farm-rules';
+import { canTake, hasGate } from '../server/passages';
 import { FIGURE_SCALE, FOOT, HIT_FX, figureOriginY, depthAt, monsterDepth, flightAngle, flightMs, hitFx, walkFrame } from './fx';
 import { lookOfSpeaker, npcArt } from './looks';
 import { linesFor, sceneOf, type Line } from './story-lines';
@@ -598,7 +599,7 @@ class WorldScene extends Phaser.Scene {
   renderInhabitants(map: string) {
     const labelDepth = 8.5; // names stay above roofs and the light layer (8)
     const st: any = this.room!.state;
-    st.portals.forEach((p: any) => { if (p.map !== map) return;
+    st.portals.forEach((p: any) => { if (p.map !== map || !hasGate(p)) return;
       this.worldObjects.push(this.lazyImg(p.x, p.y, 'portal').setDepth(-1).setScale(0.5).setData('light', true));
       this.worldObjects.push(this.add.text(p.x, p.y - 62, '→ ' + p.label, { ...TYPE, fontSize: '18px', color: '#bff3ff', stroke: '#10241a', strokeThickness: 3 }).setOrigin(0.5).setDepth(labelDepth));
     });
@@ -991,13 +992,14 @@ class WorldScene extends Phaser.Scene {
     });
     return best ? { npc: best, dist: bestDist } : null;
   }
-  nearestPortal(): { portal: any; dist: number } | null {
+  /** The gate or passage the player can take from here. */
+  portalHere(): { portal: any; dist: number } | null {
     if (!this.room) return null;
     const st: any = this.room.state;
     const me: any = st.players.get(this.room.sessionId); if (!me) return null;
     let best: any = null, bestDist = 1e9;
     st.portals.forEach((pt: any) => {
-      if (pt.map !== baseMap(me.map)) return;
+      if (pt.map !== baseMap(me.map) || !canTake(pt, me)) return;
       const d = Math.hypot(pt.x - me.x, pt.y - me.y);
       if (d < bestDist) { bestDist = d; best = pt; }
     });
@@ -1005,14 +1007,18 @@ class WorldScene extends Phaser.Scene {
   }
   interactOrTravel(ask?: Ask) { // F: đang mở thoại thì đóng; gần NPC (và gần hơn cổng) thì nói chuyện; còn lại qua cổng
     if (this.hud.talking) { const more = this.nextLine(); ask?.report(ask.label, more ? 'câu tiếp theo' : 'đã đóng hội thoại', true); return; }
-    const near = this.nearestNpc(), gate = this.nearestPortal();
-    if (near && near.dist <= 115 && (!gate || gate.dist > 120 || near.dist <= gate.dist)) { this.openDialogue(near.npc); ask?.report(ask.label, `đang nói chuyện với ${near.npc.name}`, true); }
+    const near = this.nearestNpc(), gate = this.portalHere();
+    if (this.talksFirst(near, gate)) { this.openDialogue(near.npc); ask?.report(ask.label, `đang nói chuyện với ${near.npc.name}`, true); }
     else {
-      const spot = gate && gate.dist <= 120 ? undefined : this.farmSpot();
+      const spot = gate ? undefined : this.farmSpot();
       if (!spot) this.ask('travel', undefined, ask, 'interact');
       else if (spot.primary) void this.runFarm(spot.primary, ask?.report);
       else ask?.report(ask.label, spot.text, true); // otherwise the prompt only informs, for example how long a crop still needs
     }
+  }
+  /** F talks rather than travels: next to somebody, unless a gate is closer. A passage without a gate is wide enough to be used elsewhere. */
+  talksFirst(near: { npc: any; dist: number } | null, gate: { portal: any; dist: number } | null): near is { npc: any; dist: number } {
+    return !!near && near.dist <= 115 && (!gate || !hasGate(gate.portal) || near.dist <= gate.dist);
   }
   farmSpot() {
     const me: any = this.room?.state.players.get(this.room.sessionId);
@@ -1069,16 +1075,17 @@ class WorldScene extends Phaser.Scene {
   closeDialogue() { this.dialogueNpcId = ''; this.hud.endTalk(); }
   updateInteractPrompt() {
     if (!this.room) return;
-    const near = this.nearestNpc(), gate = this.nearestPortal();
+    const near = this.nearestNpc(), gate = this.portalHere();
     if (this.hud.talking) { // đi xa NPC đang thoại thì tự đóng
       if (near && near.npc.id === this.dialogueNpcId && near.dist <= 175) { this.hud.choices([]); return; }
       this.closeDialogue();
     }
-    const atGate = !!gate && gate.dist <= 120, talk = !!near && near.dist <= 115 && (!atGate || near.dist <= gate.dist);
-    const spot = talk || atGate ? undefined : this.farmSpot();
-    this.hud.choices(spot?.choices ?? [], i => void this.runFarm(spot!.choices[i]));
+    const talk = this.talksFirst(near, gate), leave = gate && `${hasGate(gate.portal) ? 'Qua cổng' : 'Đi'} tới ${gate.portal.label}`;
+    const spot = talk || gate ? undefined : this.farmSpot();
+    if (talk && gate && !hasGate(gate.portal)) this.hud.choices([{ label: leave! }], () => this.ask('travel', undefined, undefined, 'interact')); // F is taken by the talk
+    else this.hud.choices(spot?.choices ?? [], i => void this.runFarm(spot!.choices[i]));
     if (talk) this.hud.prompt(`Nói chuyện với ${near.npc.name}`);
-    else if (atGate) this.hud.prompt(`Qua cổng tới ${gate.portal.label}`);
+    else if (leave) this.hud.prompt(leave);
     else this.hud.prompt(spot?.text ?? '', !!spot && !spot.primary);
   }
   tickClock() {
