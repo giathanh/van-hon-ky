@@ -441,6 +441,8 @@ label{display:block;margin:8px 0 0}
 /* Fold buttons that have to grow to 44px where the space is tight; last, so they win over the sizes above. */
 @media(pointer:coarse) and (min-width:1001px) and (min-height:561px){
   .chieu:not(.gon) .thu{top:auto;bottom:calc(100% + 6px);right:0;background:var(--go)}.thoai{bottom:174px;max-height:calc(100vh - 200px)}
+  .goi{bottom:174px}.chon{bottom:226px}
+  .o-viec .thu{top:0;right:0}.viec b{padding-right:36px}
 }
 @media(pointer:coarse) and (max-width:1000px) and (min-height:561px){.minh .thu{width:50px;height:50px}} /* the character is scaled by .88 here */
 @media(pointer:coarse) and (orientation:landscape) and (max-height:560px){

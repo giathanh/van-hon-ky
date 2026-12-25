@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { PARTS, loadFolded, questMoved, readFolded, saveFolded } from '../src/client/hud-fold.ts';
+import { PARTS, loadFolded, questMoved, readFolded, saveFolded, separateSpace } from '../src/client/hud-fold.ts';
 
 const OPEN = { minh: false, viec: false, chieu: false };
 const memory = (data = {}) => () => ({ getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = v; } });
@@ -51,4 +51,20 @@ test('every part has a labelled fold button of its own, never inside another but
     const before = html.slice(0, html.lastIndexOf('<button', at));
     assert.equal(before.match(/<button\b/g).length, before.match(/<\/button>/g).length, `${part}: nested in a button`);
   }
+});
+
+test('Space never both folds and attacks', () => {
+  const on = {}; let dropped = 0;
+  separateSpace({ addEventListener: (type, run) => { on[type] = run; } }, () => { dropped++; });
+  const fire = (type, fold, code) => {
+    const e = { code, target: { closest: (s) => (s === '[data-thu]' && fold ? {} : null) }, prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; } };
+    on[type](e); return e;
+  };
+  assert.equal(fire('mousedown', true).prevented, true, 'a mouse press must not focus the fold button');
+  assert.equal(dropped, 1);
+  assert.equal(fire('mousedown', false).prevented, false); assert.equal(dropped, 1);
+  const space = fire('keydown', true, 'Space');
+  assert.equal(space.stopped, true, 'the game must not see it'); assert.equal(space.prevented, false, 'the button still has to be pressed');
+  assert.equal(fire('keydown', true, 'KeyW').stopped, false, 'walking goes on');
+  assert.equal(fire('keydown', false, 'Space').stopped, false, 'attacking goes on');
 });
