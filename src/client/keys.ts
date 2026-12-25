@@ -11,7 +11,7 @@ export const KEYS: KeyRow[] = [
   { key: 'Space', action: 'normal', text: 'Đánh thường' },
   { key: '1', action: 'q', text: 'Chiêu 1' }, { key: '2', action: 'w', text: 'Chiêu 2' }, { key: '3', action: 'e', text: 'Chiêu 3, hồi khí huyết' }, { key: '4', action: 'r', text: 'Tuyệt kỹ' },
   { key: 'G', action: 'artifact', text: 'Dùng pháp bảo' }, { key: 'H', action: 'pill', text: 'Dùng đan dược (Hồi Xuân Đan)' },
-  { key: 'F', action: 'interact', text: 'Nói chuyện, qua cổng', touch: 'Nói chuyện, qua cổng' },
+  { key: 'F', action: 'interact', text: 'Nói chuyện, sang bản đồ khác', touch: 'Nói chuyện, sang bản đồ khác' },
   { key: 'V', action: 'outfit', text: 'Đổi tạo hình', touch: 'Đổi tạo hình' },
   { key: 'X', action: 'meditate', text: 'Thiền định', touch: 'Thiền định' },
   { key: 'T', action: 'farm', text: 'Bật hoặc tắt treo máy đánh quái', touch: 'Treo máy đánh quái' },

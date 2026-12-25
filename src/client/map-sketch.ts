@@ -74,4 +74,4 @@ export function mark(g: Pen, kind: Mark, x: number, y: number, r: number) {
     g.fillStyle = '#ff3a4b'; for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, d = r * (i % 2 ? 0.75 : 1.6); g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } g.closePath(); g.fill(); g.stroke();
   } else { g.fillStyle = kind === 'me' ? '#fff' : kind === 'player' ? '#8affd9' : '#ff6a55'; g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); }
 }
-export const LEGEND: [Mark, string][] = [['me', 'Bạn'], ['player', 'Người chơi khác'], ['npc', 'Người giao việc, trò chuyện'], ['gate', 'Cổng sang bản đồ khác'], ['monster', 'Quái'], ['boss', 'Boss']];
+export const LEGEND: [Mark, string][] = [['me', 'Bạn'], ['player', 'Người chơi khác'], ['npc', 'Người giao việc, trò chuyện'], ['gate', 'Lối sang bản đồ khác'], ['monster', 'Quái'], ['boss', 'Boss']];

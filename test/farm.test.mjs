@@ -217,6 +217,16 @@ test('farm', async (t) => {
     } finally { await two.room.leave(); }
   });
 
+  await t.test('room: the edge of the field is enough to leave for the farm, the path beside it is not', async () => {
+    const on = await enter((await player({ map: 'village', x: 250, y: 740 })).token), beside = await enter((await player({ map: 'village', x: 515, y: 800 })).token);
+    try {
+      on.room.send('travel'); beside.room.send('travel');
+      await waitFor(() => on.self().map.startsWith('nongtrai:'), 'on the farm');
+      await waitFor(() => beside.toasts.some((m) => m.includes('khu ruộng')), 'a refusal');
+      assert.equal(beside.self().map, 'village');
+    } finally { await on.room.leave(); await beside.room.leave(); }
+  });
+
   await t.test('room: the gate leads back to the village and the farmer talks', async () => {
     const back = PORTALS.find((p) => p.map === rules.FARM_MAP), farmer = NPCS.find((n) => n.id === 'npc-laonong');
     const a = await player({ x: farmer.x, y: farmer.y }), b = await player({ x: back.x, y: back.y });
