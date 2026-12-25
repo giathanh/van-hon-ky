@@ -224,7 +224,14 @@ class WorldScene extends Phaser.Scene {
   applyTexture(img: Phaser.GameObjects.Image, key: string, scale?: number) {
     img.setData('wantKey', key);
     const ready = this.resolvedTex.get(key);
-    if (ready) { img.setTexture(ready).setOrigin(0.5, figureOriginY(key, img.height)); if (scale) img.setScale(scale); return; }
+    if (ready) {
+      // Same frame as last time, with nothing moved by anyone else: a walking figure must not be re-placed on every update.
+      const at = img.getData('placed') as { ready: string; oy: number; scale?: number } | undefined;
+      if (at && at.ready === ready && at.scale === scale && img.texture.key === ready && img.originY === at.oy && (!scale || img.scaleX === scale)) return;
+      img.setTexture(ready).setOrigin(0.5, figureOriginY(key, img.height)); if (scale) img.setScale(scale);
+      img.setData('placed', { ready, oy: img.originY, scale });
+      return;
+    }
     if (this.failedTex.has(key) || PROCEDURAL_ONLY.has(key)) {
       if (this.textures.exists(key)) { img.setTexture(key).setOrigin(0.5, figureOriginY(key, img.height)); if (scale) img.setScale(scale); }
       return;
