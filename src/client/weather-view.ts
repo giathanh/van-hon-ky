@@ -28,14 +28,16 @@ export class WeatherView {
   private veil?: Phaser.GameObjects.Rectangle;
   private fleeting = new Transients(); // drops, bolts and stars of the current map
   private nextFlash = 0; private nextStar = 0; private nextDrop = 0;
-  constructor(private scene: Host) {}
+  private scene: Host;
+  // A plain assignment, not a parameter property, so the test can load this file without a build.
+  constructor(scene: Host) { this.scene = scene; }
 
   enter(map: string, ms: number) { this.map = map; this.set(weatherAt(map, ms)); }
   /** The scene removed everything (logout). */
   forget() { this.dropFleeting(); this.sheets = []; this.veil = undefined; this.map = ''; this.now = 'quang'; }
   /** Removes every splash, bolt and star with its tween, so none is drawn over the next map. */
   private dropFleeting() { this.fleeting.clear(o => this.scene.tweens.killTweensOf(o)); }
-  /** Registers a short effect and removes it when `tween` completes. */
+  /** Tweens a short effect, tracking its targets until the tween completes. */
   private fade(targets: Phaser.GameObjects.GameObject[], config: object) {
     for (const o of targets) this.fleeting.add(o);
     this.scene.tweens.add({ targets, ...config, onComplete: () => { for (const o of targets) { this.fleeting.release(o); o.destroy(); } } });

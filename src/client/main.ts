@@ -308,7 +308,7 @@ class WorldScene extends Phaser.Scene {
     this.autoFarm = this.pills = undefined; this.meditating = this.pendingSyncState = this.pillBusy = this.farmBusy = false;
     this.outfitStep = 0; this.outfit = { kind: 'default', daoIdx: 0, donghuaKey: '' };
     this.castUntil = this.lastCastAt = this.rageUntil = 0; this.castId++;
-    this.life.leave(); this.sky.forget(); this.bodies.clear();
+    this.life.leave(); this.bodies.clear();
     this.lighting.create();
     this.startTimers();
     window.dispatchEvent(new Event('cuutieu-left')); // the login form reads __auth, then clears it
