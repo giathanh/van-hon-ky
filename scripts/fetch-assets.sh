@@ -1,8 +1,10 @@
 #!/usr/bin/env sh
 # Downloads the asset release pinned in scripts/assets.lock, checks its SHA-256 and extracts it.
 #   sh scripts/fetch-assets.sh              always download
-#   sh scripts/fetch-assets.sh --if-stale   skip when public/assets/.release already matches the lock
+#   sh scripts/fetch-assets.sh --if-stale   skip when every wanted folder already carries the stamp of the lock
 #   FETCH_ONLY="public/assets src/client/assets-raw" sh scripts/fetch-assets.sh   extract only these paths
+# Each folder has its own stamp (<folder>/.release), so fetching one never marks another as current.
+# <folder>/.release-files lists what the release put there: files a newer release dropped are removed, your own files stay.
 # Overrides for tests and forks: ASSET_REPO, ASSET_TAG, ASSET_SHA256, ASSET_BASE_URL (replaces the GitHub release URL).
 set -eu
 
@@ -14,7 +16,7 @@ TAG="${ASSET_TAG:-$(lock ASSET_TAG)}"
 SHA256="${ASSET_SHA256:-$(lock ASSET_SHA256)}"
 ARCHIVE="assets-${TAG}.tar.gz"
 URL="${ASSET_BASE_URL:-https://github.com/${REPO}/releases/download/${TAG}}/${ARCHIVE}"
-STAMP="public/assets/.release"
+FOLDERS="${FETCH_ONLY:-public/assets src/client/assets-raw}"
 WANT="${TAG} ${SHA256}"
 
 if [ -z "${REPO}" ] || [ -z "${TAG}" ] || [ -z "${SHA256}" ]; then
@@ -22,13 +24,26 @@ if [ -z "${REPO}" ] || [ -z "${TAG}" ] || [ -z "${SHA256}" ]; then
   exit 1
 fi
 
-if [ "${1:-}" = "--if-stale" ] && [ -f "${STAMP}" ] && [ "$(cat "${STAMP}")" = "${WANT}" ]; then
+IF_STALE=0
+case "${1:-}" in
+  "") ;;
+  --if-stale) IF_STALE=1 ;;
+  *) echo "Usage: sh scripts/fetch-assets.sh [--if-stale]   (the tag is pinned in scripts/assets.lock)" >&2; exit 2 ;;
+esac
+
+current() {
+  for folder in ${FOLDERS}; do
+    [ -f "${folder}/.release" ] && [ "$(cat "${folder}/.release")" = "${WANT}" ] || return 1
+  done
+}
+if [ "${IF_STALE}" = 1 ] && current; then
   echo "Assets already at ${TAG}, nothing to do."
   exit 0
 fi
 
+LIST="$(mktemp)"
 cleanup() {
-  rm -f "${ARCHIVE}"
+  rm -f "${ARCHIVE}" "${LIST}"
 }
 trap cleanup EXIT
 
@@ -65,6 +80,9 @@ if [ "${GOT}" != "${SHA256}" ]; then
 fi
 echo "SHA-256 matches the pin in scripts/assets.lock."
 
+# An interrupted extraction must not look current.
+for folder in ${FOLDERS}; do rm -f "${folder}/.release"; done
+
 if [ -n "${FETCH_ONLY:-}" ]; then
   echo "Extracting ${FETCH_ONLY} from ${ARCHIVE} into project root ..."
   # shellcheck disable=SC2086
@@ -73,6 +91,14 @@ else
   echo "Extracting ${ARCHIVE} into project root ..."
   tar -xzf "${ARCHIVE}"
 fi
-mkdir -p public/assets
-printf '%s' "${WANT}" > "${STAMP}"
+
+tar -tzf "${ARCHIVE}" | grep -v '/$' | LC_ALL=C sort > "${LIST}"
+for folder in ${FOLDERS}; do
+  mkdir -p "${folder}"
+  if [ -f "${folder}/.release-files" ]; then
+    LC_ALL=C comm -23 "${folder}/.release-files" "${LIST}" | while IFS= read -r gone; do rm -f "${gone}"; done
+  fi
+  awk -v prefix="${folder}/" 'index($0, prefix) == 1' "${LIST}" > "${folder}/.release-files"
+  printf '%s' "${WANT}" > "${folder}/.release"
+done
 echo "Done. Assets restored (${TAG})."

@@ -1,6 +1,7 @@
 """Packs the sprites of each map into one WebP atlas (src/client/atlas), so a map loads one or two files instead of about seventy.
 Run: pnpm run build:server && python design/dong-atlas.py [group ...]      (needs Pillow, numpy, scipy and public/assets)
-     python design/dong-atlas.py --check    scores the figures inside the atlases by the rubric of chuan-hoa-sprite.py
+     python design/dong-atlas.py --check    scores the figures inside the atlases by the rubric of chuan-hoa-sprite.py,
+                                           and wants each walk or pose set on one canvas with the feet on the bottom edge
 
 Which sprite goes where comes from liet-ke-sprite.mjs. On the way in, every sprite loses its purple key-colour fringe and stray crumbs;
 figures also get one canvas height, feet on the bottom edge and one outline, so a change of pose or of art never jumps.
@@ -141,17 +142,28 @@ def icons():
         px = np.array(Image.open(art(key)[0]).convert('RGBA')); drop_slivers(px); without_crumbs(px); hoa.flood_key(px)
         im = Image.fromarray(px); im = im.crop(im.getbbox()); im.thumbnail((128, 128), Image.LANCZOS); im.save(folder / f'{key}.webp', quality=88, method=6)
 
+MOTION = re.compile(r'(charf?|anim-\w+)-(?:down|left|right|up)-\d|(cast-\w+)-(?:attack|cast|meditate|life)-\d')
 def check():
-    low = []
+    low, drift = [], []
     index = json.loads((OUT / 'atlas.json').read_text())
     for name, group in index.items():
         sheets = [Image.open(OUT / f).convert('RGBA') for f in group['pages']]
+        sets = {}
         for key, (n, x, y, w, h, ox, oy, W, H) in group['frames'].items():
+            if m := MOTION.fullmatch(key):
+                sets.setdefault(m[1] or m[2], []).append((W, H))
+                rows = np.nonzero((np.asarray(sheets[n].crop((x, y, x + w, y + h)).getchannel('A')) > 110).any(axis=1))[0]
+                if not len(rows): drift.append(f'{name}/{key}: empty frame')
+                elif H - (oy + rows[-1] + 1) > 6 or oy + h > H: drift.append(f'{name}/{key}: feet are not on the bottom edge')
+                if ox + w > W: drift.append(f'{name}/{key}: leaves its canvas')
             if not FIGURE.match(key): continue
             im = Image.new('RGBA', (W, H)); im.paste(sheets[n].crop((x, y, x + w, y + h)), (ox, oy))
             im.save(tmp := pathlib.Path('/tmp') / f'atlas-{key}.png'); s = hoa.score([tmp.stem], tmp.parent); tmp.unlink()
             if s < 95: low.append((name, key, s))
-    print('below 95:', low or 'none'); return bool(low)
+        for who, sizes in sets.items():
+            if len(sizes) != 16: drift.append(f'{name}/{who}: {len(sizes)} frames, expected 16')
+            if len(set(sizes)) > 1: drift.append(f'{name}/{who}: frames on different canvases {sorted(set(sizes))}')
+    print('below 95:', low or 'none'); print('motion frames that drift:', drift or 'none'); return bool(low or drift)
 
 if __name__ == '__main__':
     if '--check' in sys.argv: sys.exit(check())

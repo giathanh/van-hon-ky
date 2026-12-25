@@ -64,3 +64,31 @@ test('fetch-assets.sh extracts a matching archive, stamps the release and skips 
   const moved = run('1'.repeat(64), ['--if-stale']); // the pin changed: the old stamp no longer counts
   assert.notEqual(moved.status, 0);
 });
+
+test('each folder has its own stamp, dropped files go away and local files stay', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'assets-')), repo = path.join(dir, 'repo'), sha = {};
+  fs.mkdirSync(path.join(repo, 'scripts'), { recursive: true });
+  for (const f of ['fetch-assets.sh', 'assets.lock']) fs.copyFileSync(at(`scripts/${f}`), path.join(repo, 'scripts', f));
+  for (const v of ['v1', 'v2']) {
+    for (const p of ['public/assets', 'src/client/assets-raw']) {
+      fs.mkdirSync(path.join(dir, v, p), { recursive: true }); fs.writeFileSync(path.join(dir, v, p, 'a.txt'), v);
+      if (v === 'v1') fs.writeFileSync(path.join(dir, v, p, 'dropped file.txt'), v);
+    }
+    const archive = path.join(dir, `assets-${v}.tar.gz`);
+    execFileSync('tar', ['-czf', archive, '-C', path.join(dir, v), 'public', 'src']);
+    sha[v] = createHash('sha256').update(fs.readFileSync(archive)).digest('hex');
+  }
+  const run = (v, only, ...args) => { const r = spawnSync('sh', ['scripts/fetch-assets.sh', ...args], { cwd: repo, encoding: 'utf8', env: { ...process.env, ASSET_TAG: v, ASSET_SHA256: sha[v], ASSET_BASE_URL: `file://${dir}`, FETCH_ONLY: only } }); return r; };
+  const both = 'public/assets src/client/assets-raw', read = (p) => fs.readFileSync(path.join(repo, p), 'utf8');
+  assert.equal(run('v1', both).status, 0);
+  fs.writeFileSync(path.join(repo, 'public/assets/mine.txt'), 'local');
+  assert.equal(run('v2', 'public/assets').status, 0);
+  assert.equal(read('src/client/assets-raw/a.txt'), 'v1');
+  const r = run('v2', both, '--if-stale'); // public/assets is current, the raw sheets are not
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(read('src/client/assets-raw/a.txt'), 'v2');
+  for (const p of both.split(' ')) assert.ok(!fs.existsSync(path.join(repo, p, 'dropped file.txt')), p);
+  assert.equal(read('public/assets/mine.txt'), 'local');
+  assert.match(run('v2', both, '--if-stale').stdout, /nothing to do/);
+  assert.equal(run('v2', both, 'v0.2.1-assets').status, 2, 'a tag argument is refused, not ignored');
+});

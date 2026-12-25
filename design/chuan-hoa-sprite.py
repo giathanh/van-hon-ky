@@ -17,6 +17,7 @@ SHEET = ROOT / 'design/mau-hanh-dong.png'  # drawn hurt, death and attack frames
 INK = (38, 24, 32)   # warm near-black, shared by every outline
 LINE = 3             # outline width in file pixels, one pixel on screen at the 0.34 scale
 BODY, HIGH = 240, 246  # tallest figure of a set, canvas height: feet stay 42 px below the centre on screen (FOOT in fx.ts)
+WIDTH = {'char': 178, 'charf': 192}  # canvas of the walks: the fashion layers (src/client/lop, AREAS in tach-lop.py) are drawn on it
 DIRS = ['down', 'left', 'right', 'up']
 WALK = lambda who: [f'{who}-{d}-{i}' for d in DIRS for i in range(4)]
 SETS = {'char': WALK('char'), 'charf': WALK('charf'), **{k: [k] for k in
@@ -92,7 +93,7 @@ def outline(px):
     out[ring] = (*INK, 255)
     return out
 
-def build(names):
+def build(names, width=0):
     raw = [np.array(Image.open(SRC / f'{n}.png').convert('RGBA')) for n in names]
     for n, px in zip(names, raw):
         if n in MOBS: flood_key(px)
@@ -106,6 +107,9 @@ def build(names):
         top = HIGH - LINE - len(px); wide[top:HIGH - LINE, 240 - cx:240 - cx + px.shape[1]] = px
         made.append(outline(wide))
     half = max(max(240 - np.nonzero(m[..., 3])[1].min(), np.nonzero(m[..., 3])[1].max() - 239) for m in made)
+    if width:
+        if half * 2 > width: raise SystemExit(f'{names[0]}: needs a canvas {half * 2} px wide, the fashion layers are drawn on {width}')
+        half = width // 2
     return [Image.fromarray(m[:, 240 - half:240 + half]) for m in made]
 
 def measure(im):
@@ -131,7 +135,7 @@ if __name__ == '__main__':
     for who in args.sets or SETS:
         names = SETS.get(who) or WALK(who); out = args.out or (MOBS_OUT if who in MOBS else OUT); out.mkdir(parents=True, exist_ok=True)
         if not args.check:
-            for n, im in zip(names, build_drawn(who) if who in DRAWN else build(names)): im.save(out / f'{n}.png', optimize=True)
+            for n, im in zip(names, build_drawn(who) if who in DRAWN else build(names, WIDTH.get(who, 0))): im.save(out / f'{n}.png', optimize=True)
         now = score(names, out); low += [who] * (now < 95)
         before = f'{score(names, SRC):5} -> ' if all((SRC / f'{n}.png').exists() for n in names) else ''
         print(f'{who:14} {before}{now}')

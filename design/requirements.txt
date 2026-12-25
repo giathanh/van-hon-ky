@@ -1,5 +1,6 @@
-# Python packages of the art pipeline (python3 -m pip install -r design/requirements.txt)
+# Python packages of the art pipeline, Python 3.12 or newer (python3 -m pip install -r design/requirements.txt)
+# Exact versions: another Pillow encodes and scales differently, and regenerated art would change for no reason.
 # design/giao-dien.py also needs opencv-python-headless; the motion and atlas steps do not.
-Pillow>=11
-numpy>=2
-scipy>=1.13
+Pillow==13.0.0
+numpy==2.5.5
+scipy==1.18.1
