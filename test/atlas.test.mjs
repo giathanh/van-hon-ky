@@ -8,6 +8,7 @@ import { MONSTERS, NPCS, PORTALS } from '../dist-server/world.js';
 import { monsterTexKey } from '../src/client/monster-tex.ts';
 import { npcArt } from '../src/client/looks.ts';
 import { REGIONS, atlasOfMap, dress } from '../src/client/region.ts';
+import { Claims } from '../src/client/atlas-claims.ts';
 
 const root = new URL('../', import.meta.url), folder = new URL('src/client/atlas/', root);
 const index = JSON.parse(fs.readFileSync(new URL('atlas.json', folder), 'utf8'));
@@ -18,7 +19,8 @@ test('the atlases hold exactly the sprites the game rules ask for', () => {
 });
 
 test('whoever stands on a map is in its atlas', () => {
-  const has = (map, key) => [atlasOfMap(map), 'chung'].some((g) => Object.hasOwn(index[g].frames, key));
+  const maps = new Set(['village', 'nongtrai', 'bicanh', ...Object.keys(REGIONS)]);
+  const has = (map, key) => Object.entries(index).some(([g, { frames }]) => (g === atlasOfMap(map) || !maps.has(g)) && Object.hasOwn(frames, key));
   for (const n of NPCS) assert.ok(has(n.map, npcArt(n)), n.name);
   for (const m of MONSTERS) assert.ok(has(m.map, monsterTexKey(m)), m.name);
   assert.equal(atlasOfMap('bicanh:abc'), 'bicanh'); assert.equal(atlasOfMap('nongtrai:42'), 'nongtrai');
@@ -59,4 +61,24 @@ test('what a region adds never hides a gate, a person, a monster or the arrival 
       assert.ok(!s.covers || Math.abs(p.x - s.x) > half || p.y < s.y - high || p.y > s.y, `${map}: ${s.key} stands on ${p.name ?? p.label}`);
     }
   }
+});
+
+test('a sprite key lives in exactly one atlas group', () => {
+  const seen = new Map();
+  for (const [name, { frames }] of Object.entries(index)) for (const key of Object.keys(frames)) {
+    assert.ok(!seen.has(key), `${key} is in both ${seen.get(key)} and ${name}: run design/dong-atlas.py`); seen.set(key, name);
+  }
+});
+
+test('a shared key keeps its texture while a map atlas is left and entered again', () => {
+  const claims = new Claims(), has = Object.hasOwn;
+  assert.equal(claims.take('canh-chung', 'rock'), true); // the shared atlas made it
+  for (let visit = 0; visit < 3; visit++) {
+    assert.equal(claims.take('sect', 'rock'), false, 'the map atlas must not make a second copy (rock~hd)');
+    assert.equal(claims.take('sect', 'tree-pine'), true);
+    claims.drop('sect'); // leaving the map
+    assert.equal(claims.ownerOf('rock'), 'canh-chung', 'still resolves from the shared atlas');
+    assert.equal(claims.ownerOf('tree-pine'), undefined);
+  }
+  assert.ok(has(index['canh-chung'].frames, 'rock') && !has(index.sect.frames, 'rock'));
 });

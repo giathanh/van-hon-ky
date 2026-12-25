@@ -2,6 +2,7 @@
 // Every sprite keeps its own texture key, so the rest of the client does not know whether a picture came from an atlas or from a file.
 import Phaser from 'phaser';
 import index from './atlas/atlas.json';
+import { Claims } from './atlas-claims';
 
 /** page, x, y, width, height on the page, then where that part sits in the sprite's canvas and how large the canvas is. */
 type Cut = number[];
@@ -20,6 +21,7 @@ export class Atlases {
   /** Atlas of the map we stand on. */
   map = '';
   private owned = new Map<string, string[]>(); // installed atlas -> texture keys it made
+  private claims = new Claims(); // sprite key -> atlas whose texture serves it
   constructor(private scene: Phaser.Scene) {}
 
   /** Which atlas to load for this key, if any. The map's own comes last: what is shared stays when we leave. */
@@ -40,6 +42,7 @@ export class Atlases {
     const { textures } = this.scene, made: [string, string][] = [];
     if (this.owned.has(group)) return made;
     for (const [key, cut] of Object.entries(GROUPS[group].frames)) {
+      if (!this.claims.take(group, key)) continue; // another atlas already serves this key: no second copy
       const texKey = textures.exists(key) ? key + '~hd' : key;
       if (!textures.exists(texKey)) { this.cut(texKey, group, cut); made.push([key, texKey]); }
     }
@@ -79,7 +82,7 @@ export class Atlases {
         tex.destroy(); lost.push(key);
       }
       for (const page of pages) textures.remove(page.key);
-      this.owned.delete(group);
+      this.owned.delete(group); this.claims.drop(group);
     }
     return lost;
   }

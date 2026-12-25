@@ -34,4 +34,19 @@ groups.bicanh = [...regionArt('lathien'), ...mobs(['Bí Cảnh Hồn Thú', 'Bí
 
 const always = new Set(chung);
 for (const [name, keys] of Object.entries(groups)) groups[name] = [...new Set(keys)].filter((k) => name === 'chung' || !always.has(k)).sort();
+
+// One key, one atlas. A key that a shared atlas already holds leaves the map atlases; a key several maps draw moves to `canh-chung`,
+// which, like the other shared atlases, stays once loaded, so leaving and re-entering a map never touches it.
+const MAPS = ['village', 'nongtrai', 'bicanh', ...Object.keys(REGIONS)], isMap = (name) => MAPS.includes(name);
+const holders = new Map();
+for (const [name, keys] of Object.entries(groups)) for (const k of keys) holders.set(k, [...(holders.get(k) ?? []), name]);
+groups['canh-chung'] = [];
+for (const [key, names] of holders) {
+  const shared = names.filter((n) => !isMap(n)), maps = names.filter(isMap);
+  if (shared.length ? maps.length : maps.length > 1) {
+    for (const n of maps) groups[n] = groups[n].filter((k) => k !== key);
+    if (!shared.length) groups['canh-chung'].push(key);
+  }
+}
+groups['canh-chung'].sort();
 console.log(JSON.stringify(groups));
