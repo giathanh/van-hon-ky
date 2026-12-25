@@ -20,7 +20,7 @@ async function enter(token) {
 
 test('review round 2', async (t) => {
   await t.test('boss rewards: area boss gives level-based reward only, world boss shares 600/300', async () => {
-    // mob-8 (Huyết Ma) lv8 hp360 boss:true at battlefield (1250, 600)
+    // mob-8 (Sa Hạt) lv8 hp360 boss:true at battlefield (1250, 600)
     const a = await player({ realm: 'Không Kiếp', map: 'battlefield', x: 1250, y: 600, spirit_stones: 0, cultivation: 0 });
     const one = await enter(a.token);
     one.room.send('skill', 'normal');

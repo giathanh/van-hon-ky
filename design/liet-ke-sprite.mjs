@@ -1,7 +1,7 @@
 // Prints which sprites belong in which atlas, from the same rules the game draws by. Used by design/dong-atlas.py.
 // Run after `pnpm run build:server`: node design/liet-ke-sprite.mjs
 import fs from 'node:fs';
-import { MONSTERS, NPCS } from '../dist-server/world.js';
+import { DUNGEON, MONSTERS, NPCS } from '../dist-server/world.js';
 import { HIT_FX } from '../src/client/fx.ts';
 import { monsterTexKey } from '../src/client/monster-tex.ts';
 import { npcArt } from '../src/client/looks.ts';
@@ -20,7 +20,7 @@ const groups = {
   chung,
   chieu: ['fx-formation', 'fx-slash', 'fx-sword', 'fx-pillar', 'fx-heal', 'fx-seal', 'fx-lightning', 'fx-ice', ...Object.values(HIT_FX).flatMap((x) => Object.values(x))],
   no: [...range('rage-face', 4), 'critfx-4', 'critfx-5', 'critfx-6', 'black-dragon', 'rage-shadow'],
-  'boss-the-gioi': [monsterTexKey({ name: 'Thái Cổ Lôi Long', boss: true })], // may be called up on any map
+  'boss-the-gioi': [monsterTexKey({ name: 'Cổ Lôi Giao', boss: true })], // may be called up on any map
   cuoi: ['mount-crane', 'mount-fox', 'mount-phoenix', 'mount-dragon'],
   'tao-hinh-huyen': range('donghua-huyen', 16), 'tao-hinh-nu': range('donghua-nu', 16),
   ...Object.fromEntries(FORMS.map(([anim, cast]) => [`dao-${cast}`, [...walk(`anim-${anim}`), ...['attack', 'cast', 'meditate', 'life'].flatMap((p) => range(`cast-${cast}-${p}`, 4))]])),
@@ -30,7 +30,7 @@ const people = (map) => [...NPCS.filter((n) => n.map === map).map(npcArt), ...mo
 groups.village = [...read('village.json').scenery.map(([key]) => `village/${key}`), ...people('village')];
 groups.nongtrai = [...read('farm.json').scenery.map(([key]) => key), 'tile3-0', 'tile3-1', ...people('nongtrai')];
 for (const theme of Object.keys(REGIONS)) groups[theme] = [...regionArt(theme), ...people(theme)];
-groups.bicanh = [...regionArt('lathien'), ...mobs(['Bí Cảnh Hồn Thú', 'Bí Cảnh Khôi Lỗi', 'Tiên Khư Thủ Vệ'].map((name) => ({ name, boss: name.startsWith('Tiên') })))];
+groups.bicanh = [...regionArt('lathien'), ...mobs(DUNGEON.monsters)];
 
 const always = new Set(chung);
 for (const [name, keys] of Object.entries(groups)) groups[name] = [...new Set(keys)].filter((k) => name === 'chung' || !always.has(k)).sort();
