@@ -5,7 +5,7 @@ import { keepFocus } from './keep-focus';
 import { artUrl } from './repo-art';
 import type { Dir } from './wardrobe';
 
-export type Wardrobe = { owned: string[]; worn: Worn; gender: string };
+export type Wardrobe = { owned: string[]; worn: Worn; gender: string; weapon: string };
 type Button = (label: string, path: string, id: string, subject: string, quiet: boolean) => HTMLButtonElement;
 const SIDES: [Dir, string][] = [['down', 'Trước'], ['left', 'Trái'], ['right', 'Phải'], ['up', 'Sau']];
 const SOURCE: Record<FashionItem['source'], string> = { new: 'Nét vẽ mới', tint: 'Biến thể màu', art: 'Hình có sẵn' };
@@ -23,7 +23,7 @@ function swatch(item: FashionItem) {
   return box;
 }
 
-export function renderWardrobe({ owned, worn, gender }: Wardrobe, button: Button): HTMLElement {
+export function renderWardrobe({ owned, worn, gender, weapon }: Wardrobe, button: Button): HTMLElement {
   const root = node('div', '', 'tudo'), stage = node('div', '', 'tudo-soi'), note = node('p', '', 'tudo-ghi'), tabs = node('div', '', 'the'), list = node('div', '', 'tudo-do');
   const views = SIDES.map(([dir, name]) => {
     const box = node('figure'), c = node('canvas'), ratio = Math.min(2, devicePixelRatio || 1); c.width = 132 * ratio; c.height = 150 * ratio;
@@ -35,7 +35,7 @@ export function renderWardrobe({ owned, worn, gender }: Wardrobe, button: Button
     const restore = keepFocus(root), look: Worn = { ...worn, ...trying }, code = lookCode(look), id = ++round;
     for (const { dir, c, ratio } of views) { // painted aside first: a slow load of an older choice must not land on a newer one
       const next = node('canvas'); next.width = c.width; next.height = c.height;
-      void drawDoll(next, gender, code, dir, 1.25 * ratio).then(() => { if (id === round) { const g = c.getContext('2d')!; g.clearRect(0, 0, c.width, c.height); g.drawImage(next, 0, 0); } }).catch(() => {});
+      void drawDoll(next, gender, weapon, code, dir, 1.25 * ratio).then(() => { if (id === round) { const g = c.getContext('2d')!; g.clearRect(0, 0, c.width, c.height); g.drawImage(next, 0, 0); } }).catch(() => {});
     }
     stage.classList.toggle('hiem', isRare(parseLook(code)));
     const tried = Object.values(trying).filter(id => !Object.values(worn).includes(id!)).map(id => FASHION[id!].name);

@@ -231,7 +231,7 @@ const TABS: Record<string, () => Promise<Row[]>> = {
   },
   'Thời trang': async () => {
     const c = await me();
-    return [{ wardrobe: { owned: c.state.fashion?.owned ?? [], worn: c.state.fashion?.worn ?? {}, gender: c.gender } }];
+    return [{ wardrobe: { owned: c.state.fashion?.owned ?? [], worn: c.state.fashion?.worn ?? {}, gender: c.gender, weapon: c.weapon } }];
   },
   'Thú cưỡi': async () => {
     const [m, c] = await Promise.all([get('/extras/mounts'), me()]);

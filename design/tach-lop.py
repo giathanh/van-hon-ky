@@ -1,6 +1,6 @@
 """Fashion layers (issue #54).
 1. src/client/lop/<frame>.png: which layer every pixel of a default walk frame belongs to
-   (40 hair, 80 robe, 120 belt, 160 boots, 200 weapon, 240 skin, 0 left alone). Same canvas as the frame, so nothing can jump.
+   (40 hair, 80 robe, 120 belt, 160 boots, 200 weapon over the body, 220 weapon over empty ground, 240 skin, 0 left alone). Same canvas as the frame, so nothing can jump.
 2. src/client/trang-suc/*.webp: loose pieces cut from the user's sheet (design/mau-thoi-trang.webp)."""
 import pathlib
 
@@ -10,23 +10,31 @@ from scipy import ndimage
 
 HERE = pathlib.Path(__file__).resolve().parent
 CLIENT = HERE.parent / 'src/client'
-HAIR, ROBE, BELT, BOOTS, WEAPON, SKIN = 40, 80, 120, 160, 200, 240
+HAIR, ROBE, BELT, BOOTS, WEAPON, LOOSE, SKIN = 40, 80, 120, 160, 200, 220, 240
 
 # Areas on the 178x246 (male) and 192x246 (female) canvas. The four steps of a direction share them.
+# `weapon` is the drawn weapon, `behind` the part of it that has the body behind it.
 AREAS = {
     'char-down': dict(hair=[(38, 4, 112, 60), (38, 50, 66, 96)], belt=[(66, 99, 112, 121), (96, 118, 114, 160)], boots=218, weapon=[],
                       face=[(76, 34, 104, 62)], hand=[(44, 128, 62, 148), (114, 126, 130, 150)]),
-    'char-left': dict(hair=[(52, 8, 145, 110)], belt=[(54, 101, 76, 126)], boots=218, weapon=[[(114, 24), (134, 24), (134, 72), (104, 66), (100, 54)], [(94, 78), (102, 78), (102, 90), (94, 90)], [(4, 192), (4, 178), (56, 132), (56, 152), (20, 192)], [(118, 145), (128, 145), (164, 182), (162, 192), (148, 190)]],
+    'char-left': dict(hair=[(52, 8, 145, 110)], belt=[(54, 101, 76, 126)], boots=218, weapon=[[(110, 24), (136, 24), (136, 70), (116, 68), (104, 66), (99, 52)], [(94, 78), (104, 78), (104, 90), (94, 90)],
+                              [(4, 194), (4, 176), (56, 130), (53, 150), (46, 166), (22, 194)], [(116, 142), (128, 142), (166, 180), (164, 194), (148, 192), (122, 160)], [(136, 152), (168, 152), (168, 176), (146, 176)]],
+                      behind=[[(94, 48), (108, 52), (116, 68), (116, 92), (90, 92)]],
                       face=[(56, 34, 82, 64)], hand=[(66, 136, 84, 156)]),
-    'char-right': dict(hair=[(34, 8, 126, 110)], belt=[(104, 101, 124, 126)], boots=218, weapon=[[(76, 78), (88, 78), (88, 102), (76, 102)], [(16, 192), (18, 176), (44, 156), (56, 158), (32, 192)]],
+    'char-right': dict(hair=[(34, 8, 126, 110)], belt=[(104, 101, 124, 126)], boots=218, weapon=[[(76, 78), (88, 78), (88, 102), (76, 102)], [(16, 194), (18, 176), (36, 162), (58, 160), (57, 168), (47, 178), (36, 191), (24, 194)]],
+                       behind=[[(76, 78), (88, 78), (88, 102), (76, 102)]],
                        face=[(98, 34, 126, 64)], hand=[(98, 136, 114, 158)]),
-    'char-up': dict(hair=[(38, 4, 112, 118)], belt=[(68, 101, 114, 128)], boots=212, weapon=[[(120, 22), (134, 20), (142, 34), (142, 74), (126, 72), (120, 62), (56, 176), (42, 172), (46, 152), (100, 56)]],
+    'char-up': dict(hair=[(38, 4, 112, 118)], belt=[(68, 101, 114, 128)], boots=212, weapon=[[(104, 46), (112, 46), (120, 20), (138, 20), (144, 40), (144, 74), (126, 74), (120, 62), (115, 74), (107, 90), (90, 114), (76, 138), (68, 154), (62, 170), (52, 177), (42, 174), (44, 160), (54, 146), (66, 127), (78, 109), (87, 94), (93, 80), (99, 70), (99, 50)]],
+                    behind=[[(99, 44), (104, 62), (122, 64), (122, 90), (60, 180), (38, 180), (38, 150)]],
                     face=[], hand=[(130, 138, 146, 156)]),
-    'charf-down': dict(hair=[(24, 4, 156, 150)], belt=[(76, 101, 114, 122)], boots=218, weapon=[[(4, 122), (52, 128), (50, 182), (4, 180)]],
+    'charf-down': dict(hair=[(24, 4, 156, 150)], belt=[(76, 101, 114, 122)], boots=218, weapon=[[(4, 118), (30, 118), (38, 128), (52, 128), (51, 184), (4, 184)]],
+                       behind=[[(52, 126), (52, 184), (25, 184), (34, 170), (43, 154), (46, 140)]],
                        face=[(80, 40, 110, 66)], hand=[(38, 124, 54, 146), (132, 128, 152, 150)]),
-    'charf-left': dict(hair=[(48, 4, 172, 168)], belt=[(56, 101, 80, 122)], boots=222, weapon=[[(4, 122), (52, 128), (48, 184), (4, 180)]],
+    'charf-left': dict(hair=[(48, 4, 172, 168)], belt=[(56, 101, 80, 122)], boots=222, weapon=[[(4, 118), (34, 118), (42, 126), (52, 126), (50, 184), (4, 184)]],
+                       behind=[[(49, 124), (54, 124), (54, 186), (47, 186)]],
                        face=[(58, 36, 82, 70)], hand=[(44, 126, 56, 144), (72, 144, 86, 160)]),
-    'charf-right': dict(hair=[(14, 4, 136, 168)], belt=[(108, 101, 128, 122)], boots=222, weapon=[[(122, 92), (184, 92), (184, 172), (164, 172), (160, 142), (126, 142)]],
+    'charf-right': dict(hair=[(14, 4, 136, 168)], belt=[(108, 101, 128, 122)], boots=222, weapon=[[(126, 90), (186, 90), (186, 174), (164, 174), (160, 143), (124, 143)]],
+                        behind=[[(120, 88), (128, 88), (131, 112), (131, 134), (137, 137), (137, 146), (120, 146)]],
                         face=[(108, 36, 134, 70)], hand=[(126, 122, 146, 140)]),
     'charf-up': dict(hair=[(26, 4, 124, 168)], belt=[(94, 101, 118, 122)], boots=222, weapon=[], face=[], hand=[]),
 }
@@ -37,6 +45,13 @@ def boxes(shape, rects):
     for x0, y0, x1, y1 in rects:
         m[y0:y1, x0:x1] = True
     return m
+
+
+def polygons(shape, areas):
+    m = Image.new('L', shape[::-1])
+    for p in areas:
+        ImageDraw.Draw(m).polygon(p, fill=1)
+    return np.asarray(m).astype(bool)
 
 
 def layers(frame, kind):
@@ -69,18 +84,19 @@ def layers(frame, kind):
         out[(yy < 32) & (lum >= 88) & (al > 40)] = 0
     out[belt & (al > 40)] = BELT
     out[boots] = BOOTS
-    held = Image.new('L', shape[::-1])
-    for p in area['weapon']:
-        ImageDraw.Draw(held).polygon(p, fill=1)
-    held = np.asarray(held).astype(bool) & (al > 40)
-    if kind == 'char-up':
-        held &= (lum < 175) | (r - b > 30)
-    if kind == 'char-left':  # sleeves and ribbons in front of the scabbard are pale
-        held &= (lum < 150) | (r - b > 40) | (yy < 70)
+    held = polygons(shape, area['weapon']) & (al > 40)
+    if kind == 'char-left':  # hair in front of the hilt; the end of the ribbon hangs on the scabbard and goes with it
         held &= ~(hair & (yy > 66))
-    if kind == 'char-right':
-        held &= (lum < 150) | (r - b > 40)
-    out[held] = WEAPON
+    if kind == 'char-right':  # sleeve and ribbon are pale
+        held &= (lum < 150) | (r - b > 40) | (yy > 168)
+    out[held] = LOOSE
+    out[held & polygons(shape, area.get('behind', []))] = WEAPON
+    if held.any():  # scraps that only the weapon joined to the body
+        lab, n = ndimage.label((al > 40) & (out != LOOSE), np.ones((3, 3)))
+        size = ndimage.sum(lab > 0, lab, range(1, n + 1))
+        out[np.isin(lab, [i + 1 for i in range(n) if size[i] < 90]) & ndimage.binary_dilation(out == LOOSE, iterations=12)] = LOOSE
+    if not kind.startswith('char-'):  # the ribs of the fan are as brown as a hand in shadow
+        skin &= (r > 200) | boxes(shape, area['face'])
     out[skin & boxes(shape, area['face'] + area['hand'])] = SKIN
     return out.astype('uint8')
 

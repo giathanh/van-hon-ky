@@ -33,6 +33,7 @@ if [ "${WRITE}" = 1 ]; then
   echo "== 3/4 Regenerate characters, monsters, fashion layers, atlases and the sprite catalog"
   "${PY}" design/chuan-hoa-sprite.py
   "${PY}" design/tach-lop.py  # the layer maps follow the walk frames pixel by pixel
+  "${PY}" design/binh-khi.py  # the weapons these figures hold
   pnpm run build:server
   "${PY}" design/dong-atlas.py
   "${PY}" design/catalog.py

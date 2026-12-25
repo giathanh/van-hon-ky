@@ -1,8 +1,8 @@
 // Builds the dressed frames as canvases, for the map and for the preview in the panel.
-import { itemsOf, isRare, parseLook } from '../server/fashion-rules';
+import { figureCode, heldWeapon, itemsOf, isRare, parseLook } from '../server/fashion-rules';
 import { FIGURE_SCALE, FOOT } from './fx';
 import { artUrl } from './repo-art';
-import { CROWN_SPOT, WEAPON_SPOT, dress, readDressed, wingsFor, type Dir, type Spot } from './wardrobe';
+import { CROWN_SPOT, FIST, HELD, LAYER, WEAPON_SPOT, dress, dressedKey, readDressed, wingsFor, type Dir, type Held, type Spot } from './wardrobe';
 
 const pictures = new Map<string, Promise<HTMLImageElement>>();
 const picture = (key: string) => {
@@ -23,21 +23,35 @@ function place(ctx: CanvasRenderingContext2D, img: CanvasImageSource & { width: 
   ctx.save(); ctx.translate(s.x * w, s.y * h); ctx.rotate(s.angle * Math.PI / 180); if (s.flip) ctx.scale(-1, 1);
   ctx.drawImage(img, -wide / 2, -high / 2, wide, high); ctx.restore();
 }
+/** Puts the grip of a class weapon into the fist: behind the body, or over the robe with the fingers closed around it. */
+function wield(ctx: CanvasRenderingContext2D, img: HTMLImageElement, held: Held, fist: typeof FIST['char'][Dir], hand: () => HTMLCanvasElement) {
+  ctx.save();
+  if (fist.under) ctx.globalCompositeOperation = 'destination-over';
+  ctx.translate(fist.x, fist.y); ctx.rotate((held.tilt + (fist.lean ?? 0)) * fist.side * Math.PI / 180); ctx.scale(fist.side, 1);
+  ctx.drawImage(img, -held.grip[0] * img.width, -held.grip[1] * img.height);
+  ctx.restore();
+  if (!fist.under) { ctx.save(); ctx.beginPath(); ctx.arc(fist.x, fist.y, 14, 0, 7); ctx.clip(); ctx.drawImage(hand(), 0, 0); ctx.restore(); } // the fingers, not the face
+}
 
 /** The frame of a dressedKey(): same size as the plain frame, with every body slot painted in. */
 export async function composeFrame(key: string): Promise<HTMLCanvasElement> {
-  const { code, frame } = readDressed(key)!, items = itemsOf(code), [, kind, dir] = /^(charf?)-(down|left|right|up)-/.exec(frame)! as unknown as [string, 'char' | 'charf', Dir];
-  const [base, layers, weapon, crown] = await Promise.all([picture(frame), picture('lop/' + frame), items.vukhi?.art && picture(items.vukhi.art), items.toc?.art && picture(items.toc.art)]);
+  const { code, frame } = readDressed(key)!, items = itemsOf(code), held = HELD[heldWeapon(code) ?? ''], [, kind, dir] = /^(charf?)-(down|left|right|up)-/.exec(frame)! as unknown as [string, 'char' | 'charf', Dir];
+  const [base, layers, weapon, crown, carried] = await Promise.all([picture(frame), picture('lop/' + frame), items.vukhi?.art && picture(items.vukhi.art), items.toc?.art && picture(items.toc.art), held?.art && picture(held.art)]);
   const { c, ctx, px } = pixelsOf(base), mask = pixelsOf(layers).px.data.filter((_, i) => i % 4 === 0) as Uint8ClampedArray;
-  dress(px, mask, items); ctx.putImageData(px, 0, 0);
+  dress(px, mask, items, !!(items.vukhi || held)); ctx.putImageData(px, 0, 0);
+  /** Only the pixels of one layer, to lay them over the weapon again. */
+  const only = (layer: number) => {
+    const part = canvasOf(c.width, c.height), over = new ImageData(new Uint8ClampedArray(px.data), c.width, c.height);
+    mask.forEach((at, i) => { if (at !== layer) over.data[i * 4 + 3] = 0; });
+    part.getContext('2d')!.putImageData(over, 0, 0);
+    return part;
+  };
+  if (carried) wield(ctx, carried, held!, FIST[kind][dir], () => only(LAYER.skin));
   if (weapon) {
     const spot = WEAPON_SPOT[dir];
     if (spot.under) { ctx.globalCompositeOperation = 'destination-over'; place(ctx, weapon, spot); ctx.globalCompositeOperation = 'source-over'; }
     else { // over the robe, under the long hair
-      const hair = canvasOf(c.width, c.height), over = new ImageData(new Uint8ClampedArray(px.data), c.width, c.height);
-      mask.forEach((layer, i) => { if (layer !== 40) over.data[i * 4 + 3] = 0; });
-      hair.getContext('2d')!.putImageData(over, 0, 0);
-      place(ctx, weapon, spot); ctx.drawImage(hair, 0, 0);
+      place(ctx, weapon, spot); ctx.drawImage(only(LAYER.toc), 0, 0);
     }
   }
   if (crown) place(ctx, crown, CROWN_SPOT[kind][dir]);
@@ -53,9 +67,9 @@ const tinted = (img: HTMLImageElement, tint = 0xffffff) => {
 };
 
 /** One figure as it stands on the map, for the preview. `zoom` 1 is map size. */
-export async function drawDoll(canvas: HTMLCanvasElement, gender: string, code: string, dir: Dir, zoom: number) {
-  const items = itemsOf(code), frame = `${gender === 'nữ' ? 'charf' : 'char'}-${dir}-0`, body = Object.entries(parseLook(code)).filter(([slot]) => ['toc', 'y', 'dai', 'giay', 'vukhi'].includes(slot)).map(([slot, id]) => `${slot}:${id}`).join(',');
-  const [figure, right, left, ring, treasure, step] = await Promise.all([body ? composeFrame(`ao|${body}|${frame}`) : picture(frame),
+export async function drawDoll(canvas: HTMLCanvasElement, gender: string, weapon: string, code: string, dir: Dir, zoom: number) {
+  const items = itemsOf(code), frame = `${gender === 'nữ' ? 'charf' : 'char'}-${dir}-0`, body = figureCode(code, gender, weapon);
+  const [figure, right, left, ring, treasure, step] = await Promise.all([body ? composeFrame(dressedKey(body, frame)) : picture(frame),
     items.canh && picture('trang-suc/canh-phai'), items.canh && picture('trang-suc/canh-trai'), items.quang && picture(items.quang.art!), items.bao && picture(items.bao.art!), items.dau && picture('trang-suc/dau-chan')]);
   const ctx = canvas.getContext('2d')!, cx = canvas.width / 2, cy = canvas.height * 0.56;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.setTransform(zoom, 0, 0, zoom, cx, cy); ctx.imageSmoothingQuality = 'high';
