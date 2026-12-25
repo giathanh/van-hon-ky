@@ -170,14 +170,12 @@ kbd{font:700 15px/1.4 "Alegreya Sans",sans-serif}
 .to dl{display:grid;grid-template-columns:auto 1fr;gap:3px 16px;margin:8px 0 0}.to dd{margin:0;font-weight:700;text-align:right}
 
 /* chat */
-#chat{position:fixed;left:24px;bottom:22px;width:300px;padding:8px 10px 10px}
-#chat[hidden]{display:none}
+#chat{position:fixed;left:74px;bottom:22px;width:300px;padding:8px 10px 10px}
 /* The button stays on the chat's corner and the frame sits beside it, so neither covers the other. */
 #chattoggle{position:fixed;left:24px;bottom:22px;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;color:inherit}
 #chattoggle svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round}
 #chattoggle[aria-expanded=false] svg{fill:currentColor;fill-opacity:.18}
-#chatdot{position:absolute;right:4px;top:4px;width:11px;height:11px;border-radius:50%;background:var(--ngoc);box-shadow:0 0 0 2px var(--men-toi)}
-#chat{left:74px}
+#chatdot{position:absolute;right:4px;top:4px;width:11px;height:11px;border-radius:50%;background:var(--chu-son);box-shadow:0 0 0 2px var(--men)}
 #chatlog{height:84px;overflow-y:auto;font-size:16px;overflow-wrap:anywhere}
 #chatlog:empty{display:none}
 #chatlog b{color:var(--chu-ngoc)}
@@ -317,7 +315,7 @@ label{display:block;margin:8px 0 0}
 /* narrow laptops: the panel ends above the talk prompt */
 @media(max-width:1250px){#chat{width:230px}#system{max-height:calc(100vh - 186px)}}
 /* chat, skills and all five menu buttons only just fit side by side here */
-@media(min-width:1001px) and (max-width:1060px){.chieu,.goi,.chon{left:calc(50% - 22px)}.muc{right:12px}}
+@media(min-width:1001px) and (max-width:1060px){.chieu,.goi,.chon{left:calc(50% - 22px)}.muc{right:12px}#chat{width:170px}}
 /* a stick on a wide touch screen sits above the chat, and the character sheet ends above the stick */
 @media(pointer:coarse) and (min-width:1001px) and (min-height:561px){#joy{bottom:178px}.to{max-height:calc(100vh - 436px)}}
 @media(max-width:1100px){.thoai{width:600px}}

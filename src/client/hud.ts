@@ -41,6 +41,8 @@ export function mountHud(run: (action: string) => void) {
   // The chat button keeps its place in both states. A hidden chat still receives lines, so the button says when one arrived.
   const chat = $('chat'), chatBtn = $('chattoggle'), chatDot = $('chatdot'), chatLog = $('chatlog'), emoBox = $('emo');
   let chatOpen = true, unread = false;
+  // Reading window.localStorage itself throws where storage is blocked, before chat-state's own guard runs.
+  const store = () => { try { return localStorage; } catch { return undefined; } };
   const paintChat = () => {
     chat.hidden = !chatOpen; chatDot.hidden = !unread;
     chatBtn.setAttribute('aria-expanded', String(chatOpen));
@@ -55,13 +57,14 @@ export function mountHud(run: (action: string) => void) {
     }
     paintChat();
     if (open) chatLog.scrollTop = chatLog.scrollHeight;
-    if (save) saveChatOpen(localStorage, open);
+    if (save) saveChatOpen(store(), open);
   };
   chatBtn.addEventListener('click', () => setChat(!chatOpen));
   new MutationObserver(list => {
-    if (!chatOpen && !unread && list.some(r => r.addedNodes.length)) { unread = true; paintChat(); }
+    // Lines logged on the login screen (weather) belong to no session, so they never raise the dot.
+    if (!hud.hidden && !chatOpen && !unread && list.some(r => r.addedNodes.length)) { unread = true; paintChat(); }
   }).observe(chatLog, { childList: true });
-  setChat(loadChatOpen(localStorage), false);
+  setChat(loadChatOpen(store()), false);
 
   const tablet = (action: string, key: string, name: string, big = false) => {
     const b = make('button', '', big ? 'bai lon' : 'bai') as HTMLButtonElement, icon = make('span', '', 'hinh');
