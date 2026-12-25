@@ -106,17 +106,17 @@ document.addEventListener('mousedown',e=>{if(e.target.closest('form,dialog,#chat
 <section class="minh" id="minh" data-do="char" title="Nhân vật (C)"><div class="vong men"><svg id="hat" viewBox="0 0 144 144" aria-hidden="true"></svg><img id="chandung" alt=""></div>
 <div class="than men"><div class="ten" id="hudname"></div><p><span id="hudrealm"></span><span id="hudgoal"></span></p>
 <div class="do"><i id="hpfill" style="background:var(--son)"></i><span>Khí huyết</span><span id="hptext"></span></div>
-<div class="do"><i id="mpfill" style="background:var(--lam)"></i><span>Linh lực</span><span id="mptext"></span></div></div></section>
+<div class="do"><i id="mpfill" style="background:var(--lam)"></i><span>Linh lực</span><span id="mptext"></span></div></div><button class="thu" type="button" data-thu="minh" aria-controls="minh" aria-expanded="true" aria-label="Thông tin nhân vật"></button></section>
 <button class="treo men" id="treo" type="button" data-do="autoset" title="Mở cài đặt treo máy" hidden><b></b><em></em><span></span><span></span></button>
 <aside class="phai"><button class="ban-do" type="button" data-do="map" title="Mở bản đồ lớn (Z)"><canvas id="nho" role="img" aria-label="Bản đồ nhỏ"></canvas><i aria-hidden="true">Z</i></button>
 <div class="gio men"><b id="hudmap"></b><span id="hudtime"></span><em id="hudtroi"></em></div>
-<button class="viec men" id="viec" type="button" data-do="quest" title="Mở Nhiệm vụ (L)"><b></b><span></span><em></em></button></aside>
+<div class="o-viec"><button class="viec men" id="viec" type="button" data-do="quest" title="Mở Nhiệm vụ (L)"><b></b><span></span><em></em></button><button class="thu" type="button" data-thu="viec" aria-controls="viec" aria-expanded="true" aria-label="Bảng nhiệm vụ"><img src="assets/hud/ui4-10.webp" alt=""></button></div></aside>
 <section class="boss" id="boss" aria-label="Boss gần nhất" hidden><div class="mau-boss"><i id="bossmau"></i><span id="bosshp"></span></div><p><b class="ten" id="bossten"></b><span id="bosscanh"></span></p></section>
 <section class="ban-lon men" id="ban-lon" hidden><header><h2 id="banten"></h2><button class="dong" type="button" data-do="map" aria-label="Đóng bản đồ">×</button></header><div><canvas id="lon" role="img" aria-label="Bản đồ lớn"></canvas><ul id="chu-giai" aria-label="Chú giải"></ul></div></section>
 <div class="giai men" id="giai" role="tooltip" hidden></div>
 <button class="goi men" id="goi" type="button" data-do="interact" hidden><b>F</b><span></span></button>
 <div class="chon" id="chon" role="group" aria-label="Việc làm được ở đây" hidden></div>
-<nav class="chieu" id="chieu" aria-label="Chiêu thức"></nav>
+<nav class="chieu" id="chieu" aria-label="Chiêu thức"><button class="thu" type="button" data-thu="chieu" aria-controls="chieu" aria-expanded="true" aria-label="Nhóm nút chiêu thức"></button></nav>
 <nav class="muc men" aria-label="Danh mục"><button class="them" type="button" data-do="char"><img src="assets/hud/ui4-11.webp" alt="">Nhân vật</button><button type="button" data-do="bag"><img src="assets/hud/ui4-7.webp" alt="">Túi đồ</button><button type="button" data-do="cultivate"><img src="assets/hud/ui4-5.webp" alt="">Tu luyện</button><button type="button" data-do="quest" title="Nhiệm vụ (L)"><img src="assets/hud/ui4-10.webp" alt="">Nhiệm vụ</button><button type="button" id="sysopen" popovertarget="more"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="3" width="9.5" height="9.5" rx="2"/><rect x="15.5" y="3" width="9.5" height="9.5" rx="2"/><rect x="3" y="15.5" width="9.5" height="9.5" rx="2"/><rect x="15.5" y="15.5" width="9.5" height="9.5" rx="2"/></svg>Nhiều hơn</button></nav>
 <nav id="more" class="men" popover aria-label="Nhiều hơn"></nav>
 <section class="thoai men" id="thoai" aria-live="polite" hidden><figure class="mat" id="thoaimat" hidden><span><img id="thoaianh" alt=""></span></figure>

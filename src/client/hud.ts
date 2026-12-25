@@ -8,6 +8,7 @@ import { paintIcon } from './skill-icons';
 import { byDevice, onDevice } from './keys';
 import { MOOD_WORDS, portraitUrl } from './portraits';
 import type { Mood } from './story-lines';
+import { PARTS, loadFolded, questMoved, saveFolded, type Part, type Quest } from './hud-fold';
 
 const icons = import.meta.glob<string>('./icon/*.webp', { eager: true, query: '?url', import: 'default' }); // made by design/dong-atlas.py
 export const hudIcon = (name: string) => icons[`./icon/${name}.webp`] ?? `assets/hud/${name}.webp`;
@@ -31,11 +32,27 @@ export function mountHud(run: (action: string) => void) {
   let onPick: (index: number) => void = () => {}, choiceKey = '';
   let weapon = '', beads = -1, ground: HTMLCanvasElement | undefined, paperKey = '', now: any;
 
-  const press = (e: Event) => (e.target as Element).closest<HTMLElement>('[data-do]');
+  const folded = loadFolded(), foldButton = (part: Part) => hud.querySelector<HTMLElement>(`[data-thu="${part}"]`)!;
+  const chieuFold = foldButton('chieu'); // drawSkills() puts it back after every redraw
+  let quest: Quest | undefined;
+  const news = (on: boolean) => { const b = foldButton('viec'); b.classList.toggle('moi', on); b.setAttribute('aria-label', on ? 'Bảng nhiệm vụ, có cập nhật mới' : 'Bảng nhiệm vụ'); };
+  const showFold = (part: Part) => {
+    const b = foldButton(part);
+    $(part).classList.toggle('gon', folded[part]); b.setAttribute('aria-expanded', String(!folded[part])); b.title = folded[part] ? 'Mở lại' : 'Thu nhỏ';
+    if (part === 'viec' && !folded.viec) news(false);
+  };
+
+  // The fold button of the character lies inside its data-do area, so the nearest of the two wins.
+  const press = (e: Event) => (e.target as Element).closest<HTMLElement>('[data-do],[data-thu]');
+  const use = (b: HTMLElement) => {
+    const part = b.dataset.thu as Part | undefined;
+    if (!part) { run(b.dataset.do!); return; }
+    folded[part] = !folded[part]; saveFolded(folded); showFold(part);
+  };
   // A second finger (the first holds the stick) never produces a click, so fight buttons act on pointerdown.
   const instant = (b: HTMLElement) => !!b.closest('#chieu,#goi');
-  hud.addEventListener('pointerdown', e => { const b = press(e); if (b && instant(b) && e.button === 0) run(b.dataset.do!); });
-  hud.addEventListener('click', e => { const b = press(e); if (b && (!instant(b) || e.detail === 0)) run(b.dataset.do!); });
+  hud.addEventListener('pointerdown', e => { const b = press(e); if (b && instant(b) && e.button === 0) use(b); });
+  hud.addEventListener('click', e => { const b = press(e); if (b && (!instant(b) || e.detail === 0)) use(b); });
 
   const tablet = (action: string, key: string, name: string, big = false) => {
     const b = make('button', '', big ? 'bai lon' : 'bai') as HTMLButtonElement, icon = make('span', '', 'hinh');
@@ -46,6 +63,7 @@ export function mountHud(run: (action: string) => void) {
   // Tooltips in index.html end with their key, as in "Nhân vật (C)".
   const tips = [...hud.querySelectorAll<HTMLElement>('[title]')].map(node => [node, node.title] as const);
   onDevice(() => { for (const [node, title] of tips) node.title = byDevice(title, title.replace(/ \([A-Z]\)$/, '')); });
+  PARTS.forEach(showFold); // after the tooltips above were collected: these two words carry no key
   const pill = tablet('pill', 'H', 'Hồi Xuân Đan');
   pill.append(make('em', '0')); pill.classList.add('het');
   const drawSkills = () => {
@@ -53,7 +71,7 @@ export function mountHud(run: (action: string) => void) {
     $('chieu').replaceChildren(
       tablet('normal', 'Space', names.normal), tablet('q', '1', names.q), tablet('w', '2', names.w),
       tablet('e', '3', names.e), tablet('r', '4', names.r, true),
-      make('span', '', 'cach'), tablet('artifact', 'G', 'Pháp bảo'), pill);
+      make('span', '', 'cach'), tablet('artifact', 'G', 'Pháp bảo'), pill, chieuFold);
   };
   onDevice(() => { if (weapon) drawSkills(); });
   /** What a button of the skill bar does, in numbers of this character. */
@@ -112,6 +130,7 @@ export function mountHud(run: (action: string) => void) {
     reset() {
       hud.hidden = talk.hidden = sheetBox.hidden = prompt.hidden = $('treo').hidden = bossBar.hidden = bigMap.hidden = tip.hidden = true;
       this.choices([]);
+      quest = undefined; news(false);
       weapon = ''; beads = -1; // the next update() redraws both, which also drops running cooldowns
       $('chatlog').replaceChildren(); ($('chatinput') as HTMLInputElement).value = '';
     },
@@ -153,7 +172,11 @@ export function mountHud(run: (action: string) => void) {
       put(time, `Treo máy ${a.time}`); put(note, a.note);
       put(gained, `Hạ ${n(a.kills)} quái · +${n(a.cultivation)} tu vi`); put(rate, `+${n(a.stones)} Linh Thạch · ${n(a.perHour)} tu vi/giờ`);
     },
-    quest(title: string, objective: string, progress = '') {
+    /** `known` is false for the stand-in text shown before the story has loaded. */
+    quest(title: string, objective: string, progress = '', known = true) {
+      const next = known ? { title, progress } : undefined;
+      if (next && folded.viec && questMoved(quest, next)) news(true);
+      quest = next;
       const [name, text, step] = $('viec').children;
       put(name, title); put(text, objective); put(step, progress);
     },
