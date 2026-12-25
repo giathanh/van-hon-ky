@@ -260,7 +260,7 @@ export function mountHud(run: (action: string) => void) {
     endTalk() { talk.hidden = true; },
     toggleSheet(me: any) {
       sheetBox.hidden = !sheetBox.hidden;
-      if (!sheetBox.hidden) drawSheet(me);
+      if (!sheetBox.hidden) { $('system').hidden = true; drawSheet(me); } // both stand on the menu bar
     },
     closeSheet() { sheetBox.hidden = true; },
     /** The nearest boss that is awake on this map, or nothing. */
