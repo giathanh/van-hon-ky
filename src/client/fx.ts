@@ -7,6 +7,10 @@ export const WALK_CANVAS_H = 246; // walk frames share this canvas height, feet 
  *  moves to keep their feet exactly where the walk frames' feet are (WALK_CANVAS_H / 2 below the centre). */
 export const figureOriginY = (key: string, canvasH: number) => key.startsWith('cast-') && canvasH > 0 ? 1 - WALK_CANVAS_H / 2 / canvasH : 0.5;
 export const depthAt = (y: number) => 5 + y / 1000;
+/** Draw order of a monster whose centre is at `y`: the same Y scale as props, NPCs and players on every map. */
+export const monsterDepth = (y: number) => depthAt(y);
+/** Farm speech bubbles sit above the light layer (8) and the weather (8.2), just under names (8.4), so they read at night. */
+export const BUBBLE_DEPTH = 8.3;
 
 /** Art shown where a skill lands. Fixed per weapon and skill, so a move always looks the same. */
 export const HIT_FX: Record<string, { normal: string; q: string; w: string; r: string }> = {
