@@ -942,7 +942,7 @@ class WorldScene extends Phaser.Scene {
   }
   updateQuestTracker() {
     const me: any = this.room?.state.players.get(this.room.sessionId);
-    if (!this.storyInfo) { this.hud.quest('Nhiệm vụ thôn', `Gặp Trưởng thôn ở quảng trường, đứng gần rồi ${byDevice('bấm F', 'chạm Nói chuyện')}`); return; }
+    if (!this.storyInfo) { this.hud.quest('Nhiệm vụ thôn', `Gặp Trưởng thôn ở quảng trường, đứng gần rồi ${byDevice('bấm F', 'chạm Nói chuyện')}`, '', false); return; }
     const { chapter, total, current } = this.storyInfo;
     const progress = chapter === 3 ? `Đã hạ ${Math.min(5, this.sessionKills)}/5 quái từ lúc vào game`
       : chapter === 4 && me ? `Đang ở ${me.realm} tầng ${me.layer}`
