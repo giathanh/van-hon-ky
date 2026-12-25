@@ -47,7 +47,7 @@ export class Ambient<C = object, T extends Pausable = Pausable> {
 }
 
 type Timers = { set(fn: () => void, ms: number): unknown; clear(id: unknown): void };
-const realTimers: Timers = { set: (fn, ms) => setInterval(fn, ms), clear: id => clearInterval(id as number) };
+const realTimers: Timers = { set: (fn, ms) => setTimeout(fn, ms), clear: id => clearTimeout(id as number) };
 
 /** Seconds left as shown on a skill button: nothing for cooldowns of one second or less. */
 export const cooldownLabel = (totalMs: number, leftMs: number) => totalMs > 1000 ? String(Math.max(0, Math.ceil(leftMs / 1000))) : '';
@@ -73,7 +73,6 @@ export class Cooldown {
   /** Paints once, then keeps ticking. Separate from the constructor so the caller can register the cooldown first. */
   start() {
     this.tick();
-    if (!this.done) this.timer = (this.o.timers ?? realTimers).set(() => this.tick(), this.o.tickMs ?? 200);
     return this;
   }
   get left() { return Math.max(0, this.end - this.o.now()); }
@@ -81,12 +80,17 @@ export class Cooldown {
     if (this.done) return;
     if (!this.o.alive() || this.left <= 0) { this.cancel(); return; }
     this.o.paint(cooldownLabel(this.totalMs, this.left), this.left);
+    if (this.done) return;
+    // One timeout at a time, never past the end: the cover must leave the moment the skill is ready again.
+    this.unschedule();
+    this.timer = (this.o.timers ?? realTimers).set(() => this.tick(), Math.min(this.o.tickMs ?? 200, this.left));
   }
   /** Stops the timer and removes the cover. Safe to call twice. */
   cancel() {
     if (this.done) return;
     this.done = true;
-    if (this.timer !== undefined) (this.o.timers ?? realTimers).clear(this.timer);
+    this.unschedule();
     this.o.finish();
   }
+  private unschedule() { if (this.timer !== undefined) (this.o.timers ?? realTimers).clear(this.timer); }
 }

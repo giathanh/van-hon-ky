@@ -58,8 +58,16 @@ const clock = () => {
   let t = 0, id = 0; const jobs = new Map();
   return {
     now: () => t, jobs,
-    timers: { set: (fn) => { jobs.set(++id, fn); return id; }, clear: i => jobs.delete(i) },
-    advance(ms) { t += ms; for (const fn of [...jobs.values()]) fn(); },
+    timers: { set: (fn, ms) => { jobs.set(++id, { fn, at: t + ms }); return id; }, clear: i => jobs.delete(i) },
+    advance(ms) {
+      const end = t + ms;
+      for (;;) {
+        const next = [...jobs].sort((a, b) => a[1].at - b[1].at)[0];
+        if (!next || next[1].at > end) break;
+        jobs.delete(next[0]); t = next[1].at; next[1].fn();
+      }
+      t = end;
+    },
   };
 };
 
@@ -93,4 +101,11 @@ test('a cover that left the page ends its cooldown instead of counting on', () =
   attached = false;
   c.advance(200);
   assert.equal(finished, 1); assert.equal(c.jobs.size, 0); assert.equal(painted, 1);
+});
+
+test('a cooldown that is not a multiple of the tick ends exactly on time', () => {
+  const c = clock(); let finishedAt;
+  new Cooldown(450, { now: c.now, timers: c.timers, alive: () => true, paint: () => {}, finish: () => { finishedAt = c.now(); } }).start();
+  c.advance(449); assert.equal(finishedAt, undefined);
+  c.advance(1); assert.equal(finishedAt, 450); assert.equal(c.jobs.size, 0);
 });
