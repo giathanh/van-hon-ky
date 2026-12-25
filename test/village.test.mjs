@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { MAPS, NPCS, MONSTERS, PORTALS } from '../dist-server/world.js';
+import { HOUSES, PLACES } from '../dist-server/village-life.js';
 
 const root = new URL('../', import.meta.url);
 const { scenery } = JSON.parse(fs.readFileSync(new URL('src/client/village.json', root), 'utf8'));
@@ -23,6 +24,17 @@ test('scenery never stands in front of a spawn point, portal, NPC or monster', (
     const hidden = footY > feet && footY - h * scale < p.y && Math.abs(p.x - x) < w * scale / 2;
     const onBase = Math.abs(p.x - x) < w * scale * 0.35 && feet > footY - 25 && feet <= footY;
     assert.ok(!hidden && !onBase, `${key} at ${x},${footY} covers ${p.name}`);
+  }
+});
+
+test('houses on both sides of the main road face it, and each door is on the side the house faces', () => {
+  const houses = scenery.filter(([key]) => key.startsWith('building'));
+  assert.deepEqual(houses.map(([key]) => key).sort(), Object.keys(HOUSES).sort());
+  for (const [key, x, footY, , flip = false] of houses) {
+    assert.equal(flip, x < 800, `${key} turns its back on the road`); // the art faces down-left
+    const [doorX, doorY] = PLACES[HOUSES[key].door];
+    assert.ok(flip ? doorX > x : doorX < x, `${key}: door on the wrong side`);
+    assert.ok(doorY > footY, `${key}: door inside the house`);
   }
 });
 

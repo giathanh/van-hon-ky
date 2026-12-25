@@ -9,7 +9,7 @@ type P = readonly [x: number, y: number];
 
 /** Crossings and doorsteps. People walk along these, not through houses. */
 export const PLACES = {
-  nhaDanSu: [492, 338], nhaTruongThon: [660, 322], tapHoa: [900, 330], nhaTro: [1218, 512], loRen: [470, 622],
+  nhaDanSu: [522, 354], nhaTruongThon: [700, 314], tapHoa: [906, 340], nhaTro: [1218, 512], loRen: [470, 622],
   ngaTay: [610, 356], ngaBac: [800, 368], dauQuang: [800, 520], quangTruong: [770, 640], bangGo: [712, 627], gieng: [655, 600],
   ngaRen: [530, 652], congTay: [240, 652], doRuong: [600, 745], bienRuong: [510, 812], ruongTren: [240, 812], ruongGiua: [300, 852], ruongDuoi: [318, 905],
   dongQuang: [940, 640], choTrai: [950, 728], choPhai: [1080, 722], choGiua: [1015, 742], banDa: [1165, 612], gocDa: [905, 560],
@@ -26,8 +26,8 @@ const ROADS: [Place, Place][] = [
 /** Houses with a lamp, by their art in village.json. */
 export type House = 'building3-13' | 'building3-1' | 'building3-9' | 'building3-2' | 'building3-8';
 export const HOUSES: Record<House, { door: Place; chimney: P }> = {
-  'building3-13': { door: 'nhaDanSu', chimney: [505, 190] }, 'building3-1': { door: 'nhaTruongThon', chimney: [690, 128] }, 'building3-9': { door: 'tapHoa', chimney: [992, 158] },
-  'building3-2': { door: 'nhaTro', chimney: [1262, 362] }, 'building3-8': { door: 'loRen', chimney: [383, 378] },
+  'building3-13': { door: 'nhaDanSu', chimney: [427, 218] }, 'building3-1': { door: 'nhaTruongThon', chimney: [615, 124] }, 'building3-9': { door: 'tapHoa', chimney: [1002, 170] },
+  'building3-2': { door: 'nhaTro', chimney: [1262, 362] }, 'building3-8': { door: 'loRen', chimney: [463, 402] },
 };
 
 /** From `hour` on: strolls between `at`, or stays. `home` is on the doorstep, `in` is indoors and out of sight. */

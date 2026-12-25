@@ -101,7 +101,7 @@ export class WorldLighting {
     for (const o of still) {
       const src = this.source(o); if (!src || o.getData('flat') || o.getData('light')) continue;
       const w = o.displayWidth, h = o.displayHeight, feet = o.y + h * (1 - o.originY) - (o.getData('cover') ? 6 : 0);
-      ctx.setTransform(k, 0, -x * k, y * k, o.x * k, feet * k);
+      ctx.setTransform(o.flipX ? -k : k, 0, -x * k, y * k, o.x * k, feet * k);
       ctx.drawImage(src, -w / 2, -h, w, h);
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-in';
@@ -110,7 +110,7 @@ export class WorldLighting {
   }
   private findLamps(still: Img[]) {
     this.lamps = still.flatMap(o => lampsOf(o.texture.key).map(([x, y, reach, colour]) =>
-      ({ on: this.burns(o), x: o.x + (x - 0.5) * o.displayWidth, y: o.y + (y - o.originY) * o.displayHeight, reach, colour })));
+      ({ on: this.burns(o), x: o.x + (o.flipX ? 0.5 - x : x - 0.5) * o.displayWidth, y: o.y + (y - o.originY) * o.displayHeight, reach, colour })));
     const { scene } = this;
     for (const l of this.lamps.slice(this.glows.length)) {
       const g = this.glow(l.x, l.y, l.reach * 0.9, l.colour).setDepth(GLOW_DEPTH);
@@ -152,7 +152,8 @@ export class WorldLighting {
       }
       m.putImageData(px, 0, 0); this.masks.set(key, mask);
     }
-    ctx.globalAlpha = alpha; ctx.drawImage(mask, o.x - o.displayWidth / 2, o.y - o.displayHeight * o.originY, o.displayWidth, o.displayHeight); ctx.globalAlpha = 1;
+    ctx.save(); ctx.translate(o.x, o.y); if (o.flipX) ctx.scale(-1, 1);
+    ctx.globalAlpha = alpha; ctx.drawImage(mask, -o.displayWidth / 2, -o.displayHeight * o.originY, o.displayWidth, o.displayHeight); ctx.restore();
   }
   /** Fireflies over the grass, and moonlight broken by ripples on the water. */
   private shine([px, py, a, b]: Pond) {

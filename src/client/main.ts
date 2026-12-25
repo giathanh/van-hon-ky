@@ -438,10 +438,11 @@ class WorldScene extends Phaser.Scene {
     this.tickClock(); // the new map shows its own weather at once
   }
   // Hand-placed scene: layout in village.json, art built by design/dung-son-thon.py from the same file.
+  // All houses are drawn facing down-left; a fifth value `true` mirrors one, so both sides of the road face each other.
   renderVillage() {
     this.worldObjects.push(this.lazyImg(0, 0, 'village/ground').setOrigin(0).setDepth(-3), ...addAccents(this, 'village'));
-    for (const [key, x, footY, scale] of village.scenery as [string, number, number, number][])
-      this.worldObjects.push(this.lazyImg(x, footY, `village/${key}`).setOrigin(0.5, 1).setScale(scale).setDepth(depthAt(footY - FOOT)).setData('cover', true).setData('flat', FLAT.has(key)));
+    for (const [key, x, footY, scale, flip = false] of village.scenery as [string, number, number, number, boolean?][])
+      this.worldObjects.push(this.lazyImg(x, footY, `village/${key}`).setOrigin(0.5, 1).setScale(scale).setFlipX(flip).setDepth(depthAt(footY - FOOT)).setData('cover', true).setData('flat', FLAT.has(key)));
     const season = seasonAt(this.clock.now()), snow = season === 'Đông';
     for (let i = 0; i < (snow ? 40 : 16); i++) { // blossoms from the two cherry trees, or whatever the season lets fall
       const [x, y] = snow ? [(i * 397) % 1600, (i * 211) % 960] : i % 2 ? [1380 + (i * 37) % 110, 130 + (i * 23) % 60] : [270 + (i * 37) % 100, 215 + (i * 23) % 60];
