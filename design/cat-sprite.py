@@ -1,5 +1,6 @@
 """Cuts 4x4 character sheets in src/client/assets-raw into public/assets frames.
-Run: python design/cat-sprite.py [--out DIR] [set or file ...]   (needs Pillow, numpy, scipy)
+Run: python design/cat-sprite.py [--out DIR] [--all] [set or file ...]   (needs Pillow, numpy, scipy)
+--all cuts every anim-* and cast-* sheet; without it only the walks whose released frames came from this script are cut.
 A name from TRIM is an existing frame that only carries slivers of its neighbours: they are erased, its size stays.
 
 Frames are found by shape, not by a fixed 256 px grid: some sheets are spaced unevenly, and a grid cut through them.
@@ -104,6 +105,7 @@ def trim(name, out):
 
 SHEETS = {k: RAW / v for f in sorted(RAW.glob('manifest*.json')) for k, v in json.loads(f.read_text('utf8')).items()}
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('sets', nargs='*'); p.add_argument('--out', type=pathlib.Path, default=ROOT / 'public/assets')
+    p = argparse.ArgumentParser(); p.add_argument('sets', nargs='*'); p.add_argument('--all', action='store_true'); p.add_argument('--out', type=pathlib.Path, default=ROOT / 'public/assets')
     args = p.parse_args(); args.out.mkdir(parents=True, exist_ok=True)
+    if args.all: args.sets = [*(k for k in SHEETS if k.startswith(('anim-', 'cast-'))), *TRIM]
     for name in args.sets or ['anim-tuyetvu', 'anim-liumy', *sorted(k for k in SHEETS if k.startswith('cast-')), *TRIM]: (trim if name in TRIM else cut)(name, args.out)

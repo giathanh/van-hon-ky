@@ -25,8 +25,10 @@ pnpm run build          # vite build && pnpm run build:server
 pnpm test               # build server rồi chạy test/*.test.mjs trên PostgreSQL thật
 node test/load.mjs      # load test 20 client (LOAD_CLIENTS=N để đổi số lượng)
 
-# Khôi phục public/assets (bị gitignore, phân phối qua GitHub Release v0.2.1-assets)
+# Khôi phục public/assets (bị gitignore, phân phối qua GitHub Release ghim trong scripts/assets.lock, có kiểm tra SHA-256)
 FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
+pnpm run art            # tải ảnh nguồn, cắt lại ảnh chuyển động, chạy kiểm tra chuẩn hóa (Python 3.12+ và design/requirements.txt)
+pnpm run art:write      # như trên và tạo lại son-thon, quai, lop, trang-suc, atlas, icon, catalog
 ```
 
 - Test yêu cầu PostgreSQL thật (mỗi file test tự tạo và xóa DB riêng). Đổi địa chỉ bằng `TEST_DATABASE_URL` nếu khác `postgres://cuutieu:cuutieu_dev@127.0.0.1:5432/cuutieu`.
@@ -107,7 +109,7 @@ FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
 
 ### 5. Bản đồ, HUD & Asset
 - `public/assets/` bị gitignore và tải qua `scripts/fetch-assets.sh` (POSIX `sh`, ưu tiên `curl`/`wget`). Giữ bước tải/cache trong cả `Dockerfile` và `.github/workflows/ci.yml`.
-- Khung `anim-*`/`cast-*` cắt từ `src/client/assets-raw` bằng `design/cat-sprite.py`: mọi khung của một bộ chung một cỡ canvas, chân ở mép dưới (riêng khung gốc của Đạo Ảnh lệch cỡ, `dong-atlas.py` chuẩn hóa khi đóng atlas). Sửa ảnh xong phải phát hành tag asset mới và đổi `TAG` trong `scripts/fetch-assets.sh`.
+- Khung `anim-*`/`cast-*` cắt từ `src/client/assets-raw` bằng `design/cat-sprite.py`: mọi khung của một bộ chung một cỡ canvas, chân ở mép dưới (riêng khung gốc của Đạo Ảnh lệch cỡ, `dong-atlas.py` chuẩn hóa khi đóng atlas). Sửa ảnh xong phải phát hành tag asset mới và đổi `ASSET_TAG` cùng `ASSET_SHA256` trong `scripts/assets.lock`.
 - Thêm hoặc đổi sprite trên bản đồ (`region.ts`, `world.ts`, `monster-tex.ts`) thì chạy lại `pnpm run build:server && python design/dong-atlas.py && python design/catalog.py`. `test/atlas.test.mjs` báo nếu quên. Sprite chưa có trong atlas vẫn hiện, nhưng phải tải bằng file lẻ.
 - Rời bản đồ thì atlas của nó bị giải phóng. Đừng giữ tham chiếu tới texture của bản đồ cũ; lấy lại theo tên khi vẽ.
 - Art nhân vật, quái và bản đồ theo `design/chuan-phong-cach.md`. Chữ và thanh HP phải nằm trên lớp ánh sáng (depth 8) để đọc được ban đêm.

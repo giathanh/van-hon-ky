@@ -9,7 +9,7 @@ __pycache__/
 *.pyc
 *.tar.gz
 
-# Heavy assets (distributed via GitHub Release tag v0.2.1-assets)
+# Heavy assets (distributed via the GitHub Release pinned in scripts/assets.lock)
 public/assets/
 src/client/assets-raw/
 assets-unused/
