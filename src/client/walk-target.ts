@@ -26,14 +26,15 @@ export class WalkTarget {
   cancel() { this.goal = undefined; }
 
   /**
+   * `via` is where to head first when something lies in between (headFor() in terrain.ts); only the goal itself ends the walk.
    * Direction for this frame, or nothing without a goal. `reach` is how far the hero gets in the frame.
    * The last step is shorter than 1, so the hero lands on the goal instead of swinging around it; the goal is then done.
    */
-  heading(from: Point, reach: number): Point | undefined {
-    if (!this.goal || !(reach > 0)) return undefined;
-    const dx = this.goal.x - from.x, dy = this.goal.y - from.y, d = Math.hypot(dx, dy);
+  heading(from: Point, reach: number, via = this.goal): Point | undefined {
+    if (!this.goal || !via || !(reach > 0)) return undefined;
+    const dx = via.x - from.x, dy = via.y - from.y, d = Math.hypot(dx, dy);
     if (d > reach) return { x: dx / d, y: dy / d };
-    this.cancel();
+    if (via.x === this.goal.x && via.y === this.goal.y) this.cancel();
     return { x: dx / reach, y: dy / reach };
   }
 }
