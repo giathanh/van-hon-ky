@@ -5,7 +5,7 @@ import { logReport, me as loadMe, mountPanel, runAction, type Ask, type Report }
 import { mountHud, weaponIcons } from './hud';
 import { KEY_ACTIONS, byDevice } from './keys';
 import { HeldKeys } from './held-keys';
-import { WalkTarget, clampToWalk, isWalkClick, pageToMap } from './walk-target';
+import { WalkTarget, isWalkClick, pageToMap } from './walk-target';
 import { spreadTags, type Memory, type Tag } from './labels';
 import { monsterScale, monsterTexKey } from './monster-tex';
 import { artUrl } from './repo-art';
@@ -26,6 +26,7 @@ import { WEATHER_NAMES } from '../server/weather';
 import { housesAwake, placeOf } from '../server/village-life';
 import { FarmView, type FarmAction } from './farm';
 import { FARM_MAP, baseMap } from '../server/farm-rules';
+import { headFor, nearestGround, walk } from '../server/terrain';
 import { FIGURE_SCALE, FOOT, HIT_FX, figureOriginY, depthAt, monsterDepth, flightAngle, flightMs, hitFx, walkFrame } from './fx';
 import { lookOfSpeaker, npcArt } from './looks';
 import { linesFor, sceneOf, type Line } from './story-lines';
@@ -284,7 +285,7 @@ class WorldScene extends Phaser.Scene {
     if (!me || me.hp <= 0 || !this.room!.connection.isOpen) return;
     const at = pageToMap({ x: e.clientX, y: e.clientY }, this.game.canvas.getBoundingClientRect(), this.cameras.main.worldView);
     this.stopWalk();
-    const goal = this.walk.set({ x: at.x, y: at.y - FOOT });
+    const goal = this.walk.set(nearestGround(me.map, { x: at.x, y: at.y - FOOT })); // a click on a lake ends at its shore
     this.walkMark = this.add.ellipse(goal.x, goal.y + FOOT, 34, 17, 0xffe9a8, 0.22).setStrokeStyle(2.5, 0xffe9a8, 0.95).setDepth(1); // on the ground, under everyone
     this.ambient.add({ targets: this.walkMark, scale: 0.65, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
   }
@@ -401,7 +402,7 @@ class WorldScene extends Phaser.Scene {
   runAuto(self: any, steering: boolean): { dx: number; dy: number } {
     const run = this.autoFarm!, now = performance.now(), state = this.room!.state as any, foes: any[] = [];
     state.players.forEach((p: any, id: string) => { if (id !== this.room!.sessionId && p.map === self.map && p.hp > 0 && (PVP_MAPS.includes(p.map) || (self.pvp && p.pvp))) foes.push(p); });
-    const step = run.step({ me: self, mobs: [...state.monsters], foes, pills: this.pills, now, steering }, loadSettings());
+    const step = run.step({ me: self, mobs: [...state.monsters], foes, pills: this.pills, now, steering, headFor: to => headFor(self.map, this.pos, to) }, loadSettings());
     if (step.noPill) (window as any).__sysLog?.('Treo máy: đã hết Hồi Xuân Đan, luyện thêm ở mục Túi đồ');
     if (step.action === 'pill') void this.usePill(); else if (step.action) this.sendSkill(step.action);
     if (now >= this.nextAutoDraw) {
@@ -444,7 +445,7 @@ class WorldScene extends Phaser.Scene {
       this.ambient.add({ targets: petal, x: petal.x - 90, y: petal.y + 130, angle: 260, alpha: 0, duration: 5200 + i * 410, repeat: -1, delay: i * 640 });
     }
   }
-  // Fade what stands in front of our own character; nothing on these maps collides yet.
+  // Fade what stands in front of our own character; only water stops anybody (terrain.ts).
   fadeCovers(me: Phaser.GameObjects.Container) {
     for (const o of this.worldObjects as any[]) {
       if (!o.getData?.('cover')) continue;
@@ -1410,7 +1411,7 @@ class WorldScene extends Phaser.Scene {
     const joy = (window as any).__joy || { x: 0, y: 0 }, held = this.heldKeys.axis();
     let dx = held.x + joy.x, dy = held.y + joy.y;
     if (dx || dy) this.stopWalk(); // keys and the stick win over a clicked spot
-    const way = this.walk.heading(this.pos, self.speed * dt);
+    const way = this.walk.heading(this.pos, self.speed * dt, this.walk.goal && headFor(self.map, this.pos, this.walk.goal));
     if (way && !this.walk.goal) this.stopWalk(); // this step arrives
     if (self.hp <= 0) { dx = 0; dy = 0; this.pos = { x: self.x, y: self.y }; } // trọng thương: nằm yên chờ hồi sinh
     else if (way) { dx = way.x; dy = way.y; if (this.autoFarm) this.runAuto(self, true); } // auto-farm yields and goes on after the arrival
@@ -1424,7 +1425,7 @@ class WorldScene extends Phaser.Scene {
       || (!movingInput && now - this.lastMoveAt > 400)) { this.pos = { x: self.x, y: self.y }; this.posMap = self.map; }
     if (movingInput) {
       const step = self.speed * dt / Math.max(1, input);
-      this.pos = clampToWalk({ x: this.pos.x + dx * step, y: this.pos.y + dy * step });
+      this.pos = walk(self.map, this.pos, { x: this.pos.x + dx * step, y: this.pos.y + dy * step }, Math.hypot(dx, dy) * step);
     }
     // 60 ms một gói, và gửi tiếp cho tới khi server bắt kịp vị trí dừng.
     if (now >= this.nextSendAt && Math.hypot(self.x - this.pos.x, self.y - this.pos.y) > 0.5) { this.nextSendAt = now + 60; this.room.send('move', this.pos); }

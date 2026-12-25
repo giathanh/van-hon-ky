@@ -143,3 +143,11 @@ test('settings survive a round trip, and damaged ones fall back', () => {
   for (const bad of [null, '', '{', 'null', '7', '{"scope":"all","boss":"yes","skills":3,"healAt":99,"pillAt":"x"}']) assert.deepEqual(readSettings(bad), DEFAULTS);
   assert.deepEqual(readSettings('{"skills":["r","constructor","q"]}').skills, ['q', 'r']);
 });
+
+test('with water in between the hero walks where headFor points, not straight at the monster', () => {
+  const run = new AutoFarm(hero(0), 0, SKILL_STATS, COOLDOWN_MS), mobs = [mob('a', 600)];
+  const view = { me: hero(0), mobs, foes: [], now: 0, steering: false };
+  assert.deepEqual([run.step(view, set()).dx, run.step(view, set()).dy], [1, 0]);
+  const round = run.step({ ...view, headFor: (to) => ({ x: 0, y: to.y + 50 }) }, set());
+  assert.deepEqual([round.dx, round.dy], [0, 1]);
+});

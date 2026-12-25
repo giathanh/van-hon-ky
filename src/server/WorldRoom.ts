@@ -9,6 +9,7 @@ import { lockCharacters, myCharacterId, onlineCharacters, GameError, giveItem, t
 import { pool } from './db.js';
 import { computeBonus, derivedStats, guildBonusPct, partyBonusPct } from './stats.js';
 import { FARM_MAP, baseMap } from './farm-rules.js';
+import { nearestGround, walk } from './terrain.js';
 import { COOLDOWN_MS, LAYER_CULTIVATION, PVP_MAPS, SKILLS, SKILL_STATS, TOP_LAYER } from './rules.js';
 export { computeBonus };
 
@@ -188,15 +189,14 @@ export class WorldRoom extends Room<{ state: WorldState }> {
     this.clock.setInterval(() => { this.state.players.forEach((_p, id) => void this.savePlayer(id)); }, 30000);
     this.onMessage('move', (client, data?: { x?: number; y?: number }) => {
       const p = this.state.players.get(client.sessionId); if (!p || this.isDown(p)) return;
-      const tx = Math.max(40, Math.min(1560, Number(data?.x) || p.x));
-      const ty = Math.max(40, Math.min(1060, Number(data?.y) || p.y));
+      const to = { x: Number(data?.x) || p.x, y: Number(data?.y) || p.y };
       // Quãng đường được phép tích lũy theo thời gian (tối đa 40px) nên gói tin đến dồn cục vẫn đi đủ.
       const nowMs = Date.now();
       p.moveBudget = Math.min(40, p.moveBudget + (nowMs - (p.lastMove || nowMs)) * p.speed / 1000);
       p.lastMove = nowMs;
-      const d = Math.hypot(tx - p.x, ty - p.y); if (!d) return;
-      const step = Math.min(d, p.moveBudget);
-      p.x += (tx - p.x) / d * step; p.y += (ty - p.y) / d * step; p.moveBudget -= step;
+      const at = walk(p.map, p, to, p.moveBudget); // water stops everybody, riders and sword flyers too: only bridges lead across
+      p.moveBudget -= Math.min(p.moveBudget, Math.hypot(at.x - p.x, at.y - p.y));
+      p.x = at.x; p.y = at.y;
     });
     this.onMessage('travel', (client) => {
       const p = this.state.players.get(client.sessionId); if (!p || this.isDown(p)) return;
@@ -665,6 +665,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
         // onLeave của nó có guard nên không xóa nhầm session mới.
         try { this.kickClient(oldSession, 4000, 'Nhân vật đã đăng nhập ở phiên khác'); } catch { /* đã rớt mạng */ }
       }
+      Object.assign(p, nearestGround(p.map, p)); // saved in the middle of a lake before water stopped anybody
       this.characterIds.set(client.sessionId, characterId);
       this.sessionByCharacter.set(characterId!, client.sessionId);
       this.savedBase.set(client.sessionId, dbBase);
