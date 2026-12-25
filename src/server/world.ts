@@ -530,7 +530,7 @@ export const MONSTERS = [
  {
   "id": "mob-0",
   "map": "village",
-  "name": "Yêu Thỏ",
+  "name": "Linh Thỏ",
   "level": 1,
   "hp": 55,
   "maxHp": 55,
@@ -544,7 +544,7 @@ export const MONSTERS = [
  {
   "id": "mob-1",
   "map": "village",
-  "name": "Yêu Thỏ",
+  "name": "Linh Thỏ",
   "level": 1,
   "hp": 55,
   "maxHp": 55,
@@ -586,7 +586,7 @@ export const MONSTERS = [
  {
   "id": "mob-4",
   "map": "sect",
-  "name": "Hỏa Linh Thú",
+  "name": "Phong Điêu",
   "level": 4,
   "hp": 160,
   "maxHp": 160,
@@ -600,7 +600,7 @@ export const MONSTERS = [
  {
   "id": "mob-5",
   "map": "sect",
-  "name": "Băng Điệp",
+  "name": "Huyễn Điệp",
   "level": 4,
   "hp": 145,
   "maxHp": 145,
@@ -614,7 +614,7 @@ export const MONSTERS = [
  {
   "id": "mob-6",
   "map": "battlefield",
-  "name": "Hồn Thú",
+  "name": "Cuồng Lang Sa Mạc",
   "level": 6,
   "hp": 230,
   "maxHp": 230,
@@ -628,7 +628,7 @@ export const MONSTERS = [
  {
   "id": "mob-7",
   "map": "battlefield",
-  "name": "Cổ Chiến Hồn",
+  "name": "Tàn Binh Cổ Thành",
   "level": 7,
   "hp": 300,
   "maxHp": 300,
@@ -642,7 +642,7 @@ export const MONSTERS = [
  {
   "id": "mob-8",
   "map": "battlefield",
-  "name": "Huyết Ma",
+  "name": "Sa Hạt",
   "level": 8,
   "hp": 360,
   "maxHp": 360,
@@ -656,7 +656,7 @@ export const MONSTERS = [
  {
   "id": "mob-9",
   "map": "sea",
-  "name": "Lôi Oa",
+  "name": "Nham Giáp Quy",
   "level": 10,
   "hp": 520,
   "maxHp": 520,
@@ -670,7 +670,7 @@ export const MONSTERS = [
  {
   "id": "mob-10",
   "map": "sea",
-  "name": "Văn Thú",
+  "name": "Xích Nham Giải",
   "level": 9,
   "hp": 420,
   "maxHp": 420,
@@ -684,7 +684,7 @@ export const MONSTERS = [
  {
   "id": "mob-11",
   "map": "sea",
-  "name": "Hải Yêu",
+  "name": "Huyết Nham Tích",
   "level": 8,
   "hp": 340,
   "maxHp": 340,
@@ -698,7 +698,7 @@ export const MONSTERS = [
  {
   "id": "mob-12",
   "map": "chutuoc",
-  "name": "Hỏa Phượng Linh",
+  "name": "Hỏa Tích Dịch",
   "level": 12,
   "hp": 700,
   "maxHp": 700,
@@ -712,7 +712,7 @@ export const MONSTERS = [
  {
   "id": "mob-13",
   "map": "chutuoc",
-  "name": "Hỏa Kỳ Lân",
+  "name": "Viêm Giác Câu",
   "level": 11,
   "hp": 600,
   "maxHp": 600,
@@ -726,7 +726,7 @@ export const MONSTERS = [
  {
   "id": "mob-14",
   "map": "chutuoc",
-  "name": "Thủ Mộ Khôi Lỗi",
+  "name": "Địa Hỏa Khôi Lỗi",
   "level": 10,
   "hp": 520,
   "maxHp": 520,
@@ -740,7 +740,7 @@ export const MONSTERS = [
  {
   "id": "mob-15",
   "map": "tuyetvuc",
-  "name": "Băng Phượng",
+  "name": "Sương Ưng",
   "level": 13,
   "hp": 820,
   "maxHp": 820,
@@ -754,7 +754,7 @@ export const MONSTERS = [
  {
   "id": "mob-16",
   "map": "tuyetvuc",
-  "name": "Tuyết Linh Hồ",
+  "name": "Tuyết Lang",
   "level": 11,
   "hp": 580,
   "maxHp": 580,
@@ -768,7 +768,7 @@ export const MONSTERS = [
  {
   "id": "mob-17",
   "map": "tuyetvuc",
-  "name": "Luyện Hồn Ma",
+  "name": "Băng Giáp Tượng",
   "level": 12,
   "hp": 760,
   "maxHp": 760,
@@ -782,7 +782,7 @@ export const MONSTERS = [
  {
   "id": "mob-18",
   "map": "thienvan",
-  "name": "Yêu Linh",
+  "name": "U Hồn Quỷ Thị",
   "level": 14,
   "hp": 900,
   "maxHp": 900,
@@ -810,7 +810,7 @@ export const MONSTERS = [
  {
   "id": "mob-20",
   "map": "thienvan",
-  "name": "Hồn Thú Vương",
+  "name": "Tà Tu Quỷ Thị",
   "level": 15,
   "hp": 1050,
   "maxHp": 1050,
@@ -824,7 +824,7 @@ export const MONSTERS = [
  {
   "id": "mob-21",
   "map": "lathien",
-  "name": "Tinh Không Thú",
+  "name": "Mộng Giao",
   "level": 16,
   "hp": 1200,
   "maxHp": 1200,
@@ -838,7 +838,7 @@ export const MONSTERS = [
  {
   "id": "mob-22",
   "map": "lathien",
-  "name": "Tinh Hà Vực Chiến Hồn",
+  "name": "Mộng Cốt Vương",
   "level": 15,
   "hp": 1080,
   "maxHp": 1080,
@@ -852,7 +852,7 @@ export const MONSTERS = [
  {
   "id": "mob-23",
   "map": "lathien",
-  "name": "Nhiễm Vân Yêu Vương",
+  "name": "Mộng Thủy Quái",
   "level": 17,
   "hp": 1400,
   "maxHp": 1400,
@@ -866,7 +866,7 @@ export const MONSTERS = [
  {
   "id": "mob-24",
   "map": "dongphugioi",
-  "name": "Giới Ngoại Ma",
+  "name": "Cốt Ma",
   "level": 18,
   "hp": 1600,
   "maxHp": 1600,
@@ -880,7 +880,7 @@ export const MONSTERS = [
  {
   "id": "mob-25",
   "map": "dongphugioi",
-  "name": "Thái Cổ Tinh Thú",
+  "name": "Cửu Đầu Mãng",
   "level": 19,
   "hp": 1850,
   "maxHp": 1850,
@@ -894,7 +894,7 @@ export const MONSTERS = [
  {
   "id": "mob-26",
   "map": "dongphugioi",
-  "name": "Động Phủ Thủ Vệ",
+  "name": "Thủ Đài Thạch Linh",
   "level": 18,
   "hp": 1550,
   "maxHp": 1550,
@@ -908,7 +908,7 @@ export const MONSTERS = [
  {
   "id": "mob-27",
   "map": "tiencuong",
-  "name": "Thượng Giới Chiến Hồn",
+  "name": "Thiết Bối Hùng",
   "level": 20,
   "hp": 2100,
   "maxHp": 2100,
@@ -922,7 +922,7 @@ export const MONSTERS = [
  {
   "id": "mob-28",
   "map": "tiencuong",
-  "name": "Cổ Tộc Chiến Binh",
+  "name": "Thanh Xà Đầm",
   "level": 21,
   "hp": 2400,
   "maxHp": 2400,
@@ -936,7 +936,7 @@ export const MONSTERS = [
  {
   "id": "mob-29",
   "map": "tiencuong",
-  "name": "Đạp Thiên Thủ Vệ",
+  "name": "Lôi Vũ Ưng",
   "level": 22,
   "hp": 2800,
   "maxHp": 2800,
@@ -950,7 +950,7 @@ export const MONSTERS = [
  {
   "id": "mob-30",
   "map": "dapthien",
-  "name": "Thiên Đạo Hóa Thân",
+  "name": "Cổ Hồn Thủ Vực",
   "level": 25,
   "hp": 5000,
   "maxHp": 5000,
@@ -964,7 +964,7 @@ export const MONSTERS = [
  {
   "id": "mob-31",
   "map": "dapthien",
-  "name": "Cầu Linh",
+  "name": "Cửu Vĩ Tàn Hồn",
   "level": 23,
   "hp": 3200,
   "maxHp": 3200,
@@ -981,6 +981,6 @@ export const DUNGEON = {
   arrival: { x: 800, y: 850 },
   monsters: [
     { name: 'Bí Cảnh Hồn Thú', level: 12, hp: 700, x: 650, y: 500 }, { name: 'Bí Cảnh Khôi Lỗi', level: 13, hp: 850, x: 950, y: 500 },
-    { name: 'Tiên Khư Thủ Vệ', level: 15, hp: 1600, x: 800, y: 300 },
+    { name: 'Thạch Sư Thủ Môn', level: 15, hp: 1600, x: 800, y: 300 },
   ],
 };

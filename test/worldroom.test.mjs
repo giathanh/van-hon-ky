@@ -11,7 +11,7 @@ after(close);
 // One parent test: --test-force-exit ends the process as soon as no known test is left.
 test('WorldRoom', async (t) => {
 const check = (name, fn) => t.test(name, fn);
-// --- tạo nhân vật, đặt cạnh mob-0 (Yêu Thỏ lv1 hp55 ở village 1250,650) --
+// --- tạo nhân vật, đặt cạnh mob-0 (Linh Thỏ lv1 hp55 ở village 1250,650) --
 const { name: NAME, token } = await player({ x: 1200, y: 650 }); // cách mob-0 50px, trong tầm skill 190
 
 const { Client } = await import('@colyseus/sdk');

@@ -398,14 +398,14 @@ export class WorldRoom extends Room<{ state: WorldState }> {
     this.onMessage('worldBoss', (client) => {
       let boss: Monster | undefined;
       this.state.monsters.forEach(m => { if (m.id === 'world-boss') boss = m; });
-      if (boss?.alive) { this.reply(client, 'worldBoss', false, 'Thái Cổ Lôi Long đang ở Huyết Nham Hiệp'); return; }
+      if (boss?.alive) { this.reply(client, 'worldBoss', false, 'Cổ Lôi Giao đang ở Huyết Nham Hiệp'); return; }
       const waitMs = this.worldBossReadyAt - Date.now();
       if (waitMs > 0) { this.reply(client, 'worldBoss', false, `Boss thế giới vừa bị hạ, còn ${Math.ceil(waitMs / 60_000)} phút mới triệu hồi lại được`); return; }
       if (!boss) { boss = new Monster(); boss.id = 'world-boss'; this.state.monsters.push(boss); }
-      Object.assign(boss, { name:'Thái Cổ Lôi Long', map:'sea', level:18, hp:2500, maxHp:2500, x:800, y:500, alive:true, boss:true });
+      Object.assign(boss, { name:'Cổ Lôi Giao', map:'sea', level:18, hp:2500, maxHp:2500, x:800, y:500, alive:true, boss:true });
       markSpawn(boss);
       this.bossDamage.delete('world-boss'); // chỉ reset boss thế giới, giữ nguyên các boss khác
-      const news = '🐉 Boss thế giới Thái Cổ Lôi Long xuất hiện ở Huyết Nham Hiệp!';
+      const news = '🐉 Boss thế giới Cổ Lôi Giao xuất hiện ở Huyết Nham Hiệp!';
       this.reply(client, 'worldBoss', true, news);
       this.broadcast('toast', news, { except: client });
     });
