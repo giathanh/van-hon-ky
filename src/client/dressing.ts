@@ -1,6 +1,6 @@
 // Builds the dressed frames as canvases, for the map and for the preview in the panel.
 import { itemsOf, isRare, parseLook } from '../server/fashion-rules';
-import { FOOT } from './fx';
+import { FIGURE_SCALE, FOOT } from './fx';
 import { artUrl } from './repo-art';
 import { CROWN_SPOT, WEAPON_SPOT, dress, readDressed, wingsFor, type Dir, type Spot } from './wardrobe';
 
@@ -51,7 +51,6 @@ const tinted = (img: HTMLImageElement, tint = 0xffffff) => {
   ctx.globalCompositeOperation = 'destination-in'; ctx.drawImage(img, 0, 0);
   return c;
 };
-export const FIGURE_SCALE = 0.34; // of the default frames on the map
 
 /** One figure as it stands on the map, for the preview. `zoom` 1 is map size. */
 export async function drawDoll(canvas: HTMLCanvasElement, gender: string, code: string, dir: Dir, zoom: number) {

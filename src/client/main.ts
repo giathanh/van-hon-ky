@@ -25,7 +25,7 @@ import { WEATHER_NAMES } from '../server/weather';
 import { housesAwake, placeOf } from '../server/village-life';
 import { FarmView, type FarmAction } from './farm';
 import { FARM_MAP, baseMap } from '../server/farm-rules';
-import { FOOT, HIT_FX, depthAt, flightAngle, flightMs, hitFx, walkFrame } from './fx';
+import { FIGURE_SCALE, FOOT, HIT_FX, figureOriginY, depthAt, flightAngle, flightMs, hitFx, walkFrame } from './fx';
 import { lookOfSpeaker, npcArt } from './looks';
 import { linesFor, sceneOf, type Line } from './story-lines';
 import { warmPortraits } from './portraits';
@@ -223,14 +223,14 @@ class WorldScene extends Phaser.Scene {
   applyTexture(img: Phaser.GameObjects.Image, key: string, scale?: number) {
     img.setData('wantKey', key);
     const ready = this.resolvedTex.get(key);
-    if (ready) { img.setTexture(ready).setOrigin(0.5); if (scale) img.setScale(scale); return; }
+    if (ready) { img.setTexture(ready).setOrigin(0.5, figureOriginY(key, img.height)); if (scale) img.setScale(scale); return; }
     if (this.failedTex.has(key) || PROCEDURAL_ONLY.has(key)) {
-      if (this.textures.exists(key)) { img.setTexture(key).setOrigin(0.5); if (scale) img.setScale(scale); }
+      if (this.textures.exists(key)) { img.setTexture(key).setOrigin(0.5, figureOriginY(key, img.height)); if (scale) img.setScale(scale); }
       return;
     }
     this.ensureTexture(key, texKey => {
       if (img.active && img.getData('wantKey') === key && !this.failedTex.has(key)) {
-        img.setTexture(texKey).setOrigin(0.5); if (scale) img.setScale(scale);
+        img.setTexture(texKey).setOrigin(0.5, figureOriginY(key, img.height)); if (scale) img.setScale(scale);
       }
     });
   }
@@ -649,7 +649,7 @@ class WorldScene extends Phaser.Scene {
   }
   refreshBodyFrame() { // khung đứng yên của tạo hình đang mặc (sau đổi V / hết cast / hết nộ)
     const body = this.myBody(); if (!body) return;
-    this.applyTexture(body, this.lookOf((this.room!.state as any).players.get(this.room!.sessionId), true, (body as any).dir), 0.34);
+    this.applyTexture(body, this.lookOf((this.room!.state as any).players.get(this.room!.sessionId), true, (body as any).dir), FIGURE_SCALE);
   }
   sendSkill(skill: string, ask?: Ask) {
     this.stopMeditate(false);
@@ -692,7 +692,7 @@ class WorldScene extends Phaser.Scene {
     this.lastCastAt = this.time.now; this.castUntil = this.time.now + total * frameMs + 30;
     const form = DAO_ANH_FORMS[this.outfit.daoIdx];
     for (let i = 0; i < total; i++)
-      this.time.delayedCall(i * frameMs, () => { if (body.active && this.time.now < this.castUntil && this.time.now >= this.rageUntil && !this.meditating) this.applyTexture(body, `cast-${form.cast}-${pose}-${frames[i % frames.length]}`, 0.36); });
+      this.time.delayedCall(i * frameMs, () => { if (body.active && this.time.now < this.castUntil && this.time.now >= this.rageUntil && !this.meditating) this.applyTexture(body, `cast-${form.cast}-${pose}-${frames[i % frames.length]}`, FIGURE_SCALE); });
   }
   // ---- thiền định: phím X bật/tắt, hoặc tự vào khi đứng yên lâu (xem update) ----
   /** Returns what happened, for whoever asked. */
@@ -849,9 +849,9 @@ class WorldScene extends Phaser.Scene {
     const way = dir === 'left' ? -1 : 1; let look = this.lookOf(player, isMe, dir);
     if (!this.resolvedTex.has(look)) { // still loading: face the camera meanwhile, those frames load first
       this.ensureTexture(look); look = this.lookOf(player, isMe);
-      if (!this.resolvedTex.has(look)) { this.applyTexture(body, look, 0.34); return; }
+      if (!this.resolvedTex.has(look)) { this.applyTexture(body, look, FIGURE_SCALE); return; }
     }
-    body.setData('wantKey', look).setScale(0.34); // a late load must not replace the frame below
+    body.setData('wantKey', look).setScale(FIGURE_SCALE); // a late load must not replace the frame below
     const face = !dead && !c.act; if (face) body.setFlipX(((body as any).diag || 0) < 0 && (dir === 'up' || dir === 'down'));
     else body.setFlipX(false);
     if (dead) this.animator.play(body, look, 'death', now - c.deadAt, way);
@@ -859,7 +859,7 @@ class WorldScene extends Phaser.Scene {
     else if (sitting) this.animator.play(body, look, 'sit', now, way);
     else if (!moving || c.mountArt || c.sword.visible) this.animator.play(body, look, 'idle', now + player.name.length * 170, way);
     else if (isMe && this.outfit.kind === 'donghua') this.animator.play(body, look, 'walk', now, way);
-    else { const prefix = look.replace(/-(down|left|right|up)-0$/, ''); this.applyTexture(body, `${prefix}-${dir}-${walkFrame(plainFrame(prefix), dir, Math.floor(now / 120) % 4)}`, 0.34); }
+    else { const prefix = look.replace(/-(down|left|right|up)-0$/, ''); this.applyTexture(body, `${prefix}-${dir}-${walkFrame(plainFrame(prefix), dir, Math.floor(now / 120) % 4)}`, FIGURE_SCALE); }
   }
   /** What is worn around the body: wings, ground circle, treasure and footprints. The same for every player on the map. */
   adorn(c: any, player: any, isMe: boolean, now: number) {
@@ -1312,7 +1312,7 @@ class WorldScene extends Phaser.Scene {
     refreshHud(); this.hud.show(); this.drawMinimap(); callbacks.onChange(me, refreshHud);
     callbacks.onAdd('players', (player: any, id: any) => {
       const isMe = id === sessionId, isFemale = player.gender === 'nữ';
-      const body = this.lazyImg(0, 0, isFemale ? 'charf-down-0' : 'char-down-0').setScale(0.34);
+      const body = this.lazyImg(0, 0, isFemale ? 'charf-down-0' : 'char-down-0').setScale(FIGURE_SCALE);
       const label = this.add.text(0, -42, player.name, { ...TYPE, fontSize: '17px', color: '#fff', stroke: '#10241a', strokeThickness: 3 }).setOrigin(0.5);
       const aura = this.lazyImg(0, 34, 'aura');
       const orb = this.lazyImg(30, -18, 'artifact-orb');
@@ -1441,7 +1441,7 @@ class WorldScene extends Phaser.Scene {
       if (frame !== this.lastMeditateFrame) {
         this.lastMeditateFrame = frame;
         const body = this.myBody();
-        if (body) this.applyTexture(body, `cast-${DAO_ANH_FORMS[this.outfit.daoIdx].cast}-meditate-${frame}`, 0.36);
+        if (body) this.applyTexture(body, `cast-${DAO_ANH_FORMS[this.outfit.daoIdx].cast}-meditate-${frame}`, FIGURE_SCALE);
       }
     }
   }
