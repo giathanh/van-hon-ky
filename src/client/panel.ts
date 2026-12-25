@@ -556,6 +556,7 @@ export function mountPanel(stones: () => number, press: (action: string, ask: As
     more.hidePopover();
     if (tab !== current) list.replaceChildren(); // the old rows must not sit under the new title while loading
     if (root.hidden) clearStatus();
+    root.classList.toggle('tui', tab === 'Túi đồ'); // the bag has its own size and stands on the menu bar (hud.css)
     current = tab; root.hidden = false; void load();
   };
   for (const name of Object.keys(TABS).filter(x => !ON_BAR.includes(x))) {
