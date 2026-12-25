@@ -12,22 +12,22 @@ case "${1:-}" in ""|--no-build) ;; *) echo "Tham số lạ: $1" >&2; exit 2;; es
 # Build trước mọi phép kiểm: --check cảnh báo BUILD_STALE khi file sinh đã cũ, và canon-lint quét cả relationships/*.
 if [ "${1:-}" != "--no-build" ]; then
   echo "== build đầy đủ"
-  node story/tools/build-map.mjs 2>&1 | grep -E "Đã ghi|lỗi"
+  node docs/story/tools/build-map.mjs 2>&1 | grep -E "Đã ghi|lỗi"
 fi
 
 echo "== build-map --check --all"
-out=$(node story/tools/build-map.mjs --check --all 2>&1)
+out=$(node docs/story/tools/build-map.mjs --check --all 2>&1)
 echo "$out" | grep -E "build-map:|^\[(error|warning)"
 echo "$out" | grep -qE "· 0 lỗi · 0 cảnh báo" || fail=1
 
 echo "== balance-sim"
 for t in than thanh bao linh; do
-  sim=$(node story/tools/balance-sim.mjs --tier $t 2>&1); rc=$?; echo "$t: $(echo "$sim" | tail -1)"
+  sim=$(node docs/story/tools/balance-sim.mjs --tier $t 2>&1); rc=$?; echo "$t: $(echo "$sim" | tail -1)"
   [ $rc -eq 0 ] || fail=1
 done
 
 echo "== balance-sim --check-docs"
-docs=$(node story/tools/balance-sim.mjs --check-docs 2>&1); rc=$?; echo "$docs" | tail -1
+docs=$(node docs/story/tools/balance-sim.mjs --check-docs 2>&1); rc=$?; echo "$docs" | tail -1
 [ $rc -eq 0 ] || fail=1
 
 echo "== canon-lint (bản cũ còn sót)"

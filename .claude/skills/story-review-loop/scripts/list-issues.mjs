@@ -2,14 +2,14 @@
 // Đọc bảng vấn đề (mục 2) của một bản review, in danh sách ID · mức độ · cụm · file
 // và thống kê theo mức độ / cụm / tiêu chí. Dùng để chia việc cho các agent sửa.
 // Cột được nhận theo tiêu đề bảng ("ID", "Mức…", "Cụm", "File…"), nên dùng được cho cả
-// review giai đoạn (story/reviews/phases/Pk-review.md) và review toàn bộ (story-review.md).
+// review giai đoạn (docs/story/reviews/phases/Pk-review.md) và review toàn bộ (story-review.md).
 // Cách dùng: node list-issues.mjs [đường-dẫn-review] [--json]
 import fs from 'fs';
 import path from 'path';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');
-const file = args.find((a) => !a.startsWith('--')) || path.resolve('story/reviews/story-review.md');
+const file = args.find((a) => !a.startsWith('--')) || path.resolve('docs/story/reviews/story-review.md');
 const text = fs.readFileSync(file, 'utf8');
 
 // Chỉ lấy phần bảng vấn đề: từ "## 2." tới "## 3." để không lẫn bảng đối chiếu.

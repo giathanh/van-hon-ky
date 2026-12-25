@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 // Mô phỏng cân bằng 12 Nguyên Cốt (systems/power-balance.md §5, systems/divine-weapons.md §3).
 // Không phụ thuộc thư viện ngoài. Chạy từ thư mục gốc dự án:
-//   node story/tools/balance-sim.mjs            → bảng tóm tắt + 7 tiêu chí (a)–(g), (budget) và (luật) (mã thoát 1 nếu trượt)
-//   node story/tools/balance-sim.mjs --matrix   → thêm ma trận thắng/thua đấu đơn đầy đủ
-//   node story/tools/balance-sim.mjs --values   → thêm bảng chấm điểm từng đặc năng / kỹ năng / nhược điểm
-//   node story/tools/balance-sim.mjs --json     → in toàn bộ kết quả dạng JSON
-//   node story/tools/balance-sim.mjs --tier <thanh|bao|linh> → kiểm 11 dòng tông môn ở cấp đó (mặc định `than`: 12 Nguyên Cốt)
-//   node story/tools/balance-sim.mjs --candidate <file.json> → kiểm một thiết kế mới (Ngụy Thần Binh hoặc profile tông)
-//   node story/tools/balance-sim.mjs --write    → sinh lại các khối <!-- sinh:… --> trong tài liệu từ frontmatter, rồi chạy
+//   node docs/story/tools/balance-sim.mjs            → bảng tóm tắt + 7 tiêu chí (a)–(g), (budget) và (luật) (mã thoát 1 nếu trượt)
+//   node docs/story/tools/balance-sim.mjs --matrix   → thêm ma trận thắng/thua đấu đơn đầy đủ
+//   node docs/story/tools/balance-sim.mjs --values   → thêm bảng chấm điểm từng đặc năng / kỹ năng / nhược điểm
+//   node docs/story/tools/balance-sim.mjs --json     → in toàn bộ kết quả dạng JSON
+//   node docs/story/tools/balance-sim.mjs --tier <thanh|bao|linh> → kiểm 11 dòng tông môn ở cấp đó (mặc định `than`: 12 Nguyên Cốt)
+//   node docs/story/tools/balance-sim.mjs --candidate <file.json> → kiểm một thiết kế mới (Ngụy Thần Binh hoặc profile tông)
+//   node docs/story/tools/balance-sim.mjs --write    → sinh lại các khối <!-- sinh:… --> trong tài liệu từ frontmatter, rồi chạy
 //                                                 mô phỏng cả bốn cấp (mã thoát 1 nếu còn mục trượt, khối thiếu, lạ hoặc trùng)
-//   node story/tools/balance-sim.mjs --check-docs → chỉ báo khối sinh lệch nguồn, thiếu, lạ hoặc trùng (mã thoát 1 nếu có)
-//   node story/tools/balance-sim.mjs --help     → in cách dùng
+//   node docs/story/tools/balance-sim.mjs --check-docs → chỉ báo khối sinh lệch nguồn, thiếu, lạ hoặc trùng (mã thoát 1 nếu có)
+//   node docs/story/tools/balance-sim.mjs --help     → in cách dùng
 // Mã thoát: 0 đạt; 1 trượt tiêu chí, khối sinh có vấn đề hoặc dữ liệu đầu vào sai; 2 tham số dòng lệnh sai (không ghi gì).
 //
 // Nguồn dữ liệu:
@@ -1111,7 +1111,7 @@ function reportCandidate({ row: r, w, res, tier }) {
 }
 
 // ============================================================ 13. Dòng lệnh
-const USAGE = `Cách dùng: node story/tools/balance-sim.mjs [cờ]
+const USAGE = `Cách dùng: node docs/story/tools/balance-sim.mjs [cờ]
   (không cờ)                  kiểm 12 Nguyên Cốt
   --tier <than|thanh|bao|linh> kiểm ở cấp đó (than = 12 Nguyên Cốt; ba cấp còn lại = 11 dòng tông môn)
   --matrix, --values, --json  thêm ma trận, bảng chấm điểm, hoặc in JSON

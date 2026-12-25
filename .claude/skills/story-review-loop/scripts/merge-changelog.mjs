@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Gộp ghi chú của các agent sửa trong một vòng:
-//  1. <scratch>/changelog-notes-<nhóm>.md → mỗi nhóm một dòng bảng ở story/CHANGELOG.md. Số phiên bản tăng tiếp
+//  1. <scratch>/changelog-notes-<nhóm>.md → mỗi nhóm một dòng bảng ở docs/story/CHANGELOG.md. Số phiên bản tăng tiếp
 //     từ dòng cuối (vòng mới: minor + 1, ví dụ 1.6.4 → 1.7, 1.7.1, 1.7.2…).
 //  2. <scratch>/canon-<nhóm>.md → các dòng quyết định chuẩn (bảng cùng cột với §1 của canon-decisions.md,
-//     cột # ghi "C?") được đánh số tiếp và chèn vào cuối bảng §1 của story/reviews/canon-decisions.md.
+//     cột # ghi "C?") được đánh số tiếp và chèn vào cuối bảng §1 của docs/story/reviews/canon-decisions.md.
 // Sau khi gộp, các file được chuyển vào <scratch>/merged-<vòng>/ để không gộp hai lần.
 // Cách dùng: node merge-changelog.mjs <scratch-dir> --round <nhãn> [--dry]
 //   <nhãn> là số (→ "review vòng N") hoặc chuỗi như "P4-r2" (→ "review giai đoạn P4, vòng 2").
@@ -23,7 +23,7 @@ const pr = round.match(/^(P\d+)-r(\d+)$/i);
 const roundText = /^\d+$/.test(round) ? `review vòng ${round}` : pr ? `review giai đoạn ${pr[1].toUpperCase()}, vòng ${pr[2]}` : `review ${round}`;
 
 // ---------- 1. CHANGELOG
-const CHANGELOG = path.resolve('story/CHANGELOG.md');
+const CHANGELOG = path.resolve('docs/story/CHANGELOG.md');
 const log = fs.readFileSync(CHANGELOG, 'utf8');
 const versions = [...log.matchAll(/^\|\s*\d{4}-\d{2}-\d{2}\s*\|\s*(\d+)\.(\d+)(?:\.(\d+))?\s*\|/gm)];
 const last = versions.at(-1);
@@ -61,7 +61,7 @@ for (const f of notes) {
 }
 
 // ---------- 2. canon-decisions
-const DECISIONS = path.resolve('story/reviews/canon-decisions.md');
+const DECISIONS = path.resolve('docs/story/reviews/canon-decisions.md');
 let dtext = fs.existsSync(DECISIONS) ? fs.readFileSync(DECISIONS, 'utf8') : '';
 const maxC = Math.max(0, ...[...dtext.matchAll(/^\|\s*C(\d+)\s*\|/gm)].map((m) => +m[1]));
 let nextC = maxC + 1;

@@ -1,11 +1,11 @@
 ---
 name: story-review-loop
-description: Review và sửa bộ tài liệu worldbuilding ở story/ của dự án soul-land (Vạn Hồn Ký) theo TỪNG GIAI ĐOẠN của thế giới và cốt truyện (luật nền → cổ sử → loạn kỷ → tiền truyện → chính truyện 1998/1999/2000–2001 → Tân Ước Kỷ & gameplay → công cụ), mỗi lần chạy chỉ làm một lô (hai giai đoạn nhỏ hoặc một giai đoạn lớn) rồi dừng: review độc lập song song các giai đoạn trong lô → sửa trọn cụm sự thật (agent Sonnet) → kiểm → review thu hẹp các chỗ đã sửa → khóa; vấn đề Thấp cũng sửa ngay trong lần chạy (không dồn tới nghiệm thu), cuối cùng review toàn bộ để nghiệm thu. Dùng skill này mỗi khi người dùng muốn chạy review độc lập, review lại, sửa các vấn đề trong story-review.md hoặc review giai đoạn, "giải quyết toàn bộ vấn đề", "sửa tới khi sạch", "review rồi sửa", "chạy vòng/giai đoạn tiếp", hoặc hỏi tiến độ review/sửa – kể cả khi họ không nói chữ "skill". Không dùng cho việc chỉ sửa một lỗi nhỏ đã chỉ rõ file.
+description: Review và sửa bộ tài liệu worldbuilding ở docs/story/ của dự án soul-land (Vạn Hồn Ký) theo TỪNG GIAI ĐOẠN của thế giới và cốt truyện (luật nền → cổ sử → loạn kỷ → tiền truyện → chính truyện 1998/1999/2000–2001 → Tân Ước Kỷ & gameplay → công cụ), mỗi lần chạy chỉ làm một lô (hai giai đoạn nhỏ hoặc một giai đoạn lớn) rồi dừng: review độc lập song song các giai đoạn trong lô → sửa trọn cụm sự thật (agent Sonnet) → kiểm → review thu hẹp các chỗ đã sửa → khóa; vấn đề Thấp cũng sửa ngay trong lần chạy (không dồn tới nghiệm thu), cuối cùng review toàn bộ để nghiệm thu. Dùng skill này mỗi khi người dùng muốn chạy review độc lập, review lại, sửa các vấn đề trong story-review.md hoặc review giai đoạn, "giải quyết toàn bộ vấn đề", "sửa tới khi sạch", "review rồi sửa", "chạy vòng/giai đoạn tiếp", hoặc hỏi tiến độ review/sửa – kể cả khi họ không nói chữ "skill". Không dùng cho việc chỉ sửa một lỗi nhỏ đã chỉ rõ file.
 ---
 
 # Story review loop (theo giai đoạn)
 
-Bộ tài liệu `story/` được kiểm theo 11 tiêu chí của Giai đoạn 6 trong `soul-land-worldbuilder.md`. Người dùng muốn Claude **tự quyết, không hỏi lại**: chọn phương án tối ưu, giữ thế giới gốc, rồi làm. Luật và cốt truyện của giai đoạn đã khóa là chuẩn, giai đoạn sau phải theo. Nếu thật sự không còn cách nào ngoài đổi chúng: chọn thay đổi nhỏ nhất, ghi lý do vào CHANGELOG, rồi làm tiếp.
+Bộ tài liệu `docs/story/` được kiểm theo 11 tiêu chí của Giai đoạn 6 trong `docs/soul-land-worldbuilder.md`. Người dùng muốn Claude **tự quyết, không hỏi lại**: chọn phương án tối ưu, giữ thế giới gốc, rồi làm. Luật và cốt truyện của giai đoạn đã khóa là chuẩn, giai đoạn sau phải theo. Nếu thật sự không còn cách nào ngoài đổi chúng: chọn thay đổi nhỏ nhất, ghi lý do vào CHANGELOG, rồi làm tiếp.
 
 ## Vì sao làm theo giai đoạn
 
@@ -33,12 +33,12 @@ Trong skill (`SK=.claude/skills/story-review-loop`):
 - `scripts/preview.mjs`: build thử sơ đồ ra file tạm.
 
 Trong dự án (main giữ, agent sửa không ghi):
-- `story/reviews/phases/STATUS.md`: tiến độ từng giai đoạn. Đọc đầu tiên khi bắt đầu hoặc tiếp tục.
-- `story/reviews/phases/Pk-review.md`: review mới nhất của giai đoạn k; bản cũ lưu `Pk-review-r{n}.md`.
-- `story/reviews/canon-decisions.md`: §1 quyết định chuẩn (nguồn của canon-lint), §2 quyết định thiết kế đã chấp nhận, §3 tồn đọng chưa phân xử (phát hiện thuộc giai đoạn khác), §4 vấn đề Thấp chờ nghiệm thu.
-- `story/reviews/story-review.md`: review toàn bộ (bước nghiệm thu), theo đúng đường dẫn đặc tả yêu cầu.
+- `docs/story/reviews/phases/STATUS.md`: tiến độ từng giai đoạn. Đọc đầu tiên khi bắt đầu hoặc tiếp tục.
+- `docs/story/reviews/phases/Pk-review.md`: review mới nhất của giai đoạn k; bản cũ lưu `Pk-review-r{n}.md`.
+- `docs/story/reviews/canon-decisions.md`: §1 quyết định chuẩn (nguồn của canon-lint), §2 quyết định thiết kế đã chấp nhận, §3 tồn đọng chưa phân xử (phát hiện thuộc giai đoạn khác), §4 vấn đề Thấp chờ nghiệm thu.
+- `docs/story/reviews/story-review.md`: review toàn bộ (bước nghiệm thu), theo đúng đường dẫn đặc tả yêu cầu.
 
-Mọi lệnh chạy từ thư mục gốc dự án (`D:\research\soul-land`), dùng đường dẫn tương đối; script `.sh` chạy bằng Bash tool (Git Bash). Đặt `SCRATCH=<scratchpad của phiên>`.
+Mọi lệnh chạy từ thư mục gốc repo, dùng đường dẫn tương đối; script `.sh` chạy bằng Bash tool (Git Bash). Đặt `SCRATCH=<scratchpad của phiên>`.
 
 ## Các giai đoạn
 
@@ -67,15 +67,15 @@ Người dùng chốt (2026-12-24): **mỗi lần chạy skill chỉ làm một 
 - Làm xong lô (mọi giai đoạn trong lô đã khóa, `verify.sh` đạt): cập nhật STATUS.md, báo cáo, **dừng**. Ghi rõ lô kế tiếp trong STATUS.md.
 
 ### Bước 0: Chuẩn bị (đầu mỗi lần chạy)
-1. Đọc `story/reviews/phases/STATUS.md`. Nếu chưa có, tạo theo mẫu ở cuối file này. Lô làm tiếp là lô chứa giai đoạn đầu tiên chưa "Đã khóa" (hoặc đang "Mở lại").
-2. Đọc 2–3 mục cuối của `story/CHANGELOG.md`. Nếu có luật khóa vừa đổi mà `references/fix-rules.md` chưa ghi, cập nhật mục "Tóm tắt luật đã khóa" trước. Bản tóm tắt lỗi thời khiến agent sửa ngược lại luật mới.
+1. Đọc `docs/story/reviews/phases/STATUS.md`. Nếu chưa có, tạo theo mẫu ở cuối file này. Lô làm tiếp là lô chứa giai đoạn đầu tiên chưa "Đã khóa" (hoặc đang "Mở lại").
+2. Đọc 2–3 mục cuối của `docs/story/CHANGELOG.md`. Nếu có luật khóa vừa đổi mà `references/fix-rules.md` chưa ghi, cập nhật mục "Tóm tắt luật đã khóa" trước. Bản tóm tắt lỗi thời khiến agent sửa ngược lại luật mới.
 3. Chạy `bash $SK/scripts/verify.sh --no-build`. Còn lỗi thì sửa trước khi review (reviewer cần một bản sạch về cơ học).
 
 ### Vòng 1: review đầy đủ, song song trong lô
 Đo thời gian thực tế (P0, P1): review đầy đủ 15–21 phút, review thu hẹp 5–8 phút, agent sửa 3–20 phút. Chậm chủ yếu vì mọi bước chạy nối tiếp và vòng 2 đọc lại toàn bộ hồ sơ. Vì vậy:
 1. **Lập hồ sơ** cho mọi giai đoạn trong lô: `node $SK/scripts/phase-index.mjs --phase Pk --out $SCRATCH/phases`.
-2. **Review song song.** Spawn **một reviewer mới cho mỗi giai đoạn trong lô, trong cùng một lượt** (mẫu 1, chạy nền). Review chỉ đọc nên chạy cùng lúc trên một bản tài liệu là an toàn. Chỉ giai đoạn **lớn** mới nên chia hồ sơ cho agent con; giai đoạn nhỏ để reviewer tự đọc (đo ở P1: chia 4 agent con không nhanh hơn). Trong lúc chờ, không đụng vào `story/`.
-3. **Đọc kết quả** từng giai đoạn: `node $SK/scripts/list-issues.mjs story/reviews/phases/Pk-review.md`. Kiểm mục "Độ phủ" và bảng "Đối chiếu với các giai đoạn đã khóa": thiếu thì gửi tiếp cho chính reviewer đó (SendMessage) đọc nốt.
+2. **Review song song.** Spawn **một reviewer mới cho mỗi giai đoạn trong lô, trong cùng một lượt** (mẫu 1, chạy nền). Review chỉ đọc nên chạy cùng lúc trên một bản tài liệu là an toàn. Chỉ giai đoạn **lớn** mới nên chia hồ sơ cho agent con; giai đoạn nhỏ để reviewer tự đọc (đo ở P1: chia 4 agent con không nhanh hơn). Trong lúc chờ, không đụng vào `docs/story/`.
+3. **Đọc kết quả** từng giai đoạn: `node $SK/scripts/list-issues.mjs docs/story/reviews/phases/Pk-review.md`. Kiểm mục "Độ phủ" và bảng "Đối chiếu với các giai đoạn đã khóa": thiếu thì gửi tiếp cho chính reviewer đó (SendMessage) đọc nốt.
    - **Vấn đề mức Thấp sửa luôn trong lần chạy** (người dùng chốt 2026-12-24): đưa vào danh sách sửa của vòng 1 cùng các vấn đề Trung bình trở lên, nhưng giao cho một agent Sonnet riêng (nhóm "thap") để không làm chậm các cụm chính. Thấp không làm giai đoạn cần thêm vòng: giai đoạn chỉ có vấn đề Thấp thì sửa xong là khóa, không cần vòng 2 riêng cho nó (các sửa Thấp vẫn được review thu hẹp của lô kiểm cùng).
    - Phát hiện ngoài giai đoạn → §3 với giai đoạn phụ trách (nếu thuộc giai đoạn khác **trong cùng lô**, chuyển thẳng vào danh sách sửa của giai đoạn đó).
    - Giai đoạn không có vấn đề nào và độ phủ đủ → khóa luôn, không cần vòng 2.
@@ -125,11 +125,11 @@ Mặc định là **không mở lại**: lệch thì sửa giai đoạn sau. "Đ
 
 Khi P0–P8 đều "Đã khóa":
 1. **Sửa danh sách chờ Thấp còn lại (nếu có).** Đọc `canon-decisions.md` §4. Kiểm từng mục còn đúng không (giai đoạn sau có thể đã sửa hoặc đổi dòng). Chia các mục còn đúng theo cụm cho tối đa 4 agent sửa (mẫu 2, `model: "sonnet"`, ID là mã ở §4), hoặc main tự sửa nếu ít. Gộp, chạy `verify.sh` tới khi đạt, rồi đánh dấu từng mục §4 "Đã sửa (CHANGELOG v…)" hoặc "Không còn đúng".
-2. Lưu `story/reviews/story-review.md` cũ thành `story-review-v{K}.md` (số kế tiếp), nếu chưa có bản cùng nội dung.
+2. Lưu `docs/story/reviews/story-review.md` cũ thành `story-review-v{K}.md` (số kế tiếp), nếu chưa có bản cùng nội dung.
 3. Spawn reviewer toàn bộ theo mẫu 3, chạy nền. Reviewer này đi tuần tự từng chương cùng mọi hồ sơ chương đó chạm tới, rồi mới chấm 11 tiêu chí ở tầm toàn cục, soi kỹ các giai đoạn "khóa sau 2 vòng" (và P0 "khóa sau vòng 4").
 4. `node $SK/scripts/list-issues.mjs`:
    - Mọi chương và cả hai phần Nền, Hậu truyện & gameplay đều "Đạt" (không còn vấn đề Trung bình trở lên) → main tự sửa các vấn đề Thấp của bản review này (hoặc giao một agent), chạy `verify.sh` tới khi đạt → xong, sang Báo cáo.
-   - Còn vấn đề Trung bình trở lên: `node $SK/scripts/phase-index.mjs --map-review story/reviews/story-review.md` gợi ý giai đoạn cho từng vấn đề (main kiểm lại, nhất là các vấn đề không xác định được). Mở lại đúng các giai đoạn đó, chạy vòng giai đoạn cho từng giai đoạn theo thứ tự thời gian (giới hạn 2 vòng vẫn áp), rồi chạy lại F.
+   - Còn vấn đề Trung bình trở lên: `node $SK/scripts/phase-index.mjs --map-review docs/story/reviews/story-review.md` gợi ý giai đoạn cho từng vấn đề (main kiểm lại, nhất là các vấn đề không xác định được). Mở lại đúng các giai đoạn đó, chạy vòng giai đoạn cho từng giai đoạn theo thứ tự thời gian (giới hạn 2 vòng vẫn áp), rồi chạy lại F.
 
 Bị giới hạn API giữa chừng: STATUS.md đã ghi đang ở giai đoạn nào, vòng nào; tiếp tục từ đó sau giờ reset.
 
@@ -144,7 +144,7 @@ Viết bằng tiếng Việt, ngắn gọn:
 **Lô kế tiếp:** {lô} (đã ghi trong STATUS.md).
 **Nghiệm thu F:** {bảng từng chương: số phân cảnh đạt / tổng, phân cảnh chưa đạt (ID)} · {sạch | còn n vấn đề → đã mở lại P…}
 Kiểm: build-map 0 lỗi / 0 cảnh báo · cân bằng 12/12 · tài liệu khớp nguồn · canon-lint 0.
-Tiến độ: story/reviews/phases/STATUS.md · Review: story/reviews/… · Sơ đồ: story/visualization/story-map.html
+Tiến độ: docs/story/reviews/phases/STATUS.md · Review: docs/story/reviews/… · Sơ đồ: docs/story/visualization/story-map.html
 ```
 
 Người dùng hỏi tiến độ giữa chừng: trả lời ngắn theo STATUS.md (giai đoạn nào đã khóa, đang ở giai đoạn/vòng nào, các vấn đề Cao đã xử lý chưa). Không chép lại cả bảng vấn đề.

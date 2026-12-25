@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Đọc frontmatter của toàn bộ tài liệu story/, kiểm tra tính nhất quán,
+// Đọc frontmatter của toàn bộ tài liệu docs/story/, kiểm tra tính nhất quán,
 // sinh visualization/graph.json, visualization/story-map.html và các file tổng hợp trong relationships/.
-// Không phụ thuộc thư viện ngoài. Chạy: node story/tools/build-map.mjs [--check] [--all] [--help]
+// Không phụ thuộc thư viện ngoài. Chạy: node docs/story/tools/build-map.mjs [--check] [--all] [--help]
 // Mã thoát: 0 = không có lỗi, 1 = có lỗi, 2 = tham số sai (không ghi file nào).
 
 import fs from 'node:fs';
@@ -15,7 +15,7 @@ path.relative = (from, to) => nativeRelative(from, to).split(path.sep).join('/')
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Cờ lạ không được bỏ qua lặng lẽ: gõ sai "--check" sẽ ghi đè các file sinh.
-const USAGE = `Cách dùng: node story/tools/build-map.mjs [--check] [--all] [--help]
+const USAGE = `Cách dùng: node docs/story/tools/build-map.mjs [--check] [--all] [--help]
   (không cờ)  kiểm tra, rồi sinh visualization/ và ba bảng trong relationships/
   --check     chỉ kiểm tra, không ghi file
   --all       in đủ mọi mục thay vì 12 mục đầu mỗi loại
@@ -662,7 +662,7 @@ for (const s of [...byType('sect'), ...byType('faction')]) {
 // ---- Khối bảng sinh bởi balance-sim (divine-weapons, power-balance, weapons, file WPN-D) phải khớp nguồn.
 try {
   const { syncDocs } = await import('./balance-sim.mjs');
-  for (const x of syncDocs(ROOT, false)) err('DOCS_STALE', `${x.file} [sinh:${x.tag}] ${x.problem}; ${x.problem === 'lệch nguồn' ? 'chạy \`node story/tools/balance-sim.mjs --write\`' : 'sửa tay dấu mốc <!-- sinh:… -->'}`, path.join(ROOT, x.file));
+  for (const x of syncDocs(ROOT, false)) err('DOCS_STALE', `${x.file} [sinh:${x.tag}] ${x.problem}; ${x.problem === 'lệch nguồn' ? 'chạy \`node docs/story/tools/balance-sim.mjs --write\`' : 'sửa tay dấu mốc <!-- sinh:… -->'}`, path.join(ROOT, x.file));
 } catch (e) { err('DOCS_STALE', `không chạy được balance-sim để kiểm khối sinh: ${e.message}`, null); }
 
 // world events
@@ -829,7 +829,7 @@ const renderHtml = (data) => { const json = JSON.stringify(data).replace(/</g, '
 // --check: file sinh trên đĩa có còn khớp nguồn không. Chỉ in ra, không nhúng vào graph.
 if (CHECK_ONLY) {
   const readIf = (rel) => (fs.existsSync(path.join(ROOT, rel)) ? readText(path.join(ROOT, rel)) : null);
-  const stale = (rel, why) => warn('BUILD_STALE', `${rel} ${why}; chạy \`node story/tools/build-map.mjs\` không cờ để sinh lại`, path.join(ROOT, rel));
+  const stale = (rel, why) => warn('BUILD_STALE', `${rel} ${why}; chạy \`node docs/story/tools/build-map.mjs\` không cờ để sinh lại`, path.join(ROOT, rel));
   // Bỏ thời điểm sinh và báo cáo trước khi so.
   const comparable = (g) => { const { report: _, stats: s, ...rest } = g; const { generated, ...counted } = s || {}; return JSON.stringify({ stats: counted, ...rest }); };
   for (const [rel, content] of [genCharRel(), genEventConn(), genWeaponOwn()]) {

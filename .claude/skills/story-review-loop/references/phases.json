@@ -1,5 +1,5 @@
 {
-  "_note": "Định nghĩa các giai đoạn review. from/to dạng năm HL (số) hoặc \"YYYY.MM\". files: file/thư mục (tính từ story/) luôn thuộc trọn giai đoạn đó. Giai đoạn không có from/to chỉ gồm các file được liệt kê. Thứ tự trong mảng là thứ tự review.",
+  "_note": "Định nghĩa các giai đoạn review. from/to dạng năm HL (số) hoặc \"YYYY.MM\". files: file/thư mục (tính từ docs/story/) luôn thuộc trọn giai đoạn đó. Giai đoạn không có from/to chỉ gồm các file được liệt kê. Thứ tự trong mảng là thứ tự review.",
   "phases": [
     {
       "id": "P0",

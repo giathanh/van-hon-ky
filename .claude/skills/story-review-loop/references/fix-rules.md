@@ -1,18 +1,18 @@
 # Quy tắc chung cho agent sửa lỗi (đọc trước khi làm)
 
-Dự án: tài liệu thiết kế thế giới và cốt truyện cho game tu tiên "Vạn Hồn Ký: Huyền Châu". Thư mục tài liệu: `story/` (tính từ thư mục gốc dự án; mọi lệnh chạy từ thư mục gốc). Đây là thế giới gốc, không dùng IP có sẵn, và người dùng đã xác nhận điều này.
+Dự án: tài liệu thiết kế thế giới và cốt truyện cho game tu tiên "Vạn Hồn Ký: Huyền Châu". Thư mục tài liệu: `docs/story/` (tính từ thư mục gốc dự án; mọi lệnh chạy từ thư mục gốc). Đây là thế giới gốc, không dùng IP có sẵn, và người dùng đã xác nhận điều này.
 
-Việc sửa được chia theo **giai đoạn** của thế giới/cốt truyện. Review của giai đoạn nằm ở `story/reviews/phases/Pk-review.md`. Nhiệm vụ: sửa **mọi vấn đề được giao, ở mọi mức độ**, sao cho vòng review sau của giai đoạn không còn vấn đề nào và không sinh vấn đề mới ở giai đoạn khác. Giữ thế giới gốc.
+Việc sửa được chia theo **giai đoạn** của thế giới/cốt truyện. Review của giai đoạn nằm ở `docs/story/reviews/phases/Pk-review.md`. Nhiệm vụ: sửa **mọi vấn đề được giao, ở mọi mức độ**, sao cho vòng review sau của giai đoạn không còn vấn đề nào và không sinh vấn đề mới ở giai đoạn khác. Giữ thế giới gốc.
 
 **Nguồn chuẩn là các file luật đã khóa**, không phải bản tóm tắt bên dưới:
-- `story/world/world-rules.md`
-- `story/systems/*.md`
-- `story/world/world-map.md` (mục Cốt Mạch)
-- `story/world/timeline.md`
-- `story/README.md`
-- `story/player-progression/disciple-management.md` §6.1 (thang chức vụ chuẩn)
+- `docs/story/world/world-rules.md`
+- `docs/story/systems/*.md`
+- `docs/story/world/world-map.md` (mục Cốt Mạch)
+- `docs/story/world/timeline.md`
+- `docs/story/README.md`
+- `docs/story/player-progression/disciple-management.md` §6.1 (thang chức vụ chuẩn)
 
-Sau đó là `story/reviews/canon-decisions.md` §1: các sự thật đã được phân xử. Bản tóm tắt bên dưới chỉ giúp đọc nhanh và có thể chậm hơn các file đó. Nếu lệch nhau, **file luật đúng**. Muốn biết luật đã đổi gì, xem các mục cuối của `story/CHANGELOG.md`.
+Sau đó là `docs/story/reviews/canon-decisions.md` §1: các sự thật đã được phân xử. Bản tóm tắt bên dưới chỉ giúp đọc nhanh và có thể chậm hơn các file đó. Nếu lệch nhau, **file luật đúng**. Muốn biết luật đã đổi gì, xem các mục cuối của `docs/story/CHANGELOG.md`.
 
 ## Tóm tắt luật đã khóa (tham khảo nhanh)
 1. **Niên hạn ≠ tuổi thật của hồn thú.**
@@ -73,7 +73,7 @@ Sau đó là `story/reviews/canon-decisions.md` §1: các sự thật đã đư�
 Các vòng review v1–v3 cho thấy hồi quy chủ yếu đến từ việc sửa một nửa: đổi sự thật ở file A, còn nguyên ở file B, C, hoặc còn ở mục khác trong chính file A (§13 đã sửa, §18 chưa). Vì vậy mỗi cụm được giao phải đi đủ năm bước:
 
 1. **Chốt giá trị chuẩn.** Theo đề xuất của review, trừ khi có cách tốt hơn. Khi hai bản ghi mâu thuẫn, chọn bản khớp nhiều nguồn hơn, theo thứ tự ưu tiên: luật khóa > canon-decisions §1 > cốt truyện của giai đoạn đã khóa > chương (main-story) > world/timeline > registry > hồ sơ nhân vật / tông. Không được chọn giá trị trái với một giai đoạn đã khóa; nếu buộc phải vậy, báo main (xem "Chạm giai đoạn khác").
-2. **Tìm mọi chỗ theo ý, không theo cụm từ.** Danh sách vị trí trong review chỉ là điểm xuất phát. Grep toàn bộ `story/` với mọi cách diễn đạt của cùng ý:
+2. **Tìm mọi chỗ theo ý, không theo cụm từ.** Danh sách vị trí trong review chỉ là điểm xuất phát. Grep toàn bộ `docs/story/` với mọi cách diễn đạt của cùng ý:
    - số viết bằng chữ và bằng số ("chín cốt" / "9 cốt", "mười hai" / "12"), năm có và không có tháng ("2001.03" / "tháng 3/2001" / "2001"), số có khoảng trắng nghìn ("2 400" / "2400");
    - tên gọi khác của cùng thực thể (tên riêng, danh hiệu, ID, tên hồn thú / hồn hoàn);
    - động từ đồng nghĩa ("nhận / chạm / chấp nhận / giữ"), cách nói phủ định;
@@ -81,7 +81,7 @@ Các vòng review v1–v3 cho thấy hồi quy chủ yếu đến từ việc s�
 
    Dùng `node .claude/skills/story-review-loop/scripts/canon-lint.mjs --test "<regex>" [--allow "<regex>"]` để grep có chuẩn hóa khoảng trắng và dấu trừ.
 3. **Sửa hết** bằng Edit. Đổi tuổi, năm sinh, cảnh giới hoặc thế lực thì sửa cả `registry.md`. Không thêm chi tiết mới nếu không cần cho việc sửa.
-4. **Ghi quyết định chuẩn** cho mỗi sự thật đã đổi hoặc đã chốt giữa hai bản: thêm một dòng vào `<SCRATCH>/canon-<nhóm>.md`, cùng cột với bảng §1 của `story/reviews/canon-decisions.md`:
+4. **Ghi quyết định chuẩn** cho mỗi sự thật đã đổi hoặc đã chốt giữa hai bản: thêm một dòng vào `<SCRATCH>/canon-<nhóm>.md`, cùng cột với bảng §1 của `docs/story/reviews/canon-decisions.md`:
    ```
    | C? | Pk | <sự thật> | <giá trị chuẩn> (<ID vấn đề>) | <nguồn chuẩn> | `<regex cách viết CŨ>` | `<regex dòng đúng cần bỏ qua>` hoặc — |
    ```
@@ -105,15 +105,15 @@ Các vòng review v1–v3 cho thấy hồi quy chủ yếu đến từ việc s�
 - Nhiều agent chạy cùng lúc và **có thể chạm vào cùng một file**:
   - Chỉ dùng **Edit** (thay chuỗi chính xác). **Không** dùng Write hay script ghi đè cả file đã có.
   - Đọc lại đoạn cần sửa ngay trước khi Edit. Nếu Edit báo không khớp, đọc lại rồi sửa tiếp.
-- Những file **không được sửa**: `story/CHANGELOG.md`, `story/reviews/`, `story/visualization/` (main tự build).
-- `story/tools/*.mjs` và `story/tools/story-map.template.html` chỉ do agent giai đoạn P8 sửa.
+- Những file **không được sửa**: `docs/story/CHANGELOG.md`, `docs/story/reviews/`, `docs/story/visualization/` (main tự build).
+- `docs/story/tools/*.mjs` và `docs/story/tools/story-map.template.html` chỉ do agent giai đoạn P8 sửa.
 - Thấy sự thật thuộc cụm của agent khác: đừng sửa, ghi vào báo cáo.
 
 ## Dữ liệu có cấu trúc
 - Số liệu thần binh chỉ có **một nguồn** là frontmatter `kit` trong các file WPN-D. Sửa ở đó, rồi chạy:
-  1. `node story/tools/balance-sim.mjs --write`
-  2. `node story/tools/balance-sim.mjs`: phải đạt 12/12
-  3. `node story/tools/balance-sim.mjs --check-docs`
+  1. `node docs/story/tools/balance-sim.mjs --write`
+  2. `node docs/story/tools/balance-sim.mjs`: phải đạt 12/12
+  3. `node docs/story/tools/balance-sim.mjs --check-docs`
 - Kiểm tra đặc biệt: tuổi và năm sinh (`MIN_AGE` theo cảnh giới), cảnh giới theo năm, năm và tháng của sự kiện, `participants` của EVT ↔ ai hành động trong chương, quan hệ hai chiều (quy ước `kind` ở README §3).
 - **Không trùng lặp thông tin:** khi đã có nguồn chuẩn thì link tới đó, không chép lại. Nếu đang sửa một đoạn chép lại, cân nhắc thay bằng link – bớt một nơi phải giữ đồng bộ.
 - Giữ schema frontmatter (README §3). Chuỗi có dấu `:` hoặc `,` phải đặt trong ngoặc kép.
