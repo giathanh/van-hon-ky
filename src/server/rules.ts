@@ -1,15 +1,16 @@
 // Pure game rules shared by the room and the client HUD: no imports besides other pure modules.
 import { REALMS } from './stats.js';
 
+/** Weapon class (saved with the character) to skill names, taken from the fighting arts of a sect in docs/story/factions. Names only. */
 export const SKILLS: Record<string, Record<string,string>> = {
-  'Kiếm':{normal:'Kiếm Khí',q:'Phi Kiếm',w:'Kiếm Vũ',e:'Ngự Kiếm Hộ Thể',r:'Sát Lục Tiên Quyết'},
-  'Đao':{normal:'Đao Mang',q:'Liệt Hỏa Đao',w:'Cuồng Đao Trảm',e:'Hỏa Diễm Hộ Thân',r:'Phần Thiên Đao Ý'},
-  'Trượng':{normal:'Thủy Tiễn',q:'Băng Phong',w:'Cam Lộ Thuật',e:'Thủy Mạc Thiên Hoa',r:'Huyền Băng Tiên Pháp'},
-  'Quyền':{normal:'Cổ Thần Quyền',q:'Sơn Băng Quyền',w:'Địa Liệt',e:'Kim Cương Thể',r:'Cổ Thần Nhất Kích'},
-  'Cung':{normal:'Linh Tiễn',q:'Truy Hồn Tiễn',w:'Vạn Tiễn Tề Phát',e:'Phong Hành Thuật',r:'Lý Quảng Thần Tiễn'},
-  'Quạt':{normal:'Phong Nhận',q:'Cuồng Phong',w:'Mê Hồn Phiến',e:'Thanh Phong Hộ Thể',r:'Cửu Thiên Cương Phong'},
-  'Thương':{normal:'Thương Mang',q:'Phá Quân Thương',w:'Long Nha Đột Thứ',e:'Kim Chung Tráo',r:'Thiên Long Phá'},
-  'Bút':{normal:'Mặc Kiếm',q:'Cấm Chế Phù',w:'Sơn Hà Đồ',e:'Định Thân Thuật',r:'Nhân Quả Bút Ý'}
+  'Kiếm':{normal:'Lưu Vân Thứ',q:'Phong Hồi',w:'Tật Phong Hoàn',e:'Thanh Phong Bất Tuyệt',r:'Thập Tam Kiếm Ảnh'}, // Thiên Phong Kiếm Các
+  'Đao':{normal:'Bán Nguyệt',q:'Cuồng Lang Đột',w:'Sa Bạo Trảm',e:'Huyết Nham Luyện Thể',r:'Huyết Nguyệt Đương Không'}, // Huyết Nham Đao Môn
+  'Trượng':{normal:'Lạc Diệp',q:'Xuyên Huyệt',w:'Thanh Vụ',e:'Hồi Xuân Liên Châm',r:'Bách Mạch Quy Nguyên'}, // Thanh Hà Dược Cốc
+  'Quyền':{normal:'Sơn Hoành',q:'Nham Tiết',w:'Sơn Băng',e:'Định Căn',r:'Thất Thủ Quy Nhất'}, // Huyền Thuẫn Tông
+  'Cung':{normal:'Linh Tiễn',q:'Truy Hồn Tiễn',w:'Vạn Tiễn Tề Phát',e:'Phong Hành Thuật',r:'Xuyên Vân Thần Tiễn'}, // no sect: wandering archers
+  'Quạt':{normal:'Loạn Huyền',q:'Đoạn Huyền',w:'Khấp Huyết Điệu',e:'Lưu Thủy',r:'Vọng Nguyệt'}, // Huyền Âm Các
+  'Thương':{normal:'Phá Giáp Thứ',q:'Hồi Mã Thương',w:'Tuyết Lạc Liên Thứ',e:'Thiết Bích Trận',r:'Phá Quân Nhất Kích'}, // Phá Quân Thương Tông
+  'Bút':{normal:'Tinh La',q:'Thiên La Võng',w:'Tử Môn',e:'Hưu Môn',r:'Bát Môn Kim Tỏa'} // Thiên Cơ Lâu
 };
 /** Base damage, spirit power spent and reach of each skill. `e` heals instead. Level and gear are added on the server. */
 export const SKILL_STATS: Record<string, { damage: number; mp: number; range: number; heal?: number }> = {
