@@ -12,7 +12,7 @@ import { artUrl } from './repo-art';
 import { Atlases, COMMON } from './atlas';
 import { atlasOfMap, dress } from './region';
 import { Animator, GOLD, type Act, type Chore } from './animator';
-import { clipMs, type Pose } from './poses';
+import { BOSS_SLOW, clipMs, type Pose } from './poses';
 import { composeFrame } from './dressing';
 import { dressedKey, plainFrame, readDressed, wingsFor, type Dir } from './wardrobe';
 import { bodyCode, isRare, itemsOf, parseLook } from '../server/fashion-rules';
@@ -668,7 +668,7 @@ class WorldScene extends Phaser.Scene {
     if (c && this.time.now >= this.rageUntil) this.pose(c, pose, toX === undefined ? undefined : toX < c.x ? -1 : 1);
   }
   /** Plays a pose once on a player or monster view; the same pose already running only turns around. */
-  pose(who: { act?: Act; figure?: any }, pose: Pose, way?: 1 | -1, ms = clipMs(pose), still = false) {
+  pose(who: { act?: Act; figure?: any; barW?: number }, pose: Pose, way?: 1 | -1, ms = clipMs(pose, (who.barW ?? 0) > 100 ? BOSS_SLOW : 1), still = false) {
     const { now } = this.time, running = who.act && who.act.pose === pose && now < who.act.until;
     if (running) { if (way) who.act!.way = way; return; }
     who.act = { pose, start: now, until: now + ms, way: way ?? (who.figure?.dir === 'left' ? -1 : 1), still };
@@ -801,9 +801,9 @@ class WorldScene extends Phaser.Scene {
     const map = (this.room!.state as any).players.get(this.room!.sessionId)?.map;
     for (const v of this.monsterViews.values()) {
       if (!v.c.visible) continue;
-      const boss = v.barW > 100, slow = boss ? 1.5 : 1;
+      const slow = v.barW > 100 ? BOSS_SLOW : 1;
       if (v.dyingAt) {
-        if (now - v.dyingAt < clipMs('death') * slow) { this.animator.play(v.img, v.mobKey, 'death', now - v.dyingAt, v.way, slow); continue; }
+        if (now - v.dyingAt < clipMs('death', slow)) { this.animator.play(v.img, v.mobKey, 'death', now - v.dyingAt, v.way, slow); continue; }
         v.dyingAt = 0; v.c.setVisible(false); this.animator.rest(v.img, v.mobKey);
         if (v.loot) this.collect(v.c.x, v.c.y);
         continue;
@@ -1166,7 +1166,7 @@ class WorldScene extends Phaser.Scene {
       else if (v.radius || mob.act?.pose !== 'charge' || this.time.now >= mob.act.until) { // an ordinary blow does not break the wind-up
         if (!v.radius) mob.way = way;
         mob.act = undefined;
-        this.pose(mob, 'attack', mob.way, clipMs('attack') * (mob.barW > 100 ? 1.5 : 1));
+        this.pose(mob, 'attack', mob.way, clipMs('attack', mob.barW > 100 ? BOSS_SLOW : 1));
       }
       return;
     }

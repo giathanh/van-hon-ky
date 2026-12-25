@@ -50,7 +50,10 @@ export function framesOf(art: string, pose: Pose): Frame[] {
 const FACING: [RegExp, 1 | -1][] = [[/^mob-fox$/, 1], [/^mob-rabbit$/, 1], [/^char-(hurt|death)-/, 1], [/^boss2-[56]$/, -1]];
 export const facing = (art: string): 1 | -1 | 0 => FACING.find(([re]) => re.test(art))?.[1] ?? 0;
 
-export const clipMs = (pose: Pose) => CLIPS[pose].ms * CLIPS[pose].frames.length;
+/** Bosses play every pose this many times slower than ordinary figures. */
+export const BOSS_SLOW = 1.5;
+/** How long a pose lasts on screen; `slow` must match the one given to `frameAt` so the pose is held until its last frame ends. */
+export const clipMs = (pose: Pose, slow = 1) => CLIPS[pose].ms * CLIPS[pose].frames.length * slow;
 /** Frame shown `elapsed` ms after the start; a clip that does not loop stays on its last frame. */
 export function frameAt(pose: Pose, elapsed: number, slow = 1): number {
   const { ms, loop, frames } = CLIPS[pose], i = Math.max(0, Math.floor(elapsed / (ms * slow)));
