@@ -43,6 +43,18 @@ sh scripts/start-container.sh down            # Dừng và xóa container, giữ
 sh scripts/start-container.sh reset           # Xóa cả container lẫn dữ liệu DB
 ```
 
+#### Dung lượng ổ cứng
+
+Hằng ngày dùng `up --no-build`, chỉ bỏ `--no-build` khi code đã đổi. Mỗi lần build, Apple `container` giữ cache trong một container riêng tên `buildkit`. `stop` và `down` không tắt cũng không xóa container này, nên cache có thể lớn dần.
+
+```bash
+container system df                  # Xem image, container và volume đang chiếm bao nhiêu
+container builder delete --force     # Xóa cache build khi không có lần build nào đang chạy; lần build sau sẽ chậm hơn
+container image prune                # Xóa image cũ không còn tên
+```
+
+Các lệnh trên không đụng tới dữ liệu game. Nhân vật nằm trong volume `cuutieu-pgdata`: đừng chạy `reset`, `container volume rm` hoặc `container volume prune` nếu muốn giữ. Mỗi file đĩa hiện khoảng 550GB trong Finder chỉ là dung lượng tối đa; xem dung lượng thật bằng `du -sh "$HOME/Library/Application Support/com.apple.container"`.
+
 Có thể ghi đè biến môi trường khi cần, ví dụ `AUTH_SECRET="$(openssl rand -hex 32)" PORT=2567 sh scripts/start-container.sh up --no-build`.
 
 ## Phát triển
@@ -56,6 +68,8 @@ export DATABASE_URL=postgres://cuutieu:cuutieu_dev@127.0.0.1:5432/cuutieu
 pnpm run dev:server   # :2567
 pnpm run dev:client   # :5173, chạy ở cửa sổ khác
 ```
+
+Dùng Apple `container` thì thay lệnh `docker compose` bằng `sh scripts/start-container.sh pg`. Nếu server trong container đang chạy ở cổng 2567, dừng nó trước bằng `container stop cuutieu-server`.
 
 PowerShell dùng `$env:DATABASE_URL = "..."` thay cho `export`.
 
