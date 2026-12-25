@@ -64,3 +64,12 @@ test('on narrow mouse windows the boss bar and the idle strip move clear of the 
   assert.match(narrow, /\.thoai:not\(\[hidden\]\)~#chat #chatlog\{display:none\}/);
   assert.equal(css.split('top:190px}').length, 2, 'no second copy of the rules outside that block');
 });
+
+test('on desktop the skill bar is exactly as tall as the menu bar and stands on the same line', () => {
+  const css = source('hud.css'), start = css.indexOf('@media(min-width:1001px) and (min-height:561px){');
+  const desktop = css.slice(start, css.indexOf('\n}\n', start));
+  assert.match(desktop, /\.chieu,\.muc\{height:\d+px\}/);
+  const bottom = (bar) => desktop.match(new RegExp(`\\n  \\.${bar}\\{bottom:(\\d+px)`))?.[1];
+  assert.ok(bottom('chieu'));
+  assert.equal(bottom('chieu'), bottom('muc'));
+});
