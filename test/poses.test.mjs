@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { CLIPS, bake, clipMs, facing, frameAt, framesOf, isStill, roomFor } from '../src/client/poses.ts';
+import { BOSS_SLOW, CLIPS, bake, clipMs, facing, frameAt, framesOf, isStill, roomFor } from '../src/client/poses.ts';
 
 const W = 60, H = 100;
 /** A solid figure that fills its file, with no key colour in it. */
@@ -66,4 +66,15 @@ test('monsters, bosses and mounts use the cleaned art in git', () => {
   const quai = fs.readdirSync(new URL('../src/client/quai', import.meta.url));
   for (let i = 0; i < 16; i++) assert.ok(quai.includes(`boss2-${i}.png`));
   for (const key of ['mount-crane', 'mount-fox', 'mount-phoenix', 'mount-dragon', 'mob4-ghost-6', 'mob4-ghost-8', 'mob-element-0', 'mob-element-4', 'mob-butterfly']) assert.ok(quai.includes(`${key}.png`), key);
+});
+
+test('a slowed boss pose lasts clip duration times the slow factor, so hurt, death and attack finish before idle or walk', () => {
+  for (const pose of ['hurt', 'death', 'attack']) {
+    const base = CLIPS[pose].ms * CLIPS[pose].frames.length;
+    assert.equal(clipMs(pose), base, `${pose} normal`);
+    assert.equal(clipMs(pose, BOSS_SLOW), base * BOSS_SLOW, `${pose} slowed`);
+    const last = CLIPS[pose].frames.length - 1;
+    assert.equal(frameAt(pose, clipMs(pose, BOSS_SLOW) - 1, BOSS_SLOW), last, `${pose} still on its last frame just before the end`);
+    assert.ok(frameAt(pose, clipMs(pose) - 1, BOSS_SLOW) < last, `${pose}: a normal-length hold would cut the slowed clip short`);
+  }
 });
