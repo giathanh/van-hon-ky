@@ -123,6 +123,7 @@ document.addEventListener('mousedown',e=>{if(e.target.closest('form,dialog,#chat
 <div class="loi"><header><span class="ten" id="thoainame"></span><span class="canh" id="thoaicanh"></span><span id="thoairole"></span><button class="dong" type="button" data-do="endtalk" aria-label="Đóng hội thoại">×</button></header>
 <p id="thoailine"></p><p class="thuong" id="thoaithuong"></p><p class="buoc" id="thoaibuoc"></p><button class="tiep" id="thoaitiep" type="button" data-do="nexttalk"></button></div></section>
 <section class="to men" id="to" hidden><header><h2 id="toname"></h2><button class="dong" type="button" data-do="closesheet" aria-label="Đóng">×</button></header><div id="tobody"></div></section>
+<button id="chattoggle" class="men" type="button" aria-controls="chat" aria-expanded="true" aria-label="Khung chat" title="Ẩn/mở khung chat"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 5h18a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H13l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg><i id="chatdot" hidden></i></button>
 <div id="chat" class="men"><div id="chatlog" tabindex="0" aria-label="Tin nhắn"></div><div id="chatrow"><input id="chatinput" placeholder="Nhắn cả thế giới" aria-label="Tin nhắn" maxlength="200"><button id="chatemo" type="button" popovertarget="emo" title="Biểu cảm" aria-label="Chèn biểu cảm">😊</button><button id="chatsend" class="lam" type="button">Gửi</button></div>
 <div id="emo" class="men" popover role="group" aria-label="Chọn biểu cảm"></div></div>
 <div id="joy"><div id="stick"></div></div>
