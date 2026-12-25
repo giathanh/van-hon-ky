@@ -25,7 +25,7 @@ import { WEATHER_NAMES } from '../server/weather';
 import { housesAwake, placeOf } from '../server/village-life';
 import { FarmView, type FarmAction } from './farm';
 import { FARM_MAP, baseMap } from '../server/farm-rules';
-import { FOOT, HIT_FX, depthAt, flightAngle, flightMs, hitFx, walkFrame } from './fx';
+import { FIGURE_SCALE, FOOT, HIT_FX, figureOriginY, depthAt, flightAngle, flightMs, hitFx, walkFrame } from './fx';
 import { lookOfSpeaker, npcArt } from './looks';
 import { linesFor, sceneOf, type Line } from './story-lines';
 import { warmPortraits } from './portraits';
@@ -223,14 +223,14 @@ class WorldScene extends Phaser.Scene {
   applyTexture(img: Phaser.GameObjects.Image, key: string, scale?: number) {
     img.setData('wantKey', key);
     const ready = this.resolvedTex.get(key);
-    if (ready) { img.setTexture(ready).setOrigin(0.5); if (scale) img.setScale(scale); return; }
+    if (ready) { img.setTexture(ready).setOrigin(0.5, figureOriginY(key, img.height)); if (scale) img.setScale(scale); return; }
     if (this.failedTex.has(key) || PROCEDURAL_ONLY.has(key)) {
-      if (this.textures.exists(key)) { img.setTexture(key).setOrigin(0.5); if (scale) img.setScale(scale); }
+      if (this.textures.exists(key)) { img.setTexture(key).setOrigin(0.5, figureOriginY(key, img.height)); if (scale) img.setScale(scale); }
       return;
     }
     this.ensureTexture(key, texKey => {
       if (img.active && img.getData('wantKey') === key && !this.failedTex.has(key)) {
-        img.setTexture(texKey).setOrigin(0.5); if (scale) img.setScale(scale);
+        img.setTexture(texKey).setOrigin(0.5, figureOriginY(key, img.height)); if (scale) img.setScale(scale);
       }
     });
   }
@@ -692,7 +692,7 @@ class WorldScene extends Phaser.Scene {
     this.lastCastAt = this.time.now; this.castUntil = this.time.now + total * frameMs + 30;
     const form = DAO_ANH_FORMS[this.outfit.daoIdx];
     for (let i = 0; i < total; i++)
-      this.time.delayedCall(i * frameMs, () => { if (body.active && this.time.now < this.castUntil && this.time.now >= this.rageUntil && !this.meditating) this.applyTexture(body, `cast-${form.cast}-${pose}-${frames[i % frames.length]}`, 0.36); });
+      this.time.delayedCall(i * frameMs, () => { if (body.active && this.time.now < this.castUntil && this.time.now >= this.rageUntil && !this.meditating) this.applyTexture(body, `cast-${form.cast}-${pose}-${frames[i % frames.length]}`, FIGURE_SCALE); });
   }
   // ---- thiền định: phím X bật/tắt, hoặc tự vào khi đứng yên lâu (xem update) ----
   /** Returns what happened, for whoever asked. */
@@ -1441,7 +1441,7 @@ class WorldScene extends Phaser.Scene {
       if (frame !== this.lastMeditateFrame) {
         this.lastMeditateFrame = frame;
         const body = this.myBody();
-        if (body) this.applyTexture(body, `cast-${DAO_ANH_FORMS[this.outfit.daoIdx].cast}-meditate-${frame}`, 0.36);
+        if (body) this.applyTexture(body, `cast-${DAO_ANH_FORMS[this.outfit.daoIdx].cast}-meditate-${frame}`, FIGURE_SCALE);
       }
     }
   }
