@@ -13,7 +13,7 @@ type Host = Phaser.Scene & { reducedMotion: MediaQueryList; animator: Animator; 
 /** The picture of a person, and the name, icon and mark that float over them. */
 export type Body = { img: Img; tag?: Phaser.GameObjects.Container };
 type Figure = Body & { who: Person; x: number; y: number };
-type Flyer = { box: Phaser.GameObjects.Container; from: number; until: number; path: (t: number) => { x: number; y: number }; height: number; shade: Phaser.GameObjects.Ellipse; act?: (now: number) => void };
+type Flyer = { box: Phaser.GameObjects.Container; from: number; until: number; path: (t: number) => { x: number; y: number }; height: number; shade: Phaser.GameObjects.Ellipse; act?: (now: number, box: Phaser.GameObjects.Container, t: number) => void };
 
 const SKY_DEPTH = 7.6; // above roofs and riders, below the light layer (8), so dusk colours them too
 const SCALE = 0.34, CRANES = ['life/crane-0', 'life/crane-1', 'life/crane-2', 'life/crane-3'];
@@ -130,8 +130,8 @@ export class VillageView {
   private soar(now: number) {
     this.flyers = this.flyers.filter(f => {
       if (now >= f.until) { this.drop(f.box); this.drop(f.shade); return false; }
-      const at = f.path((now - f.from) / (f.until - f.from));
-      f.box.setPosition(at.x, at.y); f.shade.setPosition(at.x, at.y + f.height); f.act?.(now);
+      const t = (now - f.from) / (f.until - f.from), at = f.path(t);
+      f.box.setPosition(at.x, at.y); f.shade.setPosition(at.x, at.y + f.height); f.act?.(now, f.box, t);
       return true;
     });
   }
@@ -148,11 +148,17 @@ export class VillageView {
       });
     }
   }
-  /** A disciple of the sect on patrol, standing on a sword. */
+  /** A disciple of the sect on patrol: seen from the side, feet on the blade, the point of the sword leading. */
   private rider(now: number) {
-    const way = Math.random() < 0.5 ? 1 : -1, y0 = 200 + Math.random() * 500, art = `npc-sect2-${[0, 3, 5][Math.floor(Math.random() * 3)]}`;
-    const body = this.scene.lazyImg(0, -34, art).setScale(0.27).setRotation(way * 0.12), sword = this.scene.lazyImg(0, 4, 'fx-sword').setScale(0.46).setFlipX(way < 0);
-    const trail = [1, 2, 3, 4].map(i => this.scene.add.ellipse(-way * (34 + i * 30), 5, 46, 7 - i, 0xbfeaff, 0.5 - i * 0.1).setBlendMode(Phaser.BlendModes.ADD));
-    this.fly([...trail, sword, body], now, 13_000, 130, t => ({ x: 800 + way * (t * 2 - 1) * 1000, y: y0 + Math.sin(t * 5) * 46 }), at => this.scene.animator.play(body, art, 'idle', at, way as 1 | -1));
+    const way = Math.random() < 0.5 ? 1 : -1, y0 = 200 + Math.random() * 500, art = `${Math.random() < 0.5 ? 'char' : 'charf'}-${way > 0 ? 'right' : 'left'}-0`;
+    // The art points up and to the left (150 degrees); the shift puts the middle of the blade, not the hilt, under the feet.
+    const sword = this.scene.lazyImg(-way * 11, -9, 'fx-sword').setScale(0.46).setFlipX(way > 0).setAngle(way * 30);
+    const body = this.scene.lazyImg(0, -36, art).setScale(0.3);
+    const wake = this.scene.add.graphics(); // thin streaks of sword light that taper off behind the hilt
+    for (const [y, near, far, wide, alpha] of [[2, 40, 150, 5, 0.5], [-5, 48, 104, 3, 0.4], [9, 44, 118, 3, 0.35]]) wake.fillStyle(0xa8e6ff, alpha).fillTriangle(-way * near, y - wide / 2, -way * near, y + wide / 2, -way * far, y);
+    this.fly([wake, sword, body], now, 13_000, 130, t => ({ x: 800 + way * (t * 2 - 1) * 1000, y: y0 + Math.sin(t * 5) * 46 }), (at, box, t) => {
+      box.setRotation(way * Math.atan(Math.cos(t * 5) * 0.115)); // nose along the path: its slope is 46 * 5 over 2000 px
+      this.scene.animator.play(body, art, 'idle', at, way);
+    });
   }
 }
