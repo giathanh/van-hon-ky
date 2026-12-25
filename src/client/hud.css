@@ -234,7 +234,7 @@ kbd{font:700 15px/1.4 "Alegreya Sans",sans-serif}
 .the button{padding:3px 0 5px;border-bottom:3px solid transparent;margin-bottom:-1px}
 .the [aria-pressed=true]{font-weight:700;border-color:var(--ngoc)}
 /* result of the last action; outside the scrolling list, so it is always in view */
-#sysstatus{flex:none;margin:8px -14px -14px!important;padding:7px 14px 9px;border-top:2px solid var(--ngoc);border-radius:0 0 4px 4px;background:var(--men-sang);max-height:4.4em;overflow-y:auto;overflow-wrap:anywhere}
+#sysstatus{flex:none;margin:8px 0 2px!important;padding:5px 10px 6px;border-top:2px solid var(--ngoc);border-radius:0 0 3px 3px;background:var(--men-sang);max-height:4.4em;overflow-y:auto;overflow-wrap:anywhere}
 #sysstatus.loi{border-color:var(--son)}#sysstatus.loi b{color:var(--chu-son)}
 /* two columns of cards; everything that is not a half card spans both */
 #sysrows{flex:0 1 auto;min-height:0;overflow-y:auto;margin:0 -8px;padding:10px 8px 4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start;container-type:inline-size;scrollbar-width:thin;scrollbar-color:var(--men-toi) transparent}
@@ -351,6 +351,16 @@ label{display:block;margin:8px 0 0}
   #chattoggle{bottom:18px}#chat{bottom:18px;width:250px;padding:6px 8px 8px;font-size:14px}#chatlog{height:74px;font-size:13.5px}
   #chatrow{margin-top:5px}#chatinput{padding:3px 8px 4px}#chatsend{padding:3px 10px 4px}
   .thoai{bottom:92px;max-height:calc(100vh - 118px)}
+}
+/* the bag alone is a narrow panel with small slots; the other panels need the width for their cards. Touch screens show it full screen. */
+@media(min-width:1001px) and (min-height:561px) and (not (pointer:coarse)){
+  #system:has(.luoi){width:344px;padding:9px 16px 14px;font-size:13.5px}
+  #system:has(.luoi) header{padding-bottom:3px}#system:has(.luoi) h2{font-size:18px;gap:7px}#system:has(.luoi) h2 img{width:24px;height:24px}
+  #system:has(.luoi) .dong{width:28px;height:28px;font-size:20px}
+  #system:has(.luoi) #sysrows{padding-top:4px}#system:has(.luoi) .the{gap:0 14px;margin:2px 0 8px}
+  .luoi{gap:6px}.o{padding:4px}.o b{right:3px;bottom:0;font-size:12.5px;line-height:1.2}.o[aria-pressed=true]{outline-width:2px}
+  .ta{gap:6px 12px;margin-top:8px;padding:8px 0 0;min-height:66px}.ta>img{width:48px;height:48px}.ta .ten{font-size:17px}.ta div{line-height:1.3}
+  #system:has(.luoi) #sysstatus{font-size:13px;padding:3px 9px 4px}
 }
 /* narrow laptops: the panel ends above the talk prompt */
 @media(max-width:1250px){#chat{width:230px}#system{max-height:calc(100vh - 186px)}}
