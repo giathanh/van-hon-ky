@@ -298,6 +298,7 @@ class WorldScene extends Phaser.Scene {
     if (this.musicOn) this.toggleMusic();
     clearTimeout(this.asked?.timer); this.asked = undefined;
     this.farm.forget(); this.panel.reset(); this.hud.reset();
+    this.skillFx.endWarning(); this.sky.forget(); // stop boss zones and weather effects (and their update listeners) before the objects are destroyed
     this.tweens.killAll(); this.time.removeAllEvents();
     this.cameras.main.stopFollow(); this.cameras.main.resetFX();
     for (const o of this.children.getAll()) o.destroy();
@@ -307,7 +308,7 @@ class WorldScene extends Phaser.Scene {
     this.autoFarm = this.pills = undefined; this.meditating = this.pendingSyncState = this.pillBusy = this.farmBusy = false;
     this.outfitStep = 0; this.outfit = { kind: 'default', daoIdx: 0, donghuaKey: '' };
     this.castUntil = this.lastCastAt = this.rageUntil = 0; this.castId++;
-    this.life.leave(); this.sky.forget(); this.bodies.clear();
+    this.life.leave(); this.bodies.clear();
     this.lighting.create();
     this.startTimers();
     window.dispatchEvent(new Event('cuutieu-left')); // the login form reads __auth, then clears it
