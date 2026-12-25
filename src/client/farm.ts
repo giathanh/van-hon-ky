@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { ANIMALS, CROPS, FERTILIZE_COST, PENS, PEN_SIZE, PLOTS, PLOT_SIZE, animalSellValue, beastStage, cropStage, expandCost, type Farm } from '../server/farm-rules';
 import layout from './farm.json';
 import { FARM_ART, ITEM_ART } from './farm-art';
-import { FOOT, depthAt } from './fx';
+import { BUBBLE_DEPTH, FOOT, depthAt } from './fx';
 import type { Ambient } from './motion';
 import { call } from './panel';
 import { FarmSync, type FarmAnswer } from './farm-sync';
@@ -216,7 +216,7 @@ export class FarmView {
       const d = depthAt(body.y - FOOT);
       shadow.setPosition(body.x, body.y - 6).setDepth(d - 0.0001);
       body.setDepth(d);
-      bubble?.setPosition(body.x, body.y - body.displayHeight - 14).setDepth(7.1);
+      bubble?.setPosition(body.x, body.y - body.displayHeight - 14).setDepth(BUBBLE_DEPTH);
     };
     const stroll = () => {
       if (!body.active) return;
