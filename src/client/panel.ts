@@ -3,6 +3,7 @@
 
 import { hudIcon, weaponIcons } from './hud';
 import { KEYS, byDevice, isTouch, onDevice, type KeyRow } from './keys';
+import { keepFocus } from './keep-focus';
 import { forgetTrying, renderWardrobe, type Wardrobe } from './fashion-panel';
 import { AUTO_SKILLS, HEAL_STEPS, PILL_STEPS, loadSettings, saveSettings, type Settings } from './auto-farm';
 import { SKILLS } from '../server/rules';
@@ -390,7 +391,7 @@ export function mountPanel(stones: () => number, press: (action: string, ask: As
   const waiting = (label: string) => { status.className = ''; status.textContent = `${label}: đang thực hiện…`; };
   const clearStatus = () => { status.className = ''; status.textContent = 'Kết quả thao tác sẽ hiện ở đây.'; };
   /** `quiet` keeps the list as it is unless the data changed, so a refresh never swallows a click or the focus. */
-  const load = async (quiet = false) => {
+  const load = async (quiet = false, restore = keepFocus(list)) => {
     const id = quiet ? loadId : ++loadId; // a quiet refresh must not cancel a real load
     const art = el('img'); art.src = BAR_ICONS[current] ? hudIcon(BAR_ICONS[current]) : menuArt(current); art.alt = '';
     title.replaceChildren(art, tabName(current));
@@ -407,11 +408,15 @@ export function mountPanel(stones: () => number, press: (action: string, ask: As
     if (id !== loadId) return; // another tab was opened meanwhile
     shown = data;
     list.replaceChildren(...(nodes.length ? nodes : [el('p', 'Chưa có gì ở đây')]));
+    restore();
   };
   const run = async (label: string, path: string, body: Record<string, unknown>, button: HTMLButtonElement) => {
+    const restore = keepFocus(list); // taken before the button turns itself off and drops the focus
     button.disabled = true; waiting(label);
-    if (await runAction(label, path, body, report)) await load();
+    const ok = await runAction(label, path, body, report);
+    if (ok) await load(false, restore);
     button.disabled = false;
+    if (!ok) restore(); // the list was not rebuilt: give the focus back to the button
   };
   /** `subject` is the card or item the button belongs to: "Nhận thưởng" alone does not say which one. */
   const actionButton = (a: Action, subject = '') => {
@@ -439,6 +444,7 @@ export function mountPanel(stones: () => number, press: (action: string, ask: As
   const renderBag = (bag: Record<string, Item[]>): Node => {
     const box = el('div'), shelves = el('div', '', 'the'), grid = el('div', '', 'luoi'), detail = el('div', '', 'ta');
     const draw = () => {
+      const restore = keepFocus(box);
       const items = bag[shelf], item = items[picked = Math.min(picked, Math.max(0, items.length - 1))];
       shelves.replaceChildren(...Object.keys(bag).map(name => {
         const b = el('button', name); b.type = 'button'; b.setAttribute('aria-pressed', String(name === shelf));
@@ -449,14 +455,15 @@ export function mountPanel(stones: () => number, press: (action: string, ask: As
         const b = el('button', '', x.empty ? 'o trong' : 'o'); b.type = 'button';
         b.setAttribute('aria-pressed', String(i === picked)); b.setAttribute('aria-label', x.name); b.title = x.name;
         b.append(picture(x.icon)); if (x.badge) b.append(el('b', x.badge));
-        b.onclick = () => { picked = i; draw(); (grid.children[i] as HTMLElement).focus(); };
+        b.onclick = () => { picked = i; draw(); };
         return b;
       }), ...Array.from({ length: Math.max(0, 18 - items.length) }, () => el('span', '', 'o')));
-      if (!item) { detail.replaceChildren(el('p', 'Túi trống. Hái Linh Thảo hoặc câu cá ở mục Hằng ngày.')); return; }
+      if (!item) { detail.replaceChildren(el('p', 'Túi trống. Hái Linh Thảo hoặc câu cá ở mục Hằng ngày.')); restore(); return; }
       const words = el('div'); words.append(el('p', item.name, 'ten'), el('p', item.text));
       const buttons = (item.actions ?? []).map(a => actionButton(a, item.name));
       words.append(...reasons(item.actions ?? [], buttons));
       detail.replaceChildren(picture(item.icon), words, ...buttons);
+      restore();
     };
     draw(); box.append(shelves, grid, detail);
     return box;

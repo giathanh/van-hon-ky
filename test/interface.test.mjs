@@ -25,6 +25,32 @@ test('hot keys open panels that exist', () => {
   for (const tab of opened) assert.ok(source('panel.ts').includes(`'${tab}': async`), tab);
 });
 
+test('the touch stick moves by transform only, never by left or top', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const script = html.slice(html.indexOf("getElementById('joy')"), html.indexOf('const upright'));
+  assert.match(script, /stick\.style\.transform=/);
+  assert.doesNotMatch(script, /stick\.style\.(left|top)/);
+});
+
+test('panels put keyboard focus back after a rebuild', () => {
+  assert.match(source('keep-focus.ts'), /export function keepFocus/);
+  for (const file of ['panel.ts', 'fashion-panel.ts']) assert.match(source(file), /keepFocus\(/, file);
+  assert.doesNotMatch(source('panel.ts'), /grid\.children\[i\] as HTMLElement\)\.focus/);
+});
+
+test('day and night change every HUD colour in the same frames, and not at all with reduced motion', () => {
+  const css = source('hud.css'), night = css.match(/body\.dem\{([^}]+)\}/)[1];
+  const changed = [...night.matchAll(/(--[a-z-]+):/g)].map((m) => m[1]);
+  assert.ok(changed.length >= 8);
+  const moving = css.match(/\nbody\{transition:([^}]+)\}/)[1];
+  for (const name of changed) {
+    assert.match(css, new RegExp(`@property ${name}\\{syntax:'<color>'`), name);
+    assert.ok(moving.includes(`${name} `), name);
+  }
+  assert.doesNotMatch(css, /\.men,\.do,\.lam,\.bai\{transition/);
+  assert.match(css, /prefers-reduced-motion:reduce\)\{body,/);
+});
+
 test('on narrow mouse windows the boss bar and the idle strip move clear of the chat and the minimap', () => {
   const css = source('hud.css');
   const phone = '(pointer:coarse) and (orientation:landscape) and (max-height:560px)';
