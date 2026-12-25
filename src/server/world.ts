@@ -1,18 +1,18 @@
 export const MAPS = {
  "village": {
-  "name": "Sơn Thôn",
+  "name": "Sương Khẩu",
   "theme": "village"
  },
  "sect": {
-  "name": "Cửu Tiêu Tông",
+  "name": "Thiên Phong Sơn",
   "theme": "sect"
  },
  "battlefield": {
-  "name": "Vực Ngoại Chiến Trường",
+  "name": "Xích Sa Mạc",
   "theme": "battlefield"
  },
  "sea": {
-  "name": "Huyết Hải",
+  "name": "Huyết Nham Hiệp",
   "theme": "sea"
  },
  "cave": {
@@ -20,31 +20,31 @@ export const MAPS = {
   "theme": "cave"
  },
  "chutuoc": {
-  "name": "Hỏa Phượng Quốc",
+  "name": "Thiên Công Thành",
   "theme": "chutuoc"
  },
  "tuyetvuc": {
-  "name": "Tuyết Vực · Luyện Hồn Tông",
+  "name": "Bắc Cương",
   "theme": "tuyetvuc"
  },
  "thienvan": {
-  "name": "Thiên Cơ Tinh · Yêu Linh Chi Địa",
+  "name": "Vạn Tượng Thành",
   "theme": "thienvan"
  },
  "lathien": {
-  "name": "Tinh Hà Vực Tinh Vực · Nhiễm Vân Tinh",
+  "name": "Diêu Quang Mộng Cảnh",
   "theme": "lathien"
  },
  "dongphugioi": {
-  "name": "Động Phủ Giới",
+  "name": "Thái Hằng Di Chỉ",
   "theme": "dongphugioi"
  },
  "tiencuong": {
-  "name": "Thượng Giới Đại Lục",
+  "name": "Vạn Linh Cốc",
   "theme": "tiencuong"
  },
  "dapthien": {
-  "name": "Cầu Đạp Thiên",
+  "name": "Vực Khởi Nguyên",
   "theme": "dapthien"
  },
  "nongtrai": {
@@ -61,7 +61,7 @@ export const PORTALS = [
   "to": "sect",
   "tx": 800,
   "ty": 900,
-  "label": "Cửu Tiêu Tông"
+  "label": "Thiên Phong Sơn"
  },
  {
   "id": "p-sect-village",
@@ -71,7 +71,7 @@ export const PORTALS = [
   "to": "village",
   "tx": 800,
   "ty": 240,
-  "label": "Sơn Thôn"
+  "label": "Sương Khẩu"
  },
  {
   "id": "p-sect-battle",
@@ -81,7 +81,7 @@ export const PORTALS = [
   "to": "battlefield",
   "tx": 180,
   "ty": 550,
-  "label": "Vực Ngoại"
+  "label": "Xích Sa Mạc"
  },
  {
   "id": "p-battle-sect",
@@ -91,7 +91,7 @@ export const PORTALS = [
   "to": "sect",
   "tx": 1360,
   "ty": 300,
-  "label": "Cửu Tiêu Tông"
+  "label": "Thiên Phong Sơn"
  },
  {
   "id": "p-battle-sea",
@@ -101,7 +101,7 @@ export const PORTALS = [
   "to": "sea",
   "tx": 220,
   "ty": 850,
-  "label": "Huyết Hải"
+  "label": "Huyết Nham Hiệp"
  },
  {
   "id": "p-sea-battle",
@@ -111,7 +111,7 @@ export const PORTALS = [
   "to": "battlefield",
   "tx": 1390,
   "ty": 850,
-  "label": "Vực Ngoại"
+  "label": "Xích Sa Mạc"
  },
  {
   "id": "p-sea-chutuoc",
@@ -121,7 +121,7 @@ export const PORTALS = [
   "to": "chutuoc",
   "tx": 220,
   "ty": 850,
-  "label": "Hỏa Phượng Quốc"
+  "label": "Thiên Công Thành"
  },
  {
   "id": "p-chutuoc-sea",
@@ -131,7 +131,7 @@ export const PORTALS = [
   "to": "sea",
   "tx": 1360,
   "ty": 220,
-  "label": "Huyết Hải"
+  "label": "Huyết Nham Hiệp"
  },
  {
   "id": "p-chutuoc-tuyet",
@@ -141,7 +141,7 @@ export const PORTALS = [
   "to": "tuyetvuc",
   "tx": 220,
   "ty": 850,
-  "label": "Tuyết Vực"
+  "label": "Bắc Cương"
  },
  {
   "id": "p-tuyet-chutuoc",
@@ -151,7 +151,7 @@ export const PORTALS = [
   "to": "chutuoc",
   "tx": 1360,
   "ty": 220,
-  "label": "Hỏa Phượng Quốc"
+  "label": "Thiên Công Thành"
  },
  {
   "id": "p-tuyet-thienvan",
@@ -161,7 +161,7 @@ export const PORTALS = [
   "to": "thienvan",
   "tx": 220,
   "ty": 850,
-  "label": "Thiên Cơ Tinh"
+  "label": "Vạn Tượng Thành"
  },
  {
   "id": "p-thienvan-tuyet",
@@ -171,7 +171,7 @@ export const PORTALS = [
   "to": "tuyetvuc",
   "tx": 1360,
   "ty": 220,
-  "label": "Tuyết Vực"
+  "label": "Bắc Cương"
  },
  {
   "id": "p-thienvan-lathien",
@@ -181,7 +181,7 @@ export const PORTALS = [
   "to": "lathien",
   "tx": 220,
   "ty": 850,
-  "label": "Tinh Hà Vực"
+  "label": "Diêu Quang Mộng Cảnh"
  },
  {
   "id": "p-lathien-thienvan",
@@ -191,7 +191,7 @@ export const PORTALS = [
   "to": "thienvan",
   "tx": 1360,
   "ty": 220,
-  "label": "Thiên Cơ Tinh"
+  "label": "Vạn Tượng Thành"
  },
  {
   "id": "p-lathien-dongphu",
@@ -201,7 +201,7 @@ export const PORTALS = [
   "to": "dongphugioi",
   "tx": 220,
   "ty": 850,
-  "label": "Động Phủ Giới"
+  "label": "Thái Hằng Di Chỉ"
  },
  {
   "id": "p-dongphu-lathien",
@@ -211,7 +211,7 @@ export const PORTALS = [
   "to": "lathien",
   "tx": 1360,
   "ty": 220,
-  "label": "Tinh Hà Vực"
+  "label": "Diêu Quang Mộng Cảnh"
  },
  {
   "id": "p-dongphu-tiencuong",
@@ -221,7 +221,7 @@ export const PORTALS = [
   "to": "tiencuong",
   "tx": 220,
   "ty": 850,
-  "label": "Thượng Giới"
+  "label": "Vạn Linh Cốc"
  },
  {
   "id": "p-tiencuong-dongphu",
@@ -231,7 +231,7 @@ export const PORTALS = [
   "to": "dongphugioi",
   "tx": 1360,
   "ty": 220,
-  "label": "Động Phủ Giới"
+  "label": "Thái Hằng Di Chỉ"
  },
  {
   "id": "p-tiencuong-dapthien",
@@ -241,7 +241,7 @@ export const PORTALS = [
   "to": "dapthien",
   "tx": 220,
   "ty": 850,
-  "label": "Cầu Đạp Thiên"
+  "label": "Vực Khởi Nguyên"
  },
  {
   "id": "p-dapthien-tiencuong",
@@ -251,7 +251,7 @@ export const PORTALS = [
   "to": "tiencuong",
   "tx": 1360,
   "ty": 220,
-  "label": "Thượng Giới"
+  "label": "Vạn Linh Cốc"
  },
  {
   "id": "p-village-farm",
@@ -271,7 +271,7 @@ export const PORTALS = [
   "to": "village",
   "tx": 515,
   "ty": 800,
-  "label": "Sơn Thôn"
+  "label": "Sương Khẩu"
  }
 ];
 export const NPCS = [
@@ -287,18 +287,18 @@ export const NPCS = [
  },
  {
   "id": "npc-ly",
-  "name": "Diệp Thanh Hòa",
-  "role": "Đan sư",
+  "name": "Ôn Dư",
+  "role": "Y sư Thanh Hà Dược Cốc",
   "map": "village",
   "x": 525,
   "y": 800,
   "color": "#bfe7c8",
-  "dialogue": "Đan này cứu được người, không hỏi người đó thuộc phe nào. Linh thảo quanh ruộng đang vào mùa, ta về hái một ít rồi lại đi."
+  "dialogue": "Thuốc này cứu được người, ta không hỏi người đó thuộc phe nào. Linh thảo quanh ruộng đang vào mùa, ta hái một ít rồi lại đi."
  },
  {
   "id": "npc-vuong",
-  "name": "Tàn Hồn",
-  "role": "Hồi Ức Châu",
+  "name": "Tàn Niệm",
+  "role": "Hồn trong Cổ Hoàn",
   "map": "village",
   "x": 1330,
   "y": 290,
@@ -308,187 +308,187 @@ export const NPCS = [
  {
   "id": "npc-truong",
   "name": "Trưởng Thôn",
-  "role": "Sơn Thôn",
+  "role": "Sương Khẩu",
   "map": "village",
   "x": 712,
   "y": 585,
   "color": "#d8b078",
-  "dialogue": "Đêm qua yêu thú tràn xuống, đúng lúc miếu cổ sau thôn phát sáng. Yêu thỏ còn quanh bìa rừng phía đông, ngươi đuổi bớt giúp bà con."
+  "dialogue": "Đêm qua hồn thú tràn xuống, đúng lúc miếu cổ sau thôn phát sáng. Bầy thỏ còn quanh bìa rừng phía đông, ngươi đuổi bớt giúp bà con."
  },
  {
   "id": "npc-thuong",
-  "name": "Thợ Rèn",
-  "role": "Lò rèn thôn",
+  "name": "Âu Dã Bình",
+  "role": "Trưởng lão Thiên Công Lô Phủ",
   "map": "village",
   "x": 470,
   "y": 580,
   "color": "#f2d38a",
-  "dialogue": "Sau đêm qua nhà nào cũng sập một góc, ta rèn đinh không kịp. Ra bìa rừng thì đánh yêu thỏ trước, linh hồ khó đối phó hơn."
+  "dialogue": "Dựng lại cả một ngôi làng, thứ thiếu nhất là đinh chứ không phải thần binh. Ra bìa rừng thì tập với bầy thỏ trước, hồ ly khó đối phó hơn."
  },
  {
   "id": "npc-tudo",
-  "name": "Nam Cung Liệt",
-  "role": "Đạo Ảnh · Hỏa Phượng Hỏa",
+  "name": "Hạ Hầu Liệt",
+  "role": "Huyết Nham Đao Môn",
   "map": "sect",
   "x": 620,
   "y": 360,
   "color": "#ffb08a",
-  "dialogue": "Lửa Hỏa Phượng không chỉ để đốt địch, còn để giữ một tia sinh cơ khi nguyên anh sắp tan."
+  "dialogue": "Người Đao Môn đứng trên núi của Kiếm Các, lạ lắm hả? Ta lên thăm bạn, tiện thể ăn chực."
  },
  {
   "id": "npc-hongdiep",
-  "name": "Điệp Vũ",
-  "role": "Đạo Ảnh · Băng Tốc",
+  "name": "Lạc Thanh Y",
+  "role": "Thiên Phong Kiếm Các",
   "map": "sect",
   "x": 980,
   "y": 360,
   "color": "#b9dcff",
-  "dialogue": "Tốc độ của băng là khoảnh khắc đối thủ chưa kịp nhận ra mình đã thua."
+  "dialogue": "Kiếm Thê có 81 bậc. Ngươi leo tới đây là đủ tư cách hỏi ta một câu."
  },
  {
   "id": "npc-liumi",
-  "name": "Tử Mị Nhi",
-  "role": "Đạo Ảnh · Mị Thuật",
+  "name": "Tịch Dao",
+  "role": "Các chủ Huyền Âm Các",
   "map": "battlefield",
   "x": 520,
   "y": 420,
   "color": "#e7b7ff",
-  "dialogue": "Vực Ngoại không có chỗ cho kẻ mềm lòng. Nhưng ảo thuật đôi khi cứu người tốt hơn kiếm."
+  "dialogue": "Gió cát ở đây có nhịp. Ngươi đứng yên một khắc, tự khắc sẽ nghe ra."
  },
  {
   "id": "npc-thanhthuy",
-  "name": "Thanh Lôi",
-  "role": "Đạo Ảnh · Lôi Sát",
+  "name": "Tô Vấn",
+  "role": "Thiên Cơ Lâu",
   "map": "battlefield",
   "x": 1050,
   "y": 650,
   "color": "#a8c8ff",
-  "dialogue": "Lôi đình đến trước tiếng sấm. Ra tay cũng phải như vậy."
+  "dialogue": "Ta nói ba câu thì một câu là thật. Câu này là câu thứ mấy, ngươi đoán xem?"
  },
  {
   "id": "npc-thacsam",
-  "name": "Cự Nham",
-  "role": "Đạo Ảnh · Cổ Thần",
+  "name": "Hạ Hầu Trấn",
+  "role": "Môn chủ Huyết Nham Đao Môn",
   "map": "sea",
   "x": 760,
   "y": 430,
   "color": "#d6a06a",
-  "dialogue": "Cổ Thần không cầu thiên đạo ban cho. Cổ Thần tự mở đường bằng thân thể."
+  "dialogue": "Đao Môn sống bằng đao, không bằng lời than. Ngươi tới để luyện hay để kể khổ?"
  },
  {
   "id": "npc-thienvan",
-  "name": "Thiên Cơ Tử",
-  "role": "Đạo Ảnh · Nhân Quả",
+  "name": "Vân Hạc",
+  "role": "Đạo sĩ du phương",
   "map": "sea",
   "x": 1120,
   "y": 700,
   "color": "#d9d2ff",
-  "dialogue": "Mọi lựa chọn đều để lại sợi tơ nhân quả. Chỉ là ngươi chưa nhìn thấy đầu còn lại."
+  "dialogue": "Đi chậm thôi, người trẻ. Ở hẻm núi này, kẻ vội thường ngã trước kẻ yếu."
  },
  {
   "id": "npc-hualiquoc",
-  "name": "Ma Tiểu Quỷ",
+  "name": "Tàn niệm lưu vong",
   "role": "Hồn phách dẫn đường",
   "map": "sea",
   "x": 430,
   "y": 650,
   "color": "#b8f2d0",
-  "dialogue": "Chủ nhân, Huyết Hải bảo vật nhiều, nhưng yêu thú cũng không ít đâu."
+  "dialogue": "Chủ nhân, hẻm núi này sâu sáu trăm trượng. Bước theo ta, đừng nhìn xuống."
  },
  {
   "id": "npc-chudat",
-  "name": "Bạch Kiếm Sinh",
-  "role": "Đạo Ảnh · Tiên Kiếm",
+  "name": "Kiếm khách áo trắng",
+  "role": "Người chờ đúc kiếm",
   "map": "chutuoc",
   "x": 620,
   "y": 420,
   "color": "#ffffff",
-  "dialogue": "Kiếm tiên không tranh danh với đời. Nhưng khi kiếm đã rút, Hỏa Phượng Quốc cũng phải nhường đường."
+  "dialogue": "Lò Địa Hỏa chưa bao giờ tắt. Ta chờ thanh kiếm của mình ở đây đã ba mùa."
  },
  {
   "id": "npc-langthienhau",
-  "name": "Kim Giáp Hầu",
-  "role": "Đạo Ảnh · Chiến Ý",
+  "name": "Mạnh Kình",
+  "role": "Phá Quân Thương Tông",
   "map": "chutuoc",
   "x": 1050,
   "y": 560,
   "color": "#e7bd65",
-  "dialogue": "Muốn làm Hỏa Phượng Tử, trước hết phải thắng được chiến ý của chính mình."
+  "dialogue": "Ta tới nhận quân giới cho Thiết Bích Quan. Trong thành cấm động binh, muốn tỉ thí thì ra ngoài."
  },
  {
   "id": "npc-dontien",
-  "name": "Ảnh Vô Tung",
-  "role": "Đạo Ảnh · Độn Thuật",
+  "name": "Lữ khách áo đen",
+  "role": "Không rõ lai lịch",
   "map": "tuyetvuc",
   "x": 620,
   "y": 420,
   "color": "#3b4252",
-  "dialogue": "Tuyết Vực lạnh không phải vì tuyết, mà vì hồn phách ở đây chưa từng được siêu thoát."
+  "dialogue": "Tuyết ở đây xóa dấu chân rất nhanh. Vì thế ta mới thích nơi này."
  },
  {
   "id": "npc-dieutichtuyet",
-  "name": "Tuyết Vũ Dao",
-  "role": "Đạo Ảnh · Tuyết Vũ",
+  "name": "Cầm Vân Khanh",
+  "role": "Huyền Âm Các",
   "map": "tuyetvuc",
   "x": 1050,
   "y": 560,
   "color": "#ffffff",
-  "dialogue": "Một đời như tuyết rơi, đẹp nhất là khoảnh khắc chưa chạm đất."
+  "dialogue": "Suỵt. Sông băng đang chuyển mình, tiếng của nó thấp hơn mọi dây đàn ta có."
  },
  {
   "id": "npc-tontai",
-  "name": "Tôn Thái",
-  "role": "Đệ tử Thiên Cơ Tông",
+  "name": "Đệ tử Thiên Cơ Lâu",
+  "role": "Người bày trận",
   "map": "thienvan",
   "x": 620,
   "y": 420,
   "color": "#d9d2ff",
-  "dialogue": "Thiên Cơ Tinh không thiếu thiên tài. Thiếu nhất là người sống sót sau khi bị thiên tài để mắt."
+  "dialogue": "Ở Vạn Tượng Thành cái gì cũng có giá. Thẻ trận của ta cũng vậy, nhưng lời khuyên đầu tiên thì miễn phí."
  },
  {
   "id": "npc-lynguyenphong",
-  "name": "Lý Nguyên Phong",
-  "role": "Tinh Hà Vực sứ giả",
+  "name": "Chủ sạp hồn hoàn",
+  "role": "Chợ hồn hoàn Vạn Tượng",
   "map": "thienvan",
   "x": 1050,
   "y": 560,
   "color": "#a8c8ff",
-  "dialogue": "Muốn qua Tinh Hà Vực, trước hết hãy học cách sống sót giữa tinh không."
+  "dialogue": "Đồng, ngân, kim, ngọc, sạp ta đủ cả. Hoàn không rõ gốc gác thì ta không bán, người mua cũng đừng hỏi."
  },
  {
   "id": "npc-thanhlam",
-  "name": "Thanh Lâm",
-  "role": "Tiên Quân truyền thừa",
+  "name": "Người giữ cửa mộng",
+  "role": "Diêu Quang Mộng Cảnh",
   "map": "lathien",
   "x": 620,
   "y": 420,
   "color": "#b8f2d0",
-  "dialogue": "Tiên giới đã vỡ, nhưng truyền thừa của Thanh Lâm vẫn chờ người có duyên."
+  "dialogue": "Đây là ký ức, không phải nơi chốn. Thấy người quen thì đừng gọi tên."
  },
  {
   "id": "npc-trandao",
-  "name": "Trần Đào",
-  "role": "Hộ vệ Nhiễm Vân",
+  "name": "Phó Viêm",
+  "role": "Thợ rèn Thiên Công Lô Phủ",
   "map": "lathien",
   "x": 1050,
   "y": 560,
   "color": "#f2d38a",
-  "dialogue": "Nhiễm Vân Tinh là nhà của chúng ta. Ai muốn xâm phạm, phải bước qua Trần Đào này."
+  "dialogue": "Ngươi gõ thử tảng đá này xem! Ở trong mộng mà tiếng vẫn chắc như thật. Ta phải đo cho bằng được!"
  },
  {
   "id": "npc-chuongton",
-  "name": "Chưởng Tôn",
-  "role": "Giới Ngoại đại năng",
+  "name": "Người canh di chỉ",
+  "role": "Thái Hằng Di Chỉ",
   "map": "dongphugioi",
   "x": 620,
   "y": 420,
   "color": "#f2d38a",
-  "dialogue": "Động Phủ Giới chỉ là một quân cờ. Kẻ đánh cờ thật sự còn ở ngoài Giới Ngoại."
+  "dialogue": "Tông môn này cháy từ ngàn năm trước. Tro thì nguội, nhưng người tới đào bới thì chưa bao giờ hết."
  },
  {
   "id": "npc-mocbangmi",
-  "name": "Mộc Băng Mi",
-  "role": "Hóa thân hàn băng",
+  "name": "Băng nữ",
+  "role": "Hồn phách trong băng",
   "map": "dongphugioi",
   "x": 1050,
   "y": 560,
@@ -497,33 +497,33 @@ export const NPCS = [
  },
  {
   "id": "npc-thatthai",
-  "name": "Thất Thải Tiên Tôn",
-  "role": "Tiên Tôn Thượng Giới",
+  "name": "Người giữ Ước Thạch",
+  "role": "Vạn Linh Ngự Thú Cốc",
   "map": "tiencuong",
   "x": 620,
   "y": 420,
   "color": "#f2a7c3",
-  "dialogue": "Thượng Giới không dung kẻ yếu. Nhưng kẻ yếu biết nghịch thiên thì khác."
+  "dialogue": "Trên tảng đá này khắc lời hẹn giữa người và hồn thú. Vào cốc thì tra đao vào vỏ."
  },
  {
   "id": "npc-laonhan",
   "name": "Lão nhân đánh cờ",
-  "role": "Cầu Đạp Thiên",
+  "role": "Khách của Vạn Linh Cốc",
   "map": "tiencuong",
   "x": 1050,
   "y": 560,
   "color": "#ffffff",
-  "dialogue": "Chín cây cầu Đạp Thiên ở phía trước. Ngươi đã sẵn sàng bỏ lại mọi thứ chưa?"
+  "dialogue": "Phía trước là đường xuống Vực Khởi Nguyên. Ngồi đánh với ta một ván rồi hãy quyết."
  },
  {
   "id": "npc-vuonglam-end",
-  "name": "Lâm Nghịch",
-  "role": "Đạp Thiên giả",
+  "name": "Tần Mặc",
+  "role": "Thợ săn Sương Khẩu",
   "map": "dapthien",
   "x": 800,
   "y": 300,
   "color": "#bfe7df",
-  "dialogue": "Thiên đạo bất nhân. Hôm nay, ta đạp thiên mà đi."
+  "dialogue": "Đi săn thì phải nghe trước khi nhìn. Dưới kia có tiếng gì đó, ngươi nghe thấy không?"
  }
 ];
 export const MONSTERS = [

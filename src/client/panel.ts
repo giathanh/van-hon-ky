@@ -7,6 +7,7 @@ import { keepFocus } from './keep-focus';
 import { forgetTrying, renderWardrobe, type Wardrobe } from './fashion-panel';
 import { AUTO_SKILLS, HEAL_STEPS, PILL_STEPS, loadSettings, saveSettings, type Settings } from './auto-farm';
 import { SKILLS } from '../server/rules';
+import { daoAnhName } from '../server/dao-anh';
 import { FARM_ART, ITEM_ART } from './farm-art';
 import { ANIMALS, CROPS, FARM_PRICES, FERTILIZE_COST, MILK_TASK_GOAL, MILK_TASK_REWARD, PEN_SIZE, PLOTS, animalSellValue, beastStage, cropStage, expandCost, todayKey, type Farm } from '../server/farm-rules';
 
@@ -223,7 +224,7 @@ const TABS: Record<string, () => Promise<Row[]>> = {
     const s = await get('/progression/story');
     return Object.entries<any>(s.catalog).map(([name, x]): Row => {
       const owned = s.daoAnh.includes(name), active = s.activeDaoAnh === name;
-      return { half: true, title: name, text: x.daoThong, on: active,
+      return { half: true, title: daoAnhName(name), text: x.daoThong, on: active,
         tag: active ? 'Đang dùng' : owned ? 'Đã có' : x.price === null ? 'Chính tuyến' : `${x.price} LT`,
         actions: active ? [] : owned ? [{ label: 'Dùng', path: '/progression/daoanh/activate', body: { name } }]
           : x.price === null ? [] : [{ label: 'Mở', path: '/progression/daoanh/unlock', body: { name }, quiet: true }] };
@@ -317,7 +318,7 @@ const TABS: Record<string, () => Promise<Row[]>> = {
         actions: [{ label: 'Bật hoặc tắt', run: press => press('farm') }] },
       { head: 'Cách đánh' },
       { title: 'Phạm vi', text: 'Quanh chỗ đứng: tính từ nơi bật, hết quái thì quay về.', chips: [pick('Quanh chỗ đứng', { scope: 'spot' }, s.scope === 'spot'), pick('Cả bản đồ', { scope: 'map' }, s.scope === 'map')] },
-      { title: 'Boss', text: 'Từ Huyết Hải trở đi, các bản đồ chỉ có boss.', chips: [pick('Bỏ qua boss', { boss: false }, !s.boss), pick('Đánh boss', { boss: true }, s.boss)] },
+      { title: 'Boss', text: 'Từ Huyết Nham Hiệp trở đi, các bản đồ chỉ có boss.', chips: [pick('Bỏ qua boss', { boss: false }, !s.boss), pick('Đánh boss', { boss: true }, s.boss)] },
       { title: 'Chiêu được dùng', text: 'Chiêu đang hồi hoặc thiếu linh lực thì đánh thường.',
         chips: AUTO_SKILLS.map(k => pick(names[k] ?? k, { skills: s.skills.includes(k) ? s.skills.filter(x => x !== k) : [...s.skills, k] }, s.skills.includes(k))) },
       { head: 'Giữ mạng' },

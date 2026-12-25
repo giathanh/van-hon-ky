@@ -31,6 +31,7 @@ import { headFor, nearestGround, walk } from '../server/terrain';
 import { SCENERY } from '../server/scenery';
 import { FIGURE_SCALE, FOOT, HIT_FX, figureOriginY, depthAt, monsterDepth, flightAngle, flightMs, hitFx, walkFrame } from './fx';
 import { lookOfSpeaker, npcArt } from './looks';
+import { daoAnhName } from '../server/dao-anh';
 import { linesFor, sceneOf, type Line } from './story-lines';
 import { warmPortraits } from './portraits';
 import { addAccents } from './accents';
@@ -44,8 +45,9 @@ import { realmOfLevel } from '../server/stats';
 import { sketch, type Thing } from './map-sketch';
 
 const GROUNDS = new Set(['sect', 'battlefield', 'sea', 'chutuoc', 'tuyetvuc', 'thienvan', 'lathien', 'dongphugioi', 'tiencuong', 'dapthien']); // painted by design/dung-nen.py
-const MAP_NAMES: Record<string,string> = { village:'Sơn Thôn', sect:'Cửu Tiêu Tông', battlefield:'Vực Ngoại Chiến Trường', sea:'Huyết Hải', chutuoc:'Hỏa Phượng Quốc', tuyetvuc:'Tuyết Vực · Luyện Hồn Tông', thienvan:'Thiên Cơ Tinh', lathien:'Tinh Hà Vực Tinh Vực', dongphugioi:'Động Phủ Giới', tiencuong:'Thượng Giới Đại Lục', dapthien:'Cầu Đạp Thiên', nongtrai:'Nông Trại' };
+const MAP_NAMES: Record<string,string> = { village:'Sương Khẩu', sect:'Thiên Phong Sơn', battlefield:'Xích Sa Mạc', sea:'Huyết Nham Hiệp', chutuoc:'Thiên Công Thành', tuyetvuc:'Bắc Cương', thienvan:'Vạn Tượng Thành', lathien:'Diêu Quang Mộng Cảnh', dongphugioi:'Thái Hằng Di Chỉ', tiencuong:'Vạn Linh Cốc', dapthien:'Vực Khởi Nguyên', nongtrai:'Nông Trại' }; // same as MAPS in world.ts
 // 12 Đạo Ảnh: anim-<anim>-{down,left,right,up}-{0..3} khung đi, cast-<cast>-{attack,cast,meditate,life}-{0..3}
+// `name` is the save key, not the text on screen: see daoAnhName().
 const DAO_ANH_FORMS = [
   { name:'Lâm Nghịch', anim:'lamnghich', cast:'lamnghich' }, { name:'Uyển Nhi', anim:'uyennhi', cast:'uyennhi' },
   { name:'Nam Cung Liệt', anim:'namcung', cast:'namcung' }, { name:'Điệp Vũ', anim:'diepv', cast:'diepv' },
@@ -57,7 +59,7 @@ const DAO_ANH_FORMS = [
 // mục tiêu chính tuyến khớp CHAPTERS phía server (progression.ts), chỉ để hiển thị tracker
 const CHAPTER_OBJECTIVES = [
   '', // depends on the device, see objective()
-  'Bái nhập Cửu Tiêu Tông (Nhiều hơn > Tông & bang)',
+  'Bái nhập một tông môn (Nhiều hơn > Tông & bang)',
   'Hạ 5 quái trên đường tu luyện',
   'Đạt Ngưng Khí tầng 3 hoặc đột phá Trúc Cơ',
   'Hái 6 linh thảo (Nhiều hơn > Hằng ngày)',
@@ -559,7 +561,7 @@ class WorldScene extends Phaser.Scene {
     const owned = DAO_ANH_FORMS.map((f, i) => ({ ...f, i })).filter(f => (this.storyInfo?.daoAnh ?? ['Lâm Nghịch', 'Uyển Nhi']).includes(f.name));
     this.outfitStep = (this.outfitStep + 1) % (1 + owned.length + 32);
     const step = this.outfitStep;
-    if (step >= 1 && step <= owned.length) { this.wearDaoAnh(owned[step - 1].i); return `Đạo Ảnh ${owned[step - 1].name}`; }
+    if (step >= 1 && step <= owned.length) { this.wearDaoAnh(owned[step - 1].i); return `Đạo Ảnh ${daoAnhName(owned[step - 1].name)}`; }
     if (step === 0) this.wear({ kind: 'default', daoIdx: 0, donghuaKey: '' });
     else {
       const idx = step - 1 - owned.length;
@@ -576,7 +578,7 @@ class WorldScene extends Phaser.Scene {
     // nạp sẵn 16 khung đi + 16 khung cast của Đạo Ảnh này (lazy, không chặn phím V)
     for (const d of ['down', 'left', 'right', 'up']) for (let i = 0; i < 4; i++) this.ensureTexture(`anim-${form.anim}-${d}-${i}`);
     for (const pose of ['attack', 'cast', 'meditate', 'life']) for (let i = 0; i < 4; i++) this.ensureTexture(`cast-${form.cast}-${pose}-${i}`);
-    this.showToast(`Đạo Ảnh: ${form.name}`);
+    this.showToast(`Đạo Ảnh: ${daoAnhName(form.name)}`);
     this.refreshBodyFrame();
   }
   /** Still image of a player as they stand. Only our own outfit is known, others are drawn in the default one. */
@@ -967,7 +969,7 @@ class WorldScene extends Phaser.Scene {
   }
   drawTalk() {
     const { npc, lines, at, reward } = this.talk, line = lines[at], id = line.by ?? npc.id;
-    const who = id === npc.id ? npc : id === 'uyen-nhi' ? { name: 'Uyển Nhi', role: 'Đan sư Cửu Tiêu Tông' } : this.npcById(id) ?? npc;
+    const who = id === npc.id ? npc : id === 'uyen-nhi' ? { name: daoAnhName('Uyển Nhi'), role: 'Bạn của Vạn Linh Cốc' } : this.npcById(id) ?? npc;
     const look = lookOfSpeaker(id), last = at === lines.length - 1;
     this.hud.talk({ name: who.name, role: who.role || '', realm: look?.realm ?? '', face: look?.face, mood: line.mood, line: line.text, more: !last,
       reward: at === 0 ? reward : '', step: last && this.storyInfo ? `${this.storyInfo.current}: ${this.objective()}` : '' });

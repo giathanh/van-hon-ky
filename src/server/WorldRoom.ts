@@ -360,7 +360,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
           prey.hp -= 4 + m.level * 2;
           this.vfx(m.map, { skillName: m.name + ' tấn công', skill: 'normal', weapon: 'Quyền', from: m.name, target: prey.name, dmg: 4 + m.level * 2, x: m.x, y: m.y, tx: prey.x, ty: prey.y });
           if (prey.hp <= 0) { this.defeat(preyId, prey);
-            this.broadcast('toast', prey.name + ' trọng thương, hồi sinh ở Sơn Thôn'); }
+            this.broadcast('toast', prey.name + ' trọng thương, hồi sinh ở Sương Khẩu'); }
         }
       });
     }, 1100);
@@ -398,14 +398,14 @@ export class WorldRoom extends Room<{ state: WorldState }> {
     this.onMessage('worldBoss', (client) => {
       let boss: Monster | undefined;
       this.state.monsters.forEach(m => { if (m.id === 'world-boss') boss = m; });
-      if (boss?.alive) { this.reply(client, 'worldBoss', false, 'Thái Cổ Lôi Long đang ở Huyết Hải'); return; }
+      if (boss?.alive) { this.reply(client, 'worldBoss', false, 'Thái Cổ Lôi Long đang ở Huyết Nham Hiệp'); return; }
       const waitMs = this.worldBossReadyAt - Date.now();
       if (waitMs > 0) { this.reply(client, 'worldBoss', false, `Boss thế giới vừa bị hạ, còn ${Math.ceil(waitMs / 60_000)} phút mới triệu hồi lại được`); return; }
       if (!boss) { boss = new Monster(); boss.id = 'world-boss'; this.state.monsters.push(boss); }
       Object.assign(boss, { name:'Thái Cổ Lôi Long', map:'sea', level:18, hp:2500, maxHp:2500, x:800, y:500, alive:true, boss:true });
       markSpawn(boss);
       this.bossDamage.delete('world-boss'); // chỉ reset boss thế giới, giữ nguyên các boss khác
-      const news = '🐉 Boss thế giới Thái Cổ Lôi Long xuất hiện ở Huyết Hải!';
+      const news = '🐉 Boss thế giới Thái Cổ Lôi Long xuất hiện ở Huyết Nham Hiệp!';
       this.reply(client, 'worldBoss', true, news);
       this.broadcast('toast', news, { except: client });
     });
@@ -428,7 +428,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
           markSpawn(mob);
           this.state.monsters.push(mob);
         });
-        this.reply(client, 'dungeon', true, 'Đã vào Bí Cảnh Tiên Khư');
+        this.reply(client, 'dungeon', true, 'Đã vào Bí Cảnh');
       } else if (action === 'chest') {
         if (!p.map.startsWith('bicanh:') || this.dungeonClaimed.has(client.sessionId)) { this.reply(client, 'dungeon', false, 'Rương đã mở hoặc chưa vào bí cảnh'); return; }
         let alive = 0; this.state.monsters.forEach(m => { if (m.map === p.map && m.alive) alive++; });

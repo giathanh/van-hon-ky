@@ -2,11 +2,12 @@ import { Router } from 'express';
 import { authMiddleware } from './auth.js';
 import { Character, GameError, pick, spendStones, withMyCharacter } from './character.js';
 import { REALMS } from './stats.js';
+import { daoAnhName } from './dao-anh.js';
 import { TOP_LAYER, tribulationNeed } from './rules.js';
 
 export const progressionRouter = Router();
 progressionRouter.use(authMiddleware);
-/** price null = unlocked by the story, never for sale. */
+/** Keyed by save id; dao-anh.ts holds the names on screen. price null = unlocked by the story, never for sale. */
 export const DAO_ANH: Record<string, { daoThong: string; outfit: string; price: number | null }> = {
   'Lâm Nghịch': { daoThong: 'Cấm Chế', outfit: 'Thanh Sam Cấm Chế', price: 0 },
   'Uyển Nhi': { daoThong: 'Đan Đạo', outfit: 'Bạch Y Đan Sư', price: 0 },
@@ -24,13 +25,13 @@ export const DAO_ANH: Record<string, { daoThong: string; outfit: string; price: 
 const atLeast = (have: number, need: number, unit: string) => (have >= need ? '' : `Còn thiếu ${need - have} ${unit}`);
 /** `lack` says what is still missing, or '' when the reward may be claimed. */
 const CHAPTERS: { name: string; objective: string; lack: (c: Character) => string; reward: number; unlock: string | null }[] = [
-  { name: 'Sơn Thôn Thức Tỉnh', objective: 'Gặp người trong thôn', lack: () => '', reward: 50, unlock: null },
-  { name: 'Bái Nhập Cửu Tiêu', objective: 'Bái nhập một tông môn ở mục Tông & bang', lack: (c) => (c.state.sect ? '' : 'Chưa bái nhập tông môn'), reward: 80, unlock: 'Nam Cung Liệt' },
-  { name: 'Vực Ngoại Chiến Trường', objective: 'Hạ 5 quái', lack: (c) => atLeast(c.state.stats.kills, 5, 'quái'), reward: 120, unlock: 'Thanh Lôi' },
-  { name: 'Huyết Hải Đoạt Bảo', objective: 'Đạt Ngưng Khí tầng 3 hoặc đột phá Trúc Cơ',
+  { name: 'Sương Khẩu Thức Tỉnh', objective: 'Gặp người trong thôn', lack: () => '', reward: 50, unlock: null },
+  { name: 'Lên Thiên Phong Sơn', objective: 'Bái nhập một tông môn ở mục Tông & bang', lack: (c) => (c.state.sect ? '' : 'Chưa bái nhập tông môn'), reward: 80, unlock: 'Nam Cung Liệt' },
+  { name: 'Gió Cát Xích Sa', objective: 'Hạ 5 quái', lack: (c) => atLeast(c.state.stats.kills, 5, 'quái'), reward: 120, unlock: 'Thanh Lôi' },
+  { name: 'Huyết Nham Luyện Thể', objective: 'Đạt Ngưng Khí tầng 3 hoặc đột phá Trúc Cơ',
     lack: (c) => (c.layer >= 3 || REALMS.indexOf(c.realm) > 0 ? '' : `Mới đạt ${c.realm} tầng ${c.layer}, cần tầng 3`), reward: 180, unlock: 'Thiên Cơ Tử' },
-  { name: 'Hóa Phàm Ngộ Đạo', objective: 'Hái 6 Linh Thảo ở mục Hằng ngày', lack: (c) => atLeast(c.state.stats.herbs, 6, 'Linh Thảo'), reward: 250, unlock: 'Điệp Vũ' },
-  { name: 'Hỏa Phượng Tử Chi Lộ', objective: 'Đạt 100 chiến công từ PvP hoặc boss', lack: (c) => atLeast(c.state.honor || 0, 100, 'chiến công'), reward: 400, unlock: null },
+  { name: 'Bách Thảo Tĩnh Tâm', objective: 'Hái 6 Linh Thảo ở mục Hằng ngày', lack: (c) => atLeast(c.state.stats.herbs, 6, 'Linh Thảo'), reward: 250, unlock: 'Điệp Vũ' },
+  { name: 'Thiên Công Hội Võ', objective: 'Đạt 100 chiến công từ PvP hoặc boss', lack: (c) => atLeast(c.state.honor || 0, 100, 'chiến công'), reward: 400, unlock: null },
 ];
 progressionRouter.get('/story', async (req, res) => {
   res.json(await withMyCharacter(req, (c) => {
@@ -52,7 +53,7 @@ progressionRouter.post('/story/claim', async (req, res) => {
     c.cultivation += ch.reward;
     if (ch.unlock && !c.state.daoAnh.includes(ch.unlock)) c.state.daoAnh.push(ch.unlock);
     c.state.story.chapter++;
-    return { completed: ch.name, reward: ch.reward, unlocked: ch.unlock, nextChapter: c.state.story.chapter };
+    return { completed: ch.name, reward: ch.reward, unlocked: ch.unlock && daoAnhName(ch.unlock), nextChapter: c.state.story.chapter };
   }));
 });
 progressionRouter.post('/daoanh/unlock', async (req, res) => {
