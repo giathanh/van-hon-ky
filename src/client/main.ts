@@ -31,6 +31,7 @@ import { lookOfSpeaker, npcArt } from './looks';
 import { linesFor, sceneOf, type Line } from './story-lines';
 import { warmPortraits } from './portraits';
 import { addAccents, isWet } from './accents';
+import { Ambient } from './motion';
 import { SkillFx, type Cast } from './skill-fx';
 import { ELEMENTS, EffectBudget, LEVELS, elementOf, planFor, tierOf, type Level } from './skill-tiers';
 import village from './village.json';
@@ -236,6 +237,7 @@ class WorldScene extends Phaser.Scene {
     });
   }
   create() {
+    this.ambient.follow(this.reducedMotion);
     if (this.atlases.arrived(COMMON)) this.openAtlas(COMMON);
     makeTextures(this); // procedural fallback; hand-drawn assets loaded in preload keep their keys
     if (!this.textures.exists('__clear')) this.textures.createCanvas('__clear', 2, 2);
@@ -276,7 +278,7 @@ class WorldScene extends Phaser.Scene {
     this.stopWalk();
     const goal = this.walk.set({ x: at.x, y: at.y - FOOT });
     this.walkMark = this.add.ellipse(goal.x, goal.y + FOOT, 34, 17, 0xffe9a8, 0.22).setStrokeStyle(2.5, 0xffe9a8, 0.95).setDepth(1); // on the ground, under everyone
-    if (!this.reducedMotion.matches) this.tweens.add({ targets: this.walkMark, scale: 0.65, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.ambient.add({ targets: this.walkMark, scale: 0.65, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
   }
   stopWalk() {
     this.walk.cancel();
@@ -298,7 +300,7 @@ class WorldScene extends Phaser.Scene {
     if (this.musicOn) this.toggleMusic();
     clearTimeout(this.asked?.timer); this.asked = undefined;
     this.farm.forget(); this.panel.reset(); this.hud.reset();
-    this.tweens.killAll(); this.time.removeAllEvents();
+    this.tweens.killAll(); this.ambient.clear(); this.time.removeAllEvents();
     this.cameras.main.stopFollow(); this.cameras.main.resetFX();
     for (const o of this.children.getAll()) o.destroy();
     this.worldObjects = []; this.idlers = []; this.dragonImg = undefined;
@@ -409,7 +411,7 @@ class WorldScene extends Phaser.Scene {
     try { this.pills = Number((await loadMe()).state.inventory?.['Hồi Xuân Đan'] ?? 0); this.hud.pills(this.pills); } catch { /* the next successful action asks again */ }
   }
   renderWorld(map: string) {
-    this.worldObjects.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); }); this.worldObjects = []; this.idlers = []; this.animator.clear(); this.skillFx.endWarning();
+    this.worldObjects.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); }); this.worldObjects = []; this.idlers = []; this.animator.clear(); this.skillFx.endWarning(); this.ambient.clear();
     this.switchAtlas(map);
     this.hud.place(MAP_NAMES[baseMap(map)] || (map.startsWith('bicanh:') ? 'Bí Cảnh' : map));
     this.farm.leave(); this.life.leave(); this.bodies.clear();
@@ -430,7 +432,7 @@ class WorldScene extends Phaser.Scene {
       const [x, y] = snow ? [(i * 397) % 1600, (i * 211) % 960] : i % 2 ? [1380 + (i * 37) % 110, 130 + (i * 23) % 60] : [270 + (i * 37) % 100, 215 + (i * 23) % 60];
       const petal = this.add.ellipse(x, y, snow ? 4 : 6, 4, SEASON_DRIFT[season], 0.9).setDepth(6.5);
       this.worldObjects.push(petal);
-      this.tweens.add({ targets: petal, x: petal.x - 90, y: petal.y + 130, angle: 260, alpha: 0, duration: 5200 + i * 410, repeat: -1, delay: i * 640 });
+      this.ambient.add({ targets: petal, x: petal.x - 90, y: petal.y + 130, angle: 260, alpha: 0, duration: 5200 + i * 410, repeat: -1, delay: i * 640 });
     }
   }
   // Fade what stands in front of our own character; nothing on these maps collides yet.
@@ -534,7 +536,7 @@ class WorldScene extends Phaser.Scene {
         for (let i = 0; i < 4; i++) {
           const isl = this.lazyImg(200 + i * 400, 120 + (i % 2) * 50, 'island').setDepth(-0.6).setScale(0.48).setAlpha(0.88);
           this.worldObjects.push(isl);
-          this.tweens.add({ targets: isl, y: isl.y + 14, duration: 2800 + i * 350, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+          this.ambient.add({ targets: isl, y: isl.y + 14, duration: 2800 + i * 350, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
         }
       }
       // Viền thưa ngoài mép để định khung bản đồ mà không chắn tầm nhìn.
@@ -572,7 +574,7 @@ class WorldScene extends Phaser.Scene {
       const mote = this.add.circle(rnd() * 1600, rnd() * 1100, theme === 'tuyetvuc' ? 2.8 : 2.2, moteColor, 0.7).setDepth(4.5);
       this.worldObjects.push(mote);
       const dy = theme === 'tuyetvuc' ? 120 : -46 - rnd() * 30;
-      this.tweens.add({ targets: mote, y: mote.y + dy, x: mote.x + (rnd() - 0.5) * 60, alpha: 0.12,
+      this.ambient.add({ targets: mote, y: mote.y + dy, x: mote.x + (rnd() - 0.5) * 60, alpha: 0.12,
         duration: 3600 + rnd() * 2400, repeat: -1, yoyo: theme !== 'tuyetvuc', ease: 'Sine.InOut', delay: rnd() * 2000 });
     }
     const sunColor = theme === 'tuyetvuc' ? 0xd8f0ff : theme === 'chutuoc' ? 0xff9e66 : theme === 'sea' ? 0xff8095 : 0xffdf9e;
@@ -1112,6 +1114,8 @@ class WorldScene extends Phaser.Scene {
   effects = new EffectBudget(savedEffects());
   skillFx = new SkillFx(this, (x, y, key) => this.lazyImg(x, y, key), (x, y, color, n) => this.burst(x, y, color, n));
   reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  /** Decorative tweens go through here, so they stop and start with the OS setting (followed in create()). */
+  ambient = new Ambient<object, Phaser.Tweens.Tween>({ add: config => this.tweens.add(config) }, this.reducedMotion.matches);
   playVfx(v: any) {
     const { main: color, pale } = ELEMENTS[elementOf(v.weapon)];
     const ult = v.skill === 'r';
