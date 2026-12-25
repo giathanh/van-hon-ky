@@ -101,6 +101,7 @@ Màu theo hệ của vũ khí: hỏa (Đao, Quyền), băng (Kiếm, Trượng),
 - Bờ nước gồm bốn dải theo cùng một đường viền: cát khô, cát ướt, bọt trắng, nước sâu dần.
 - Chuyển động riêng từng vùng nằm trong `src/client/accents.ts`: sóng đỏ Huyết Hải, bão tuyết Tuyết Vực, sao rơi ở các bản đồ sao, mây cuộn Cầu Đạp Thiên, bọt dung nham Hỏa Phượng Quốc, hồ sen và thác Sơn Thôn.
 - Sơn Thôn: sửa `src/client/village.json`, chạy `python design/dung-son-thon.py`, rồi chạy `test/village.test.mjs`.
+- Nhà Sơn Thôn đều vẽ quay mặt xuống bên trái. Nhà ở phía tây đường chính thì thêm giá trị thứ năm `true` trong `village.json` để lật ngang, cho hai bên đường quay vào nhau. Cửa và ống khói của nhà nằm trong `src/server/village-life.ts`, dời hoặc lật nhà thì sửa theo.
 
 ## Atlas
 

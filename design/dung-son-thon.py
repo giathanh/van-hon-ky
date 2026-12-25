@@ -125,14 +125,14 @@ def dirt(d):
     road(d, 19, (1000, 600), (1160, 600), (1420, 520), (1330, 250))   # shrine
     road(d, 16, (930, 700), (1010, 750), (1050, 830), (1110, 850))    # pond
     road(d, 14, (640, 690), (600, 740), (560, 780), (490, 800))       # field
-    road(d, 14, (795, 370), (740, 350), (640, 350), (480, 328))       # north houses
-    road(d, 14, (800, 370), (850, 345), (900, 330), (955, 312))
-    road(d, 14, (430, 555), (460, 590), (520, 620), (600, 630))       # smithy
+    road(d, 14, (795, 370), (740, 350), (640, 350), (510, 352))       # north houses
+    road(d, 14, (800, 370), (850, 345), (900, 336), (940, 328))
+    road(d, 14, (448, 575), (470, 600), (520, 622), (600, 630))       # smithy
     for x, y in ((1040, 690), (1215, 500), (610, 580)): blob(d, x, y, 62, 30) # worn ground at doors
 def dirt_edge(d):
     # trodden earth shows past the paving at the plaza and in front of the doors
     blob(d, 800, 628, 278, 140)
-    for x, y in ((1040, 690), (1215, 500), (610, 580), (480, 330), (955, 316), (655, 304)): blob(d, x, y, 78, 36)
+    for x, y in ((1040, 690), (1215, 500), (610, 580), (498, 350), (950, 328), (685, 304)): blob(d, x, y, 78, 36)
 stone, soil, water, field = grade(cloth('stone'), '#7d6846', '#c2a878', '#e6d09e', .1), grade(cloth('dirt'), '#80592e', '#b98a4c', '#dcb474', .2), cloth('water'), tiled('tile3-4', 96, '#5a4630', .25)
 sand = grade(cloth('dirt'), '#b58a50', '#e2bd7e', '#f6e0ac')
 def water_shape(d, grow=0):
@@ -173,15 +173,15 @@ def bridge(d, x=800, y=952, half=41, reach=39):
         for post in (y - reach - 12, y - 6, y + reach - 6): d.rectangle((side - 2, post, side + 10, post + 13), fill='#2c190e'); d.rectangle((side, post + 1, side + 8, post + 9), fill='#96602f'); d.line((side, post + 1, side + 8, post + 1), fill='#d3a062')
 bridge(d)
 
-for name, x, y, s in SCENERY: # contact shadow only: the sun's shadow moves with the clock
+for name, x, y, s, *_ in SCENERY: # contact shadow only: the sun's shadow moves with the clock
     if name in LOTUS: continue
     w = sprites[name].width * s * .42; m = Image.new('L', (W, H)); disc(ImageDraw.Draw(m), x, y - 5, w * .8, w * .24)
     ground.paste(Image.new('RGB', (W, H), '#0c241a'), (0, 0), m.filter(ImageFilter.GaussianBlur(max(3, w * .1))).point(lambda v: int(v * .5)))
 ground.save(OUT / 'ground.jpg', quality=86, optimize=True, progressive=True)
 
 if len(sys.argv) > 1: # quick look without starting the game
-    for name, x, y, s in sorted(SCENERY, key=lambda o: o[2]):
-        im = sprites[name]; im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
+    for name, x, y, s, *flip in sorted(SCENERY, key=lambda o: o[2]):
+        im = sprites[name].transpose(Image.FLIP_LEFT_RIGHT) if any(flip) else sprites[name]; im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
         ground.paste(im, (round(x - im.width / 2), y - im.height), im)
     ground.save(sys.argv[1])
 print(len(sprites), 'sprites', sum(f.stat().st_size for f in OUT.iterdir()) // 1024, 'KB')
