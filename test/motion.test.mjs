@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { Ambient, Cooldown, cooldownLabel, motionAllowed } from '../src/client/motion.ts';
 
 const fakeTweens = () => {
@@ -108,4 +109,9 @@ test('a cooldown that is not a multiple of the tick ends exactly on time', () =>
   new Cooldown(450, { now: c.now, timers: c.timers, alive: () => true, paint: () => {}, finish: () => { finishedAt = c.now(); } }).start();
   c.advance(449); assert.equal(finishedAt, undefined);
   c.advance(1); assert.equal(finishedAt, 450); assert.equal(c.jobs.size, 0);
+});
+
+test('ambient motion follows a media query that nothing else reads', () => {
+  const main = fs.readFileSync(new URL('../src/client/main.ts', import.meta.url), 'utf8');
+  assert.match(main, /ambient\.follow\(window\.matchMedia\(/);
 });

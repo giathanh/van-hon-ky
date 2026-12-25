@@ -244,7 +244,8 @@ class WorldScene extends Phaser.Scene {
     });
   }
   create() {
-    this.ambient.follow(this.reducedMotion);
+    // A query of its own: the browser skips `change` on a list whose `matches` was already read, and update() reads reducedMotion all the time.
+    this.ambient.follow(window.matchMedia(this.reducedMotion.media));
     if (this.atlases.arrived(COMMON)) this.openAtlas(COMMON);
     makeTextures(this); // procedural fallback; hand-drawn assets loaded in preload keep their keys
     if (!this.textures.exists('__clear')) this.textures.createCanvas('__clear', 2, 2);
