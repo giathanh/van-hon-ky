@@ -45,3 +45,7 @@ Nhân vật cũ còn giữ tên Đạo Ảnh và pháp bảo trước khi đổi
 ## Địa chỉ của client và server
 
 Client và server phải chung một địa chỉ. Server không gửi header CORS, nên trang đặt ở tên miền khác sẽ không vào được game.
+
+## Ảnh nguồn
+
+`Dockerfile` và CI tải `public/assets` bằng `scripts/fetch-assets.sh`, theo bản phát hành ghim trong `scripts/assets.lock` và kiểm tra SHA-256. Khi phát hành bộ ảnh mới, sửa `ASSET_TAG` và `ASSET_SHA256` trong file đó (lấy mã bằng `shasum -a 256 assets-<tag>.tar.gz`). Cách tạo lại và kiểm tra ảnh chuyển động: mục "Tạo lại ảnh chuyển động và atlas" trong `README.md`.

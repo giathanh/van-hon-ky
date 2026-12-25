@@ -1,0 +1,5 @@
+# Python packages of the art pipeline (python3 -m pip install -r design/requirements.txt)
+# design/giao-dien.py also needs opencv-python-headless; the motion and atlas steps do not.
+Pillow>=11
+numpy>=2
+scipy>=1.13

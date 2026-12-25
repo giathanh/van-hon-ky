@@ -38,17 +38,29 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # The key follows scripts/assets.lock, so a new asset release never reuses the old cache.
       - name: Cache assets
         uses: actions/cache@v4
         with:
-          path: public/assets
-          key: assets-v0.2.1-${{ hashFiles('scripts/fetch-assets.sh') }}
+          path: |
+            public/assets
+            src/client/assets-raw
+          key: assets-${{ hashFiles('scripts/assets.lock', 'scripts/fetch-assets.sh') }}
 
+      # Downloads, checks the SHA-256 and extracts only when public/assets/.release differs from the lock.
       - name: Restore assets
+        run: FETCH_ONLY="public/assets src/client/assets-raw" sh scripts/fetch-assets.sh --if-stale
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: design/requirements.txt
+
+      - name: Art pipeline (cut sheets, frame canvas, normalisation and atlas checks)
         run: |
-          if [ ! -f public/assets/village/ground.jpg ]; then
-            FETCH_ONLY=public/assets sh scripts/fetch-assets.sh
-          fi
+          python -m pip install -r design/requirements.txt
+          sh scripts/rebuild-art.sh
 
       - name: Typecheck
         run: pnpm run typecheck

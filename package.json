@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
     "play": "pnpm run build && pnpm start",
     "test": "pnpm run build:server && node --test --test-force-exit \"test/*.test.mjs\"",
-    "build:server": "tsc -p tsconfig.server.json"
+    "build:server": "tsc -p tsconfig.server.json",
+    "art": "sh scripts/rebuild-art.sh",
+    "art:write": "sh scripts/rebuild-art.sh --write"
   },
   "dependencies": {
     "@colyseus/core": "^0.18.30",

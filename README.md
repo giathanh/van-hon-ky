@@ -107,10 +107,25 @@ Test dùng PostgreSQL thật vì khóa hàng và transaction là phần dễ sai
 | `design/anh-hud.py` | Tạo icon và chân dung WebP cho HUD vào `public/assets/hud/` |
 | `db/schema.sql` | Bảng và ràng buộc, chạy lại nhiều lần được |
 | `design/dong-atlas.py`, `design/catalog.py` | Đóng sprite thành atlas theo bản đồ, dựng lại catalog |
+| `scripts/assets.lock`, `scripts/fetch-assets.sh`, `scripts/rebuild-art.sh` | Bản phát hành ảnh nguồn đã ghim (tag và SHA-256), script tải có kiểm tra, quy trình tạo lại ảnh một lệnh |
 | `portal/` | Trang giới thiệu tĩnh kèm catalog sprite, mở `portal/index.html` |
 | `assets-unused/` | Ảnh không còn dùng, không vào bản build |
 
 Khi thêm API đổi tiền hoặc vật phẩm: khóa hàng nhân vật trước (nhiều nhân vật thì theo thứ tự id), rồi mới khóa hàng khác. Làm ngược thứ tự có thể gây deadlock.
+
+## Tạo lại ảnh chuyển động và atlas
+
+Ảnh nguồn (`public/assets`, `src/client/assets-raw`) không nằm trong git. Chúng được tải từ bản phát hành GitHub ghi trong `scripts/assets.lock` (repo, tag và mã SHA-256). Script tải kiểm tra mã này trước khi giải nén: sai mã thì dừng, không giải nén gì. Đổi tag hoặc ảnh thì cập nhật cả ba dòng trong `scripts/assets.lock`; khóa cache của CI và dấu `public/assets/.release` đi theo file này nên không máy nào dùng nhầm ảnh cũ.
+
+Từ một bản clone sạch, chỉ cần một lệnh (cần `python3`, `pnpm install` đã chạy):
+
+```bash
+python3 -m pip install -r design/requirements.txt
+pnpm run art          # tải và kiểm tra ảnh nguồn, cắt lại ảnh chuyển động, chạy mọi kiểm tra chuẩn hóa. Không ghi gì vào file đã theo dõi
+pnpm run art:write    # như trên, rồi tạo lại src/client/{son-thon,quai,atlas,icon} và catalog; xem `git status` trước khi commit
+```
+
+`pnpm run art` cũng chạy trong CI. Lệnh báo lỗi (thoát khác 0) khi: tải sai mã SHA-256; một khung `anim-*`/`cast-*` sau khi cắt lệch cỡ canvas so với bộ của nó (`design/kiem-khung.py`); hoặc ảnh nhân vật, quái, atlas dưới 95 điểm chuẩn hóa (`design/chuan-hoa-sprite.py --check`, `design/dong-atlas.py --check`). Ảnh trong `public/assets` vẫn lấy từ bản phát hành; bước cắt chỉ để kiểm tra, không ghi đè lên đó.
 
 ## Giới hạn
 
