@@ -24,3 +24,11 @@ test('hot keys open panels that exist', () => {
   assert.ok(['Chợ', 'Thư & bạn', 'Tông & bang', 'Đạo Ảnh'].every((x) => opened.includes(x)));
   for (const tab of opened) assert.ok(source('panel.ts').includes(`'${tab}': async`), tab);
 });
+
+test('on narrow mouse windows the boss bar and the idle strip move clear of the chat and the minimap', () => {
+  const css = source('hud.css');
+  const narrow = css.slice(css.indexOf('@media(max-width:700px){'));
+  assert.match(narrow, /\.boss\{left:10px;transform:none;width:min\(300px,calc\(100vw - 150px\)\)\}/);
+  assert.match(narrow, /\.boss:not\(\[hidden\]\)~:is\(#chattoggle,#chat\)\{top:190px\}/);
+  assert.match(narrow, /body:has\(\.boss:not\(\[hidden\]\)\) \.treo\{top:300px\}/);
+});

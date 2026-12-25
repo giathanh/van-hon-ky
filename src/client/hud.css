@@ -369,6 +369,10 @@ label{display:block;margin:8px 0 0}
   .thoai{bottom:160px;max-height:calc(100vh - 420px);gap:12px;padding:10px 12px}.mat{padding:5px}.mat img{width:80px;height:95px;image-rendering:auto}
   .chieu{bottom:4px;gap:5px}.bai{width:44px}.bai.lon{width:54px}.bai kbd{font-size:13px}
   .luoi{grid-template-columns:repeat(5,1fr)}
+  /* a boss bar sits left-aligned under the avatar; chat and the idle strip move below it, clear of the minimap */
+  .boss{left:10px;transform:none;width:min(300px,calc(100vw - 150px))}
+  .boss:not([hidden])~:is(#chattoggle,#chat){top:190px}
+  body:has(.boss:not([hidden])) .treo{top:300px}
 }
 @media(max-width:420px){.chieu{gap:3px}.bai{width:40px}.cach{width:0}.bai kbd{font-size:12px}}
 
