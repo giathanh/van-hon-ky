@@ -133,6 +133,19 @@ def piece(box, name, width, glow=False, bright=0):
     print(name, im.size)
 
 
+def treasure(source, name, height=96):
+    """A treasure the game already had as a sprite, without the magenta ground left around and inside it."""
+    a = np.asarray(Image.open(HERE.parent / f'public/assets/{source}.png').convert('RGBA')).copy()
+    r, g, b = (a[..., i].astype(int) for i in range(3)); low = np.minimum(r, b)
+    a[(low - g > 14) & (g < low * .72) | (r - g > 55) & (b > g * .7), 3] = 0  # fire has hardly any blue
+    lab, n = ndimage.label(a[..., 3] > 110, np.ones((3, 3)))
+    a[..., 3] = np.where(lab == 1 + int(np.argmax(ndimage.sum(lab > 0, lab, range(1, n + 1)))), 255, 0)
+    im = Image.fromarray(a, 'RGBA'); im = im.crop(im.getchannel('A').getbbox())
+    im = im.convert('RGBa').resize((round(im.width * height / im.height), height), Image.LANCZOS).convert('RGBA')
+    im.save(CLIENT / f'trang-suc/{name}.webp', quality=90, method=6)
+    print(name, im.size)
+
+
 if __name__ == '__main__':
     (CLIENT / 'lop').mkdir(exist_ok=True); (CLIENT / 'trang-suc').mkdir(exist_ok=True)
     for kind in AREAS:
@@ -144,5 +157,7 @@ if __name__ == '__main__':
     piece((1076, 735, 1235, 1065), 'canh-phai', 120, True)
     piece((1255, 795, 1455, 1075), 'linh-chau', 90, True)
     piece((1462, 840, 1788, 1015), 'phap-tran', 260, True)
+    treasure('icon-ding', 'tu-kim-dinh')
+    treasure('fx-icelotus', 'bang-tam-lien')
     piece((372, 1192, 458, 1258), 'dau-chan', 40, True)
     piece((920, 218, 1282, 692), 'menu/thoi-trang', 82)

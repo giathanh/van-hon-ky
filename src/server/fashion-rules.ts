@@ -33,8 +33,8 @@ export const FASHION: Record<string, FashionItem> = {
   'quang-tien': { slot: 'quang', name: 'Tiên Văn Pháp Trận', price: 350, source: 'new', art: 'trang-suc/phap-tran', tint: 0xffffff },
   'quang-hoa': { slot: 'quang', name: 'Hỏa Văn Pháp Trận', price: 200, source: 'tint', art: 'trang-suc/phap-tran', tint: 0xff9a5a },
   'bao-chau': { slot: 'bao', name: 'Tinh Hoàn Linh Châu', price: 350, source: 'new', art: 'trang-suc/linh-chau' },
-  'bao-dinh': { slot: 'bao', name: 'Tử Kim Đỉnh', price: 120, source: 'art', art: 'icon-ding' },
-  'bao-lien': { slot: 'bao', name: 'Băng Tâm Liên', price: 150, source: 'art', art: 'fx-icelotus' },
+  'bao-dinh': { slot: 'bao', name: 'Tử Kim Đỉnh', price: 120, source: 'art', art: 'trang-suc/tu-kim-dinh' },
+  'bao-lien': { slot: 'bao', name: 'Băng Tâm Liên', price: 150, source: 'art', art: 'trang-suc/bang-tam-lien' },
   'dau-lam': { slot: 'dau', name: 'Linh Tích', price: 150, source: 'new', tint: 0xffffff },
   'dau-hoa': { slot: 'dau', name: 'Hỏa Tích', price: 100, source: 'tint', tint: 0xff9a4a },
 };

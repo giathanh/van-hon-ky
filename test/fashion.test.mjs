@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { Client } from '@colyseus/sdk';
 import { boot, waitFor } from './helpers.mjs';
 import { BODY_SLOTS, FASHION, FASHION_SLOTS, bodyCode, figureCode, heldWeapon, itemsOf, lookCode, parseLook } from '../dist-server/fashion-rules.js';
-import { FIST, HELD, LAYER, dress, dressedKey, plainFrame, rampAt, readDressed, wingsFor } from '../src/client/wardrobe.ts';
+import { BODY_HIGH, FIST, HELD, LAYER, dress, dressedKey, plainFrame, rampAt, readDressed, treasureFor, wingsFor } from '../src/client/wardrobe.ts';
 
 let app;
 before(async () => { app = await boot(); });
@@ -57,6 +57,20 @@ test('keys of dressed frames read back, and wings stay behind except from the ba
   assert.equal(plainFrame(key), 'char-down-0');
   assert.equal(dressedKey('', 'char-down-0'), 'char-down-0');
   assert.deepEqual(['down', 'left', 'right', 'up'].map((d) => wingsFor(d).front), [false, false, false, true]);
+});
+
+test('accessories stay small beside the figure, and the treasure keeps clear of body and weapon', () => {
+  for (const dir of ['down', 'left', 'right', 'up']) {
+    for (const beat of [-9, 0, 9]) { // the widest beat, while walking
+      const ys = wingsFor(dir).wings.flatMap((w) => [[0, -0.72], [w.side, -0.72], [0, 0.28], [w.side, 0.28]].map(([x, y]) => {
+        const a = (w.angle - beat * w.side) * Math.PI / 180; return w.y + x * w.w * Math.sin(a) + y * w.h * Math.cos(a);
+      }));
+      assert.ok(Math.max(...ys) - Math.min(...ys) <= BODY_HIGH * 0.6, `wings ${dir} at beat ${beat}`);
+    }
+    const { x, h } = treasureFor(dir);
+    assert.ok(h <= BODY_HIGH * 0.22, dir);
+    for (const kind of Object.values(FIST)) assert.equal(Math.sign(x), -kind[dir].side, `${dir}: away from the weapon hand`);
+  }
 });
 
 test('the figure shows the weapon of the class, for both genders', () => {
