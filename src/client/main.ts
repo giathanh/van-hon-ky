@@ -1070,6 +1070,11 @@ class WorldScene extends Phaser.Scene {
   reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   /** Decorative tweens go through here, so they stop and start with the OS setting (followed in create()). */
   ambient = new Ambient<object, Phaser.Tweens.Tween>({ add: config => this.tweens.add(config) }, this.reducedMotion.matches);
+  /** The boss bar is HTML above the canvas, so a warning has to stay below it. */
+  warnRoom = () => {
+    const view = this.cameras.main.worldView, bar = document.getElementById('boss')!.getBoundingClientRect(); // all zero while hidden
+    return { top: view.y, clear: Math.max(view.y, pageToMap({ x: 0, y: bar.bottom }, this.game.canvas.getBoundingClientRect(), view).y) + 16 };
+  };
   playVfx(v: any) {
     const { main: color, pale } = ELEMENTS[elementOf(v.weapon)];
     const ult = v.skill === 'r';
@@ -1083,7 +1088,7 @@ class WorldScene extends Phaser.Scene {
     if (v.from !== this.myName) this.poseCaster(v);
     if (v.skill === 'telegraph') {
       const duration = Math.max(500, Number(v.warningMs) || 2500), boss = this.monsterAt(v.from, v.x, v.y);
-      this.skillFx.warn(v.x, v.y, v.radius, duration, v.skillName, () => !boss?.dyingAt, this.reducedMotion.matches);
+      this.skillFx.warn(v.x, v.y, v.radius, duration, v.skillName, () => !boss?.dyingAt, this.reducedMotion.matches, this.warnRoom);
       return;
     }
     // skill name banner; the plain blow of a monster comes every second and needs no name
