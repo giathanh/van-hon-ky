@@ -1,0 +1,29 @@
+# Unlimited test server for checking graphics and animation. Never point it at a database with real players.
+#   docker compose -f test-server/docker-compose.yml up -d --build --wait
+# It has its own project name, database and volume, so it can run next to the main stack.
+name: vhk-test-server
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_DB: vhk_test, POSTGRES_USER: vhk_test, POSTGRES_PASSWORD: vhk_test } # reachable from this stack only: no published port
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vhk_test -d vhk_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  server:
+    build: { context: .., dockerfile: test-server/Dockerfile }
+    environment:
+      DATABASE_URL: postgres://vhk_test:vhk_test@postgres:5432/vhk_test
+      # Empty: a random one, so players log in again after a restart.
+      AUTH_SECRET: ${AUTH_SECRET:-}
+      WORLD_CLOCK: ${WORLD_CLOCK:-2026-12-24T13:21}
+      # The server refuses to start when it is open to other machines without a key.
+      TEST_BIND: ${TEST_BIND:-127.0.0.1}
+      TEST_KEY: ${TEST_KEY:-}
+    ports: ["${TEST_BIND:-127.0.0.1}:${TEST_PORT:-2568}:2567"]
+    restart: unless-stopped
+    depends_on: { postgres: { condition: service_healthy } }
+volumes: { pgdata: {} }

@@ -1,0 +1,20 @@
+node_modules
+dist
+dist-server
+.git
+.github
+.claude
+.env
+.env.*
+test
+docs
+portal
+*.md
+**/*.key
+**/*.pem
+# Downloaded inside the image from the pinned release
+public/assets
+src/client/assets-raw
+assets-unused
+design/chan-dung-mau
+/assets
