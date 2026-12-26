@@ -479,20 +479,29 @@ label{display:block;margin:8px 0 0}
 @media(prefers-reduced-motion:reduce){body,:is(.do i,.mau-boss i){transition:none}}
 /* Wardrobe: four views on top, then slots, then the pieces */
 #sysrows>.tudo{grid-column:1/-1}
-.tudo-soi{position:sticky;top:-10px;z-index:1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:6px;border-radius:4px;background:radial-gradient(circle at 50% 60%,#8fb08a,#5c7f63)}
+.tudo-soi{position:sticky;top:-10px;z-index:1;display:grid;justify-items:center;gap:6px;padding:6px;border-radius:4px;background:radial-gradient(circle at 50% 60%,#8fb08a,#5c7f63)}
 .tudo-soi.hiem{box-shadow:0 0 0 2px var(--kim) inset}
-.tudo-soi figure{margin:0;text-align:center}.tudo-soi canvas{width:100%;max-width:132px;aspect-ratio:132/150}
-.tudo-soi figcaption{font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 2px #10241a}
+.tudo-lon{height:clamp(150px,30vh,300px);max-width:100%;object-fit:contain}
+.tudo-huong{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%}
+.tudo-huong button{display:grid;justify-items:center;min-width:0;padding:2px 0 3px;border-radius:4px;background:#10241a33;font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 2px #10241a}
+.tudo-huong button[aria-pressed=true]{background:#10241a80;box-shadow:0 0 0 2px var(--kim)}
+.tudo-huong canvas{height:52px}
 .tudo-ghi{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0;font-size:14px}
 .tudo-do{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .tudo-xem{padding:4px;border-radius:6px;background:none}.tudo-xem[aria-pressed=true]{box-shadow:0 0 0 2px var(--kim)}
+@media(min-width:1001px) and (min-height:561px) and (not (pointer:coarse)){
+  #system:has(.tudo){width:min(800px,calc(100vw - 48px));max-height:calc(100vh - 102px)}
+  .tudo{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:start}
+  .tudo>*{grid-column:2}.tudo-soi{grid-column:1;grid-row:1/span 4;top:0}
+  .tudo-lon{height:clamp(260px,calc(100vh - 350px),394px)}.tudo-huong canvas{height:74px}
+}
 .tudo-mau{position:relative;display:inline-grid;place-items:center;width:64px;height:64px;border-radius:5px;border:3px solid transparent;background:#6f8f73}
 .tudo-mau img{max-width:58px;max-height:58px;object-fit:contain}
 .tudo-mau.nhuom::after{content:"";position:absolute;inset:0;border-radius:3px;background:var(--nhuom);mix-blend-mode:multiply}
 @media(max-height:560px){
   .tudo{display:grid;grid-template-columns:minmax(210px,34%) 1fr;gap:4px 12px;align-items:start}
-  .tudo>*{grid-column:2}.tudo-soi{grid-column:1;grid-row:1/span 4;grid-template-columns:1fr 1fr;top:0}
-  .tudo-soi canvas{max-width:92px}
+  .tudo>*{grid-column:2}.tudo-soi{grid-column:1;grid-row:1/span 4;top:0}
+  .tudo-lon{height:clamp(120px,calc(100dvh - 222px),300px)}.tudo-huong canvas{height:34px}
 }
 /* just above 1000px the boss bar stays off the character and the conversation off the quest */
 @media(min-width:1001px) and (min-height:561px){.boss{width:min(560px,42vw,calc(100vw - 740px))}.thoai{width:min(720px,calc(100vw - 444px))}}

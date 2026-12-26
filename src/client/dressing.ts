@@ -71,14 +71,15 @@ export async function drawDoll(canvas: HTMLCanvasElement, gender: string, weapon
   const items = itemsOf(code), frame = `${gender === 'nữ' ? 'charf' : 'char'}-${dir}-0`, body = figureCode(code, gender, weapon);
   const [figure, right, left, ring, treasure, step] = await Promise.all([body ? composeFrame(dressedKey(body, frame)) : picture(frame),
     items.canh && picture('trang-suc/canh-phai'), items.canh && picture('trang-suc/canh-trai'), items.quang && picture(items.quang.art!), items.bao && picture(items.bao.art!), items.dau && picture('trang-suc/dau-chan')]);
-  const ctx = canvas.getContext('2d')!, cx = canvas.width / 2, cy = canvas.height * 0.56;
+  const ctx = canvas.getContext('2d')!, cx = canvas.width / 2, cy = canvas.height / 2;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.setTransform(zoom, 0, 0, zoom, cx, cy); ctx.imageSmoothingQuality = 'high';
   if (ring) ctx.drawImage(tinted(ring, items.quang!.tint), -44, FOOT - 26, 88, 88 * ring.height / ring.width);
   if (step) for (const [x, y, a] of [[-26, 44, 0.9], [-34, 50, 0.6]]) { ctx.globalAlpha = a; ctx.drawImage(tinted(step, items.dau!.tint), x, y, 11, 8); ctx.globalAlpha = 1; }
   const { front, wings } = wingsFor(dir);
   const spread = () => { if (right && left) for (const w of wings) { ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(w.angle * Math.PI / 180); ctx.drawImage(tinted(w.side > 0 ? right : left, items.canh!.tint), w.side > 0 ? 0 : -w.w, -w.h * 0.72, w.w, w.h); ctx.restore(); } };
   if (!front) spread();
-  const w = figure.width * FIGURE_SCALE, h = figure.height * FIGURE_SCALE; ctx.drawImage(figure, -w / 2, -h / 2, w, h);
+  const w = figure.width * FIGURE_SCALE, h = figure.height * FIGURE_SCALE;
+  ctx.imageSmoothingEnabled = zoom * FIGURE_SCALE < 1; ctx.drawImage(figure, -w / 2, -h / 2, w, h); ctx.imageSmoothingEnabled = true; // enlarged pixels keep hard edges
   if (front) spread();
   if (treasure) { const { x, y, h: high } = treasureFor(dir), wide = high * treasure.width / treasure.height; ctx.drawImage(treasure, x - wide / 2, y - high / 2, wide, high); }
 }
