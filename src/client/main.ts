@@ -557,17 +557,16 @@ class WorldScene extends Phaser.Scene {
   /** The only way to change outfit: frames of a cast drawn for the old one must not reach the screen any more. */
   wear(outfit: typeof this.outfit) { this.stopMeditate(false); this.castUntil = 0; this.castId++; this.outfit = outfit; }
   /** Returns the name of the new look. */
-  cycleOutfit(): string { // mặc định -> các Đạo Ảnh đã mở (anim/cast) -> 32 tạo hình tĩnh -> quay vòng
+  cycleOutfit(): string { // mặc định -> các Đạo Ảnh đã mở (anim/cast) -> 16 tạo hình tĩnh -> quay vòng
     const owned = DAO_ANH_FORMS.map((f, i) => ({ ...f, i })).filter(f => (this.storyInfo?.daoAnh ?? ['Lâm Nghịch', 'Uyển Nhi']).includes(f.name));
-    this.outfitStep = (this.outfitStep + 1) % (1 + owned.length + 32);
+    this.outfitStep = (this.outfitStep + 1) % (1 + owned.length + 16);
     const step = this.outfitStep;
     if (step >= 1 && step <= owned.length) { this.wearDaoAnh(owned[step - 1].i); return `Đạo Ảnh ${daoAnhName(owned[step - 1].name)}`; }
     if (step === 0) this.wear({ kind: 'default', daoIdx: 0, donghuaKey: '' });
     else {
-      const idx = step - 1 - owned.length;
-      this.wear({ kind: 'donghua', daoIdx: 0, donghuaKey: `${['donghua-huyen', 'donghua-nu'][Math.floor(idx / 16)]}-${idx % 16}` });
+      this.wear({ kind: 'donghua', daoIdx: 0, donghuaKey: `donghua-nu-${step - 1 - owned.length}` });
     }
-    const look = step === 0 ? 'Tạo hình mặc định' : `Tạo hình tĩnh ${step - owned.length}/32`;
+    const look = step === 0 ? 'Tạo hình mặc định' : `Tạo hình tĩnh ${step - owned.length}/16`;
     this.showToast(look);
     this.refreshBodyFrame();
     return look;

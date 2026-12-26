@@ -21,14 +21,14 @@ export const LOOKS: Record<string, Look> = {
   'npc-vuonglam-end': { art: 'daoanh-vuonglam', face: 'lam-nghich', realm: 'Đạp Thiên' },
   // Minor people have one calm portrait.
   'npc-hualiquoc': { art: 'donghua-nu-7', face: 'ma-tieu-quy', realm: 'Hồn phách' },
-  'npc-tontai': { art: 'donghua-huyen-5', face: 'ton-thai', realm: 'Kết Đan' },
-  'npc-lynguyenphong': { art: 'donghua-huyen-11', face: 'ly-nguyen-phong', realm: 'Âm Hư' },
-  'npc-thanhlam': { art: 'donghua-huyen-8', face: 'thanh-lam', realm: 'Kim Tôn' },
-  'npc-trandao': { art: 'donghua-huyen-1', face: 'tran-dao', realm: 'Hóa Thần' },
-  'npc-chuongton': { art: 'donghua-huyen-7', face: 'chuong-ton', realm: 'Đại Thiên Tôn' },
-  'npc-mocbangmi': { art: 'donghua-huyen-6', face: 'moc-bang-mi', realm: 'Vấn Đỉnh' },
-  'npc-thatthai': { art: 'donghua-huyen-14', face: 'that-thai', realm: 'Thiên Tôn' },
-  'npc-laonhan': { art: 'donghua-huyen-15', face: 'lao-nhan', realm: 'Không rõ' },
+  'npc-tontai': { art: 'npc-phu-01-7', face: 'ton-thai', realm: 'Kết Đan' },
+  'npc-lynguyenphong': { art: 'npc-phu-03-3', face: 'ly-nguyen-phong', realm: 'Âm Hư' },
+  'npc-thanhlam': { art: 'npc-phu-02-1', face: 'thanh-lam', realm: 'Kim Tôn' },
+  'npc-trandao': { art: 'npc-pho-viem', face: 'tran-dao', realm: 'Hóa Thần' },
+  'npc-chuongton': { art: 'npc-phu-04-2', face: 'chuong-ton', realm: 'Đại Thiên Tôn' },
+  'npc-mocbangmi': { art: 'npc-phu-04-1', face: 'moc-bang-mi', realm: 'Vấn Đỉnh' },
+  'npc-thatthai': { art: 'npc-phu-02-4', face: 'that-thai', realm: 'Thiên Tôn' },
+  'npc-laonhan': { art: 'npc-phu-01-9', face: 'lao-nhan', realm: 'Không rõ' },
 };
 /** Speaks in the story without standing on a map: the walking Dao Anh wears the same peony, brown hair and white-pink robe. */
 export const UYEN_NHI: Look = { art: 'anim-uyennhi-down-1', face: 'uyen-nhi', realm: 'Kết Đan' };

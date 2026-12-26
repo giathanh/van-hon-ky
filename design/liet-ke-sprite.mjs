@@ -22,7 +22,7 @@ const groups = {
   no: [...range('rage-face', 4), 'critfx-4', 'critfx-5', 'critfx-6', 'black-dragon', 'rage-shadow'],
   'boss-the-gioi': [monsterTexKey({ name: 'Cổ Lôi Giao', boss: true })], // may be called up on any map
   cuoi: ['mount-crane', 'mount-fox', 'mount-phoenix', 'mount-dragon'],
-  'tao-hinh-huyen': range('donghua-huyen', 16), 'tao-hinh-nu': range('donghua-nu', 16),
+  'tao-hinh-nu': range('donghua-nu', 16),
   ...Object.fromEntries(FORMS.map(([anim, cast]) => [`dao-${cast}`, [...walk(`anim-${anim}`), ...['attack', 'cast', 'meditate', 'life'].flatMap((p) => range(`cast-${cast}-${p}`, 4))]])),
 };
 const mobs = (list) => list.flatMap((m) => { const key = monsterTexKey(m); return key === 'mob-fox' ? [key, ...FOX] : [key]; });

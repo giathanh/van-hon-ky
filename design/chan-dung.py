@@ -47,11 +47,11 @@ CAST = {
 }
 # People with one calm face: sprite, middle of the face, and how many sprite pixels fill the frame across.
 MINOR = {
-    'ma-tieu-quy': ('donghua-nu-7', (74, 42), 76), 'ton-thai': ('donghua-huyen-5', (90, 46), 96),
-    'ly-nguyen-phong': ('donghua-huyen-11', (92, 59), 96), 'thanh-lam': ('donghua-huyen-8', (124, 47), 96),
-    'tran-dao': ('donghua-huyen-1', (122, 60), 96), 'chuong-ton': ('donghua-huyen-7', (85, 48), 96),
-    'moc-bang-mi': ('donghua-huyen-6', (81, 57), 96), 'that-thai': ('donghua-huyen-14', (107, 64), 96),
-    'lao-nhan': ('donghua-huyen-15', (100, 50), 96),
+    'ma-tieu-quy': ('donghua-nu-7', (74, 42), 76), 'ton-thai': ('npc-phu-01-7', (64, 38), 72),
+    'ly-nguyen-phong': ('npc-phu-03-3', (73, 36), 72), 'thanh-lam': ('npc-phu-02-1', (117, 37), 72),
+    'tran-dao': ('npc-pho-viem', (77, 40), 72), 'chuong-ton': ('npc-phu-04-2', (93, 42), 72),
+    'moc-bang-mi': ('npc-phu-04-1', (109, 40), 72), 'that-thai': ('npc-phu-02-4', (90, 48), 72),
+    'lao-nhan': ('npc-phu-01-9', (70, 38), 72),
 }
 # top colour, bottom colour, glow colour
 SKY = {
