@@ -162,9 +162,16 @@ export function mountHud(run: (action: string) => void) {
   const drawSheet = (me: any) => {
     put($('toname'), 'Nhân vật');
     const list = make('dl');
+    // `trung`: also told by the frame around the portrait, so phones leave it out here (hud.css)
+    const twice = ['Đạo hiệu', 'Cảnh giới', 'Tu vi', 'Khí huyết', 'Linh lực'];
     for (const [label, value] of [['Đạo hiệu', me.name], ['Cảnh giới', realmText(me)], ['Tu vi', me.cultivation], ['Binh khí', me.weapon], ['Pháp bảo', me.artifact],
       ['Khí huyết', `${me.hp}/${me.maxHp}`], ['Linh lực', `${me.mp}/${me.maxMp}`], ['Tốc độ', Math.round(me.speed)], ['Linh Thạch', me.spiritStones],
-      ['Chiến công', me.honor], ['PvP', me.pvp ? 'Đang bật' : 'Tắt']]) list.append(make('dt', label), make('dd', String(value)));
+      ['Chiến công', me.honor], ['PvP', me.pvp ? 'Đang bật' : 'Tắt']]) {
+      const row = make('div');
+      row.classList.toggle('trung', twice.includes(label));
+      row.append(make('dt', label), make('dd', String(value)));
+      list.append(row);
+    }
     $('tobody').replaceChildren(list);
   };
   const realmText = (me: any) => me.realm === REALMS[0] ? `${me.realm}, tầng ${me.layer}` : me.realm;
