@@ -1,4 +1,4 @@
-# AGENTS.md — Vạn Hồn Ký
+# AGENTS.md — Vạn Hồn Vấn Đạo
 
 Hướng dẫn và quy ước bắt buộc khi làm việc với repo `tu-tien-web`.
 

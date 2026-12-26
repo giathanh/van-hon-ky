@@ -1,4 +1,4 @@
-# Vạn Hồn Ký: bản chạy trên máy
+# Vạn Hồn Vấn Đạo: bản chạy trên máy
 
 MMORPG tu tiên 2D trên trình duyệt. Client Phaser 4 (Vite, TypeScript), server Colyseus 0.18 giữ toàn bộ luật chơi, dữ liệu trong PostgreSQL. Một server phục vụ cả trang game, API và WebSocket trên cổng 2567.
 
