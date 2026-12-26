@@ -113,6 +113,7 @@ pnpm run art:write      # như trên và tạo lại son-thon, quai, lop, trang-
 
 ### 5. Bản đồ, HUD & Asset
 - `public/assets/` bị gitignore và tải qua `scripts/fetch-assets.sh` (POSIX `sh`, ưu tiên `curl`/`wget`). Giữ bước tải/cache trong cả `Dockerfile` và `.github/workflows/ci.yml`.
+- **Nguồn hình chính thức** là repo [`ntrhieu98/van-hon-van-dao-story-catalog`](https://github.com/ntrhieu98/van-hon-van-dao-story-catalog): sheet gốc đã duyệt nằm ở `assets/sheets/` (nhân vật ở `nhan-vat/`, chân dung ở `chan-dung/`), gói ảnh cho game là GitHub Release `v*-assets` được ghim trong `scripts/assets.lock`. Vẽ và duyệt hình mới ở repo đó trước, phát hành tag mới, rồi đổi cả ba dòng `ASSET_REPO`, `ASSET_TAG`, `ASSET_SHA256` ở đây. Không quay lại gói cũ của `ntrhieu98/mmorpg2d-tu-tien` vì không còn tải được (404).
 - Khung `anim-*`/`cast-*` cắt từ `src/client/assets-raw` bằng `design/cat-sprite.py`: mọi khung của một bộ chung một cỡ canvas, chân ở mép dưới (riêng khung gốc của Đạo Ảnh lệch cỡ, `dong-atlas.py` chuẩn hóa khi đóng atlas). Sửa ảnh xong phải phát hành tag asset mới và đổi `ASSET_TAG` cùng `ASSET_SHA256` trong `scripts/assets.lock`.
 - Thêm hoặc đổi sprite trên bản đồ (`region.ts`, `world.ts`, `monster-tex.ts`) thì chạy lại `pnpm run build:server && python design/dong-atlas.py && python design/catalog.py`. `test/atlas.test.mjs` báo nếu quên. Sprite chưa có trong atlas vẫn hiện, nhưng phải tải bằng file lẻ.
 - Rời bản đồ thì atlas của nó bị giải phóng. Đừng giữ tham chiếu tới texture của bản đồ cũ; lấy lại theo tên khi vẽ.
