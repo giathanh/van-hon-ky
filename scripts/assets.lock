@@ -3,5 +3,5 @@
 # CI cache key and the stamp in public/assets/.release follow them, so no
 # machine keeps using the old assets.
 ASSET_REPO=ntrhieu98/van-hon-van-dao-story-catalog
-ASSET_TAG=v0.1.1-assets
-ASSET_SHA256=581f270824d498b8d7049dac48cc7b00cc0e41d0e199c692f21671ec2af54851
+ASSET_TAG=v0.1.2-assets
+ASSET_SHA256=2f6716c664d73b6bd45c8bb0859c6d1a54a6ff0df3257639081029af2f6ae59c
