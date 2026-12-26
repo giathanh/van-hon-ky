@@ -1103,12 +1103,7 @@ class WorldScene extends Phaser.Scene {
     this.skillFx.around(cast, plan);
     if (v.skill !== 'e' && v.skill !== 'artifact' && !v.radius) this.skillFx.slash(cast, plan.scale);
     if (v.skill === 'e' || v.skill === 'artifact') { // heal / artifact glow column
-      const heal = this.lazyImg(v.x, v.y - 40, 'fx-heal').setDepth(15).setScale(0.75);
-      this.tweens.add({ targets: heal, y: v.y - 90, alpha: 0, duration: 850, onComplete: () => heal.destroy() });
-      const col = this.add.graphics().setDepth(6);
-      col.fillStyle(0x8affb0, 0.35).fillRect(v.x - 22, v.y - 90, 44, 120);
-      col.fillStyle(0xffffff, 0.5).fillRect(v.x - 8, v.y - 90, 16, 120);
-      this.tweens.add({ targets: col, alpha: 0, duration: 800, onComplete: () => col.destroy() });
+      this.skillFx.heal(cast);
       this.shockwave(v.tx, v.ty + 18, color, 84);
       this.damageText(v.tx, v.ty, v.dmg, false);
       return;

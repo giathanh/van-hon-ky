@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Transients } from '../src/client/transient.ts';
 import { registerHooks } from 'node:module';
+import { ELEMENTS, elementOf } from '../src/client/skill-tiers.ts';
+import { depthAt } from '../src/client/fx.ts';
+import { SKILLS } from '../dist-server/rules.js';
 
 // Phaser needs a browser, so WeatherView gets the few helpers it calls.
 const PHASER = `export default { BlendModes: { ADD: 1 }, Math: { Between: (a) => a, Vector2: class { constructor(x, y) { this.x = x; this.y = y; } } } };`;
@@ -100,5 +103,19 @@ test('leaveWorld stops warnings and weather before it destroys the scene childre
   for (const call of ['this.skillFx.endWarning()', 'this.sky.forget()']) {
     const at = body.indexOf(call);
     assert.ok(at >= 0 && at < destroy, call);
+  }
+});
+
+test('healing takes the colours of the weapon and keeps its light behind the caster (issue #154)', () => {
+  for (const weapon of Object.keys(SKILLS)) {
+    const drawn = [], { main, pale } = ELEMENTS[elementOf(weapon)], y = 400;
+    const img = (_x, _y, key) => { const o = { key, setDepth: (d) => (o.depth = d, o), setTint: (...t) => (o.tint = t, o), setScale: () => o, setDisplaySize: () => o, destroy: () => { o.gone = true; } }; drawn.push(o); return o; };
+    const tweens = [];
+    new SkillFx({ tweens: { add: (t) => tweens.push(t) } }, img, () => {}).heal({ x: 0, y, tx: 0, ty: y, main, pale, phantom: '' });
+    assert.deepEqual(new Set(drawn.flatMap((o) => o.tint)), new Set([main, pale]), weapon);
+    assert.ok(drawn.every((o) => SkillFx.ART.includes(o.key)), 'loaded before the first cast');
+    assert.ok(drawn.filter((o) => o.key !== 'chieu/ring').every((o) => o.depth < depthAt(y)), 'only thin rings pass in front');
+    assert.ok(tweens.every((t) => t.y < y), 'everything rises, unlike a hit');
+    tweens.forEach((t) => t.onComplete()); assert.ok(drawn.every((o) => o.gone));
   }
 });

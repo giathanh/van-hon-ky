@@ -29,6 +29,16 @@ export class SkillFx {
     this.fade(cut, 300, 40, { scaleX: cut.scaleX * 1.7, scaleY: cut.scaleY * 1.7, x: cut.x + Math.cos(a) * 30, y: cut.y + Math.sin(a) * 30 });
   }
 
+  /** Healing and the artifact: light behind the caster, and rings that rise from the feet to the head. A hit never rises. */
+  heal(c: Cast) {
+    for (const [color, w, h] of [[c.main, 124, 226], [c.pale, 62, 200]])
+      this.fade(this.img(c.x, c.y - 30, 'chieu/sigil').setDepth(depthAt(c.y) - 0.0002).setTint(color).setDisplaySize(w, h), 850, 0, { y: c.y - 54 });
+    for (const delay of [0, 160, 320]) {
+      const ring = this.img(c.x, c.y + FOOT, 'chieu/ring').setDepth(15).setTint(c.pale).setScale(0.32);
+      this.fade(ring, 650, delay, { y: c.y - 50 });
+    }
+  }
+
   /** Everything around the caster, from the ground up. */
   around(c: Cast, plan: Plan) {
     const { scene } = this, foot = c.y + FOOT, long = plan.tier >= 3 ? 1900 : 850;
