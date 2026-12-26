@@ -23,6 +23,7 @@ test('CI and Docker fetch through the lock, and the CI cache key follows it', ()
   assert.match(ci, /fetch-assets\.sh --if-stale/);
   assert.match(ci, /scripts\/rebuild-art\.sh/);
   assert.match(docker, /fetch-assets\.sh --if-stale/);
+  assert.match(text('scripts/fetch-assets.sh'), /tar -xzf "\$\{ARCHIVE\}" -T /, 'Alpine tar cannot extract a folder by name');
   for (const f of ['.github/workflows/ci.yml', 'Dockerfile', 'README.md', 'DEPLOY.md']) assert.doesNotMatch(text(f), /v0\.2\.1-assets\.tar|assets-v0\.2\.1/, `${f} still names a tag by hand`);
 });
 
