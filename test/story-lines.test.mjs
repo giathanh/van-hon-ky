@@ -16,7 +16,7 @@ test('every NPC has a sprite and a portrait of the same person', () => {
     assert.ok(LOOKS[id], id);
     assert.ok(portrait(LOOKS[id].face, 'lanh'), LOOKS[id].face);
     const drawnFrom = fs.readFileSync(new URL('../design/chan-dung.py', import.meta.url), 'utf8');
-    assert.match(drawnFrom, new RegExp(`'${LOOKS[id].face}':\\s*(dict\\(art=|\\()'${LOOKS[id].art}'`), `${id}: the portrait is cut from another sprite`);
+    assert.match(drawnFrom, new RegExp(`'${LOOKS[id].face}':\\s*(dict\\(art=|\\()?'${LOOKS[id].art}'`), `${id}: the portrait is cut from another sprite`);
   }
   assert.equal(new Set(Object.values(LOOKS).map((l) => l.face)).size, NPCS.length, 'two people share a face');
 });
@@ -27,6 +27,7 @@ test('all 12 Đạo Ảnh and the village cast have six expressions', () => {
     'Thiên Cơ Tử': 'npc-thienvan', 'Tử Mị Nhi': 'npc-liumi', 'Bạch Kiếm Sinh': 'npc-chudat', 'Tuyết Vũ Dao': 'npc-dieutichtuyet', 'Ảnh Vô Tung': 'npc-dontien',
     'Cự Nham': 'npc-thacsam', 'Kim Giáp Hầu': 'npc-langthienhau' };
   assert.deepEqual(Object.keys(model).sort(), Object.keys(DAO_ANH).sort());
+  for (const who of Object.values(model)) assert.match(lookOfSpeaker(who).art, /^anim-\w+-down-1$/, `${who} wears the walking figure of the Đạo Ảnh`);
   for (const [id, who] of Object.entries(model)) if (!['uyen-nhi', 'npc-chudat', 'npc-dontien'].includes(who)) assert.equal(npc(who).name, daoAnhName(id));
   const faces = Object.values(model).map((who) => lookOfSpeaker(who)?.face);
   assert.equal(faces.length, 12);
