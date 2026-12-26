@@ -2,10 +2,11 @@ import Phaser from 'phaser';
 import { Client, Room, Callbacks } from '@colyseus/sdk';
 import { groundColour, makeTextures, themeOf } from './sprites';
 import { logReport, me as loadMe, mountPanel, runAction, type Ask, type Report } from './panel';
+import { mountFullscreen } from './fullscreen';
 import { mountHud, weaponIcons } from './hud';
 import { KEY_ACTIONS, byDevice } from './keys';
 import { HeldKeys } from './held-keys';
-import { WalkTarget, isWalkClick, pageToMap } from './walk-target';
+import { SteeringFinger, WalkTarget, isWalkClick, pageToMap, type Point } from './walk-target';
 import { spreadTags, type Memory, type Tag } from './labels';
 import { monsterScale, monsterTexKey } from './monster-tex';
 import { artUrl } from './repo-art';
@@ -86,7 +87,7 @@ class WorldScene extends Phaser.Scene {
   room?: Room;
   sprites = new Map<string, Phaser.GameObjects.Container>();
   worldObjects: Phaser.GameObjects.GameObject[] = [];
-  heldKeys = new HeldKeys(); walk = new WalkTarget(); walkMark?: Phaser.GameObjects.Ellipse;
+  heldKeys = new HeldKeys(); walk = new WalkTarget(); finger = new SteeringFinger(); walkMark?: Phaser.GameObjects.Ellipse;
   hud!: ReturnType<typeof mountHud>;
   musicOn = false; autoFarm?: AutoFarm; nextAutoDraw = 0; pills?: number; lighting = new WorldLighting(this); audioCtx?: AudioContext; musicTimer?: number;
   // lazy-load: resolved key -> texture key giữ art vẽ tay (key hoặc key+'~hd' khi key đã có bản procedural)
@@ -266,7 +267,14 @@ class WorldScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#183826'); this.cameras.main.setBounds(0,0,1600,1100); this.cameras.main.setZoom(1);
     this.heldKeys.listen(window, document);
     // On the canvas itself, so a click that lands on the HUD, a panel or the chat never gets here.
-    this.game.canvas.addEventListener('pointerdown', e => { if (isWalkClick(e)) this.walkTo(e); });
+    const { canvas } = this.game;
+    canvas.addEventListener('pointerdown', e => {
+      if (!isWalkClick(e)) return;
+      if (e.pointerType !== 'mouse') (document.activeElement as HTMLElement | null)?.blur(); // puts the keyboard of the chat away
+      this.finger.down(e, performance.now()); this.walkTo({ x: e.clientX, y: e.clientY });
+    });
+    canvas.addEventListener('pointermove', e => this.finger.move(e));
+    for (const end of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(end, e => this.finger.up(e));
     this.hud = mountHud(action => this.act(action));
     this.panel = mountPanel(() => (this.room?.state as any)?.players.get(this.room!.sessionId)?.spiritStones ?? 0, (action, ask) => this.act(action, ask), (type, payload, ask) => this.ask(type, payload, ask));
     for (const [key, action] of Object.entries(KEY_ACTIONS)) // holding a key repeats attacks only, never a toggle or a pill
@@ -291,12 +299,14 @@ class WorldScene extends Phaser.Scene {
     void this.connect();
   }
   /** Sends the hero to the clicked ground: the feet arrive there, so the centre goes FOOT higher. */
-  walkTo(e: PointerEvent) {
+  walkTo(page: Point, steering = false) {
     const me: any = (this.room?.state as any)?.players.get(this.room!.sessionId);
     if (!me || me.hp <= 0 || !this.room!.connection.isOpen) return;
-    const at = pageToMap({ x: e.clientX, y: e.clientY }, this.game.canvas.getBoundingClientRect(), this.cameras.main.worldView);
-    this.stopWalk();
-    const goal = this.walk.set(nearestGround(me.map, { x: at.x, y: at.y - FOOT })); // a click on a lake or a house ends beside it
+    const at = pageToMap(page, this.game.canvas.getBoundingClientRect(), this.cameras.main.worldView);
+    const spot = nearestGround(me.map, { x: at.x, y: at.y - FOOT }); // a click on a lake or a house ends beside it
+    if (steering && Math.hypot(spot.x - this.pos.x, spot.y - this.pos.y) < 16) return; // the hero is under the finger: stand still, not tremble
+    const goal = this.walk.set(spot);
+    if (this.walkMark) { this.walkMark.setPosition(goal.x, goal.y + FOOT); return; }
     this.walkMark = this.add.ellipse(goal.x, goal.y + FOOT, 34, 17, 0xffe9a8, 0.22).setStrokeStyle(2.5, 0xffe9a8, 0.95).setDepth(1); // on the ground, under everyone
     this.ambient.add({ targets: this.walkMark, scale: 0.65, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
   }
@@ -314,7 +324,7 @@ class WorldScene extends Phaser.Scene {
   async leaveWorld() {
     const { room } = this; if (!room) return;
     this.room = undefined; // update() and every handler stop here
-    this.stopWalk();
+    this.finger.drop(); this.stopWalk();
     room.removeAllListeners(); // leaving on purpose is not a lost connection
     await Promise.race([room.leave(true).catch(() => {}), new Promise(done => setTimeout(done, 3000))]); // offline: the server saves on its own
     if (this.musicOn) this.toggleMusic();
@@ -1343,9 +1353,9 @@ class WorldScene extends Phaser.Scene {
     const me = this.sprites.get(this.room.sessionId); if (!me || !self) return;
     const now = this.time.now, dt = Math.min(deltaMs, 100) / 1000;
     if (now > this.nextPromptCheck) { this.nextPromptCheck = now + 160; this.updateInteractPrompt(); }
-    const joy = (window as any).__joy || { x: 0, y: 0 }, held = this.heldKeys.axis();
-    let dx = held.x + joy.x, dy = held.y + joy.y;
-    if (dx || dy) this.stopWalk(); // keys and the stick win over a clicked spot
+    let { x: dx, y: dy } = this.heldKeys.axis();
+    const steer = this.finger.aim(performance.now()); if (steer) this.walkTo(steer, true);
+    if (dx || dy) this.stopWalk(); // keys win over a clicked spot
     const way = this.walk.heading(this.pos, self.speed * dt, this.walk.goal && headFor(self.map, this.pos, this.walk.goal));
     if (way && !this.walk.goal) this.stopWalk(); // this step arrives
     if (self.hp <= 0) { dx = 0; dy = 0; this.pos = { x: self.x, y: self.y }; } // trọng thương: nằm yên chờ hồi sinh
@@ -1405,4 +1415,5 @@ class WorldScene extends Phaser.Scene {
 }
 // The art is 2-4x larger than it is drawn: nearest-neighbour scaling turns it into noise, mipmaps do not.
 // Canvas text does not redraw when a font arrives late, so both weights load before the first text is drawn.
+mountFullscreen(document.getElementById('toan') as HTMLButtonElement);
 void Promise.allSettled(['500', '700'].map(w => document.fonts.load(`${w} 17px "Alegreya Sans"`, 'aạđ'))).then(() => new Phaser.Game({ type: Phaser.AUTO, width: viewWidth(), height: 800, scene: WorldScene, render: { roundPixels: true, antialias: true, mipmapFilter: 'LINEAR_MIPMAP_LINEAR' }, scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH } }));

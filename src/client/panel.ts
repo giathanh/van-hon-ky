@@ -390,7 +390,8 @@ export function mountPanel(stones: () => number, press: (action: string, ask: As
     status.replaceChildren(el('b', `${ok ? '✓' : '⚠ Lỗi ·'} ${label}: `), text);
   };
   const waiting = (label: string) => { status.className = ''; status.textContent = `${label}: đang thực hiện…`; };
-  const clearStatus = () => { status.className = ''; status.textContent = 'Kết quả thao tác sẽ hiện ở đây.'; };
+  const clearStatus = () => { status.className = 'cho'; // idle: phones give its line to the list
+    status.textContent = 'Kết quả thao tác sẽ hiện ở đây.'; };
   /** `quiet` keeps the list as it is unless the data changed, so a refresh never swallows a click or the focus. */
   const load = async (quiet = false, restore = keepFocus(list)) => {
     const id = quiet ? loadId : ++loadId; // a quiet refresh must not cancel a real load

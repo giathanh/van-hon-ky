@@ -1,4 +1,4 @@
-# Vạn Hồn Ký: bản chạy trên máy
+# Vạn Hồn Vấn Đạo: bản chạy trên máy
 
 MMORPG tu tiên 2D trên trình duyệt. Client Phaser 4 (Vite, TypeScript), server Colyseus 0.18 giữ toàn bộ luật chơi, dữ liệu trong PostgreSQL. Một server phục vụ cả trang game, API và WebSocket trên cổng 2567.
 
@@ -92,7 +92,7 @@ Test dùng PostgreSQL thật vì khóa hàng và transaction là phần dễ sai
 | Phím | Việc |
 |---|---|
 | WASD | Di chuyển |
-| Chuột trái | Đi tới chỗ bấm trên bản đồ |
+| Chuột trái, chạm | Đi tới chỗ bấm trên bản đồ; giữ và rê ngón tay để đi theo ngón tay |
 | Space, 1–4 | Đánh thường, kỹ năng |
 | G, H | Pháp bảo, dùng Hồi Xuân Đan |
 | P, B | Bật/tắt PvP, gọi boss thế giới |

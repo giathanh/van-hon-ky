@@ -25,11 +25,10 @@ test('hot keys open panels that exist', () => {
   for (const tab of opened) assert.ok(source('panel.ts').includes(`'${tab}': async`), tab);
 });
 
-test('the touch stick moves by transform only, never by left or top', () => {
+test('touch screens have no stick: the map itself takes the finger', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const script = html.slice(html.indexOf("getElementById('joy')"), html.indexOf('const upright'));
-  assert.match(script, /stick\.style\.transform=/);
-  assert.doesNotMatch(script, /stick\.style\.(left|top)/);
+  assert.doesNotMatch(html + source('hud.css') + source('main.ts'), /joy|#stick/);
+  assert.match(source('hud.css'), /body>canvas\{[^}]*touch-action:none/); // or the browser takes the drag for a scroll
 });
 
 test('panels put keyboard focus back after a rebuild', () => {
@@ -72,4 +71,17 @@ test('on desktop the skill bar is exactly as tall as the menu bar and stands on 
   const bottom = (bar) => desktop.match(new RegExp(`\\n  \\.${bar}\\{bottom:(\\d+px)`))?.[1];
   assert.ok(bottom('chieu'));
   assert.equal(bottom('chieu'), bottom('muc'));
+});
+
+test('on a phone held sideways the chat is left, the skills are in the middle and the menu is right', () => {
+  const css = source('hud.css'), start = css.indexOf('@media(pointer:coarse) and (orientation:landscape) and (max-height:560px){');
+  const phone = css.slice(start, css.indexOf('\n}\n', start));
+  assert.match(phone, /#chattoggle\{left:2px;top:auto;bottom:2px;[^@]*#chat\{left:var\(--chat-l\);right:auto;top:auto/);
+  assert.match(phone, /\.chieu\{left:min\(50%,[^}]*transform:translateX\(-50%\)/);
+  assert.match(phone, /\.muc\{left:auto;right:8px;bottom:8px/);
+  // the quest strip stays in the map column, so it falls under the map
+  assert.match(phone, /\.o-viec\{display:flex;flex-direction:column-reverse;margin-top:/);
+  // panels: a column that leaves the menu free, after the rule that covers other touch screens
+  const cover = css.indexOf('@media(pointer:coarse){#system{inset:8px;'), column = css.indexOf('#system{--rong:336px;');
+  assert.ok(cover > 0 && column > cover);
 });

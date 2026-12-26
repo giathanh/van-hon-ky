@@ -54,4 +54,4 @@ Object.assign(matchMaker.controller, { DEFAULT_CORS_HEADERS: {}, getCorsHeaders:
 const port = Number(process.env.PORT || 2567);
 await ensureSchema();
 await gameServer.listen(port);
-console.log(`Vạn Hồn Ký Colyseus server: http://localhost:${port}`);
+console.log(`Vạn Hồn Vấn Đạo Colyseus server: http://localhost:${port}`);

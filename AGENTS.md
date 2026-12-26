@@ -1,4 +1,4 @@
-# AGENTS.md — Vạn Hồn Ký
+# AGENTS.md — Vạn Hồn Vấn Đạo
 
 Hướng dẫn và quy ước bắt buộc khi làm việc với repo `tu-tien-web`.
 
@@ -52,6 +52,7 @@ pnpm run art:write      # như trên và tạo lại son-thon, quai, lop, trang-
 | `src/client/hud.ts`, `hud.css`, `index.html` | HUD bằng HTML/CSS đặt trên canvas |
 | `src/client/giao-dien/`, `skill-icons.ts` | Khung gỗ, khung boss và 42 icon chiêu, sinh bằng `design/giao-dien.py` |
 | `src/client/hud-fold.ts` | Trạng thái thu nhỏ của avatar, bảng nhiệm vụ, nhóm nút chiêu: đọc, lưu trên máy người chơi (luật thuần, `test/hud-fold.test.mjs`) |
+| `src/client/fullscreen.ts` | Toàn màn hình trên điện thoại: tự bật khi vào game, nút Phóng to/Thu nhỏ trong cụm nút (`test/fullscreen.test.mjs`) |
 | `src/client/map-sketch.ts` | Vẽ tay bản đồ nhỏ và bản đồ lớn từ cảnh vật thật, kèm ký hiệu và chú giải |
 | `src/client/village.json` | Bố cục vẽ tay của Sơn Thôn (kiểm tra tự động bởi `test/village.test.mjs`) |
 | `src/client/son-thon/`, `repo-art.ts` | Art của bản đồ đầu, nằm trong git và được ưu tiên hơn file cùng tên trong `public/assets`; sinh bằng `design/dung-son-thon.py` và `design/chuan-hoa-sprite.py` |
@@ -60,7 +61,7 @@ pnpm run art:write      # như trên và tạo lại son-thon, quai, lop, trang-
 | `src/client/looks.ts`, `story-lines.ts`, `portraits.ts`, `chan-dung/` | Hội thoại: sprite và chân dung của từng NPC, lời thoại kèm biểu cảm theo 6 chương, ảnh sinh bằng `design/chan-dung.py` (`test/story-lines.test.mjs`) |
 | `src/client/held-keys.ts` | Phím di chuyển đang giữ, tự nhả khi trình duyệt có thể nuốt mất `keyup` (Cmd trên macOS, menu chuột phải, mất focus) |
 | `src/client/auto-farm.ts` | Treo máy: chọn mục tiêu, chiêu, hồi máu, điểm dừng (luật thuần, `test/auto-farm.test.mjs`) và cài đặt lưu trên máy người chơi |
-| `src/client/walk-target.ts` | Điểm đến khi click chuột: hướng đi, dừng khi tới, giới hạn vùng đi được, đổi tọa độ trang sang bản đồ (luật thuần) |
+| `src/client/walk-target.ts` | Điểm đến khi click chuột hoặc chạm (`WalkTarget`), ngón tay giữ trên bản đồ để lái (`SteeringFinger`): hướng đi, dừng khi tới, giới hạn vùng đi được, đổi tọa độ trang sang bản đồ (luật thuần) |
 | `src/server/terrain.ts`, `water-map.ts`, `scenery.ts` | Nước, nhà, cây và đồ vật chặn mọi nhân vật, qua nước chỉ bằng cầu: luật dùng chung cho server và client, kèm tìm đường vòng cho click chuột và treo máy. `water-map.ts` do `design/vung-nuoc.py` sinh. `scenery.ts` do `design/vat-can.mjs` sinh: vật gì đứng ở đâu trên mọi bản đồ (client vẽ các vùng ngoài làng từ đây) và phần chân không đi qua được |
 | `src/client/region.ts` | Cây, nhà, đạo cụ, người và thú nhỏ của từng bản đồ (`REGIONS`), chỗ đặt chúng (`dress`), art của NPC (`npcArt`) |
 | `src/client/atlas.ts`, `atlas/` | Nạp và giải phóng atlas theo bản đồ. Ảnh trong atlas vẫn gọi bằng tên sprite cũ; sinh bằng `design/dong-atlas.py` |
@@ -125,8 +126,8 @@ pnpm run art:write      # như trên và tạo lại son-thon, quai, lop, trang-
 - Hiệu ứng chiêu đi qua `planFor` trong `skill-tiers.ts`: đánh thường không dùng lớp lớn, lĩnh vực chỉ phủ mặt đất (dưới nhân vật và vùng đỏ của boss). Vùng cảnh báo chạy theo giờ thật và tắt khi đòn nổ.
 - Thời trang không được đụng chỉ số. Đổi khung đi của `char`/`charf` thì chạy lại `design/tach-lop.py` để bản đồ lớp khớp từng điểm ảnh.
 - Chiêu 4 (`rageMode`) không được phủ tối hoặc đặt chân dung lớn che giữa màn hình trong lúc boss đánh.
-- Cửa sổ nhỏ dùng chuột (`@media(max-width:1000px),(max-height:560px)`): `#system` phải chừa khoảng trống phía dưới (`calc(100vh - 108px)` / `100dvh`) để không che hàng nút chiêu `.chieu`. Trên cảm ứng (`pointer: coarse`) `#system` chiếm toàn màn hình, cách mép 8px.
-- Điện thoại chơi ngang: cầm dọc chỉ hiện `#rotate`; bố cục ngang thấp (từ 667×375) nằm trong một khối `@media(pointer:coarse) and (orientation:landscape) and (max-height:560px)` của `hud.css`.
+- Cửa sổ nhỏ dùng chuột (`@media(max-width:1000px),(max-height:560px)`): `#system` phải chừa khoảng trống phía dưới (`calc(100vh - 108px)` / `100dvh`) để không che hàng nút chiêu `.chieu`. Trên cảm ứng (`pointer: coarse`) `#system` chiếm toàn màn hình, cách mép 8px; riêng điện thoại cầm ngang thì `#system` là một cột ở giữa (khối cuối `hud.css`), chừa cụm nút bên phải để chuyển bảng.
+- Điện thoại chơi ngang: cầm dọc chỉ hiện `#rotate`; bố cục ngang thấp (từ 667×375, và 798×275 khi còn thanh địa chỉ) nằm trong khối `@media(pointer:coarse) and (orientation:landscape) and (max-height:560px)` của `hud.css`, kèm hai khối nhỏ cho màn hẹp (dưới 740px) và thấp (dưới 340px). Không có cần điều khiển trên màn hình: chạm vào bản đồ để đi. Nút chat ở góc trái dưới, khung chat mở cạnh nút đó (tự lên mép trên khi gõ chữ, vì bàn phím che nửa dưới), chiêu ở giữa, cụm nút bên phải, dưới bản đồ nhỏ là thanh "Nhiệm vụ" (bấm để gập, mở nội dung), rộng bằng cụm nút. Bảng Nhân vật ở đây bỏ các dòng khung avatar đã có (lớp `trung` trong `drawSheet`). Người dùng muốn giao diện ở đây thật nhỏ, nên riêng khối này: ô chiêu nhận chạm 36×40, nút trong cụm nút và trong bảng cao 38, chữ phụ 10px (`--co-10`, không dùng ở màn hình khác); vùng chiêu không có nút thu gọn.
 - Khi đổi tên quái trong `src/server/world.ts`, giữ khớp sprite mapping ở `src/client/monster-tex.ts` và chạy `test/monster-tex.test.mjs`.
 
 ## Quy ước Git: Commit & Branch
