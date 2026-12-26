@@ -5,7 +5,7 @@ export const SECTS = ['Thiên Phong Kiếm Các', 'Huyết Nham Đao Môn', 'Ph�
   'Huyền Thuẫn Tông', 'Thanh Hà Dược Cốc', 'Thiên Cơ Lâu', 'Huyền Âm Các'] as const;
 export type Sect = typeof SECTS[number];
 
-/** Names saved before the world became Vạn Hồn Ký. Keep them: a character that has not logged in since still carries one. */
+/** Names saved before the world became Vạn Hồn Vấn Đạo. Keep them: a character that has not logged in since still carries one. */
 export const OLD_SECTS: Record<string, Sect> = {
   'Cửu Tiêu Tông': 'Thiên Phong Kiếm Các', 'Huyền Đạo Tông': 'Huyền Thuẫn Tông', 'Vân Thiên Tông': 'Thanh Hà Dược Cốc',
   'Luyện Hồn Tông': 'Huyền Âm Các', 'Thiên Cơ Tông': 'Thiên Cơ Lâu',
