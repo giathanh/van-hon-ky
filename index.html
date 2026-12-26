@@ -131,7 +131,7 @@ document.addEventListener('mousedown',e=>{if(e.target.closest('form,dialog,#chat
 <script>
 window.__joy={x:0,y:0};
 (function(){const joy=document.getElementById('joy'),stick=document.getElementById('stick');let id=null;
- const move=e=>{const r=joy.getBoundingClientRect(),cx=r.left+59,cy=r.top+59;
+ const move=e=>{const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
   let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy);if(d>42){dx*=42/d;dy*=42/d}
   stick.style.transform='translate('+dx+'px,'+dy+'px)';window.__joy={x:dx/42,y:dy/42}};
  joy.addEventListener('pointerdown',e=>{id=e.pointerId;joy.setPointerCapture(id);move(e)});

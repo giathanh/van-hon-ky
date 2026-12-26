@@ -77,7 +77,7 @@ test('on desktop the skill bar is exactly as tall as the menu bar and stands on 
 test('on a phone held sideways the chat is left, the skills are in the middle and the menu is right', () => {
   const css = source('hud.css'), start = css.indexOf('@media(pointer:coarse) and (orientation:landscape) and (max-height:560px){');
   const phone = css.slice(start, css.indexOf('\n}\n', start));
-  assert.match(phone, /#chat\{left:var\(--chat\);right:auto/);
+  assert.match(phone, /#chattoggle\{left:8px;top:auto;bottom:8px\}\s*#chat\{left:8px;right:auto/);
   assert.match(phone, /\.chieu\{left:min\(50%,[^}]*transform:translateX\(-50%\)/);
   assert.match(phone, /\.muc\{left:auto;right:8px;bottom:8px/);
 });
