@@ -76,6 +76,7 @@ pnpm run art:write      # như trên và tạo lại son-thon, quai, lop, trang-
 | `src/server/weather.ts`, `src/client/weather-view.ts` | Thời tiết từng vùng (luật thuần theo giờ, dùng chung) và phần vẽ mưa, giông, bão tuyết, sao băng, tro lửa |
 | `src/server/world-clock.ts`, `clock.ts`, `src/client/world-time.ts` | Đồng hồ thế giới theo giờ Việt Nam, chung cho mọi người chơi |
 | `db/schema.sql` | Schema idempotent chạy lại mỗi lần server khởi động |
+| `test-server/` | Server test không giới hạn chạy bằng Docker Compose (cổng 2568) để kiểm tra đồ hoạ. `patch.mjs` gỡ giới hạn lúc build image; đổi dòng nó thay thì sửa theo (`test/test-server.test.mjs`) |
 | `test/review-fixes.test.mjs` | Test hồi quy cho các lỗi review đã sửa |
 
 ## Quy tắc kỹ thuật & bất biến

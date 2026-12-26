@@ -42,8 +42,9 @@ if [ "${IF_STALE}" = 1 ] && current; then
 fi
 
 LIST="$(mktemp)"
+WANTED="$(mktemp)"
 cleanup() {
-  rm -f "${ARCHIVE}" "${LIST}"
+  rm -f "${ARCHIVE}" "${LIST}" "${WANTED}"
 }
 trap cleanup EXIT
 
@@ -80,25 +81,29 @@ if [ "${GOT}" != "${SHA256}" ]; then
 fi
 echo "SHA-256 matches the pin in scripts/assets.lock."
 
+tar -tzf "${ARCHIVE}" | grep -v '/$' | LC_ALL=C sort > "${LIST}"
+under() { awk -v prefix="$1/" 'index($0, prefix) == 1' "${LIST}"; }
+
 # An interrupted extraction must not look current.
 for folder in ${FOLDERS}; do rm -f "${folder}/.release"; done
 
 if [ -n "${FETCH_ONLY:-}" ]; then
   echo "Extracting ${FETCH_ONLY} from ${ARCHIVE} into project root ..."
-  # shellcheck disable=SC2086
-  tar -xzf "${ARCHIVE}" ${FETCH_ONLY}
+  # File by file: the tar of Alpine finds no folder by name when the archive has no entry for it.
+  for folder in ${FOLDERS}; do under "${folder}"; done > "${WANTED}"
+  [ -s "${WANTED}" ] || { echo "Error: ${ARCHIVE} has no files in ${FETCH_ONLY}." >&2; exit 1; }
+  tar -xzf "${ARCHIVE}" -T "${WANTED}"
 else
   echo "Extracting ${ARCHIVE} into project root ..."
   tar -xzf "${ARCHIVE}"
 fi
 
-tar -tzf "${ARCHIVE}" | grep -v '/$' | LC_ALL=C sort > "${LIST}"
 for folder in ${FOLDERS}; do
   mkdir -p "${folder}"
   if [ -f "${folder}/.release-files" ]; then
     LC_ALL=C comm -23 "${folder}/.release-files" "${LIST}" | while IFS= read -r gone; do rm -f "${gone}"; done
   fi
-  awk -v prefix="${folder}/" 'index($0, prefix) == 1' "${LIST}" > "${folder}/.release-files"
+  under "${folder}" > "${folder}/.release-files"
   printf '%s' "${WANT}" > "${folder}/.release"
 done
 echo "Done. Assets restored (${TAG})."
