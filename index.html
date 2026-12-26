@@ -126,22 +126,13 @@ document.addEventListener('mousedown',e=>{if(e.target.closest('form,dialog,#chat
 <button id="chattoggle" class="men" type="button" aria-controls="chat" aria-expanded="true" aria-label="Khung chat" title="Ẩn/mở khung chat"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 5h18a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H13l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg><i id="chatdot" hidden></i></button>
 <div id="chat" class="men"><div id="chatlog" tabindex="0" aria-label="Tin nhắn"></div><div id="chatrow"><input id="chatinput" placeholder="Nhắn cả thế giới" aria-label="Tin nhắn" maxlength="200"><button id="chatemo" type="button" popovertarget="emo" title="Biểu cảm" aria-label="Chèn biểu cảm">😊</button><button id="chatsend" class="lam" type="button">Gửi</button></div>
 <div id="emo" class="men" popover role="group" aria-label="Chọn biểu cảm"></div></div>
-<div id="joy"><div id="stick"></div></div>
 </div>
 <script>
-window.__joy={x:0,y:0};
-(function(){const joy=document.getElementById('joy'),stick=document.getElementById('stick');let id=null;
- const move=e=>{const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
-  let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy);if(d>42){dx*=42/d;dy*=42/d}
-  stick.style.transform='translate('+dx+'px,'+dy+'px)';window.__joy={x:dx/42,y:dy/42}};
- joy.addEventListener('pointerdown',e=>{id=e.pointerId;joy.setPointerCapture(id);move(e)});
- joy.addEventListener('pointermove',e=>{if(e.pointerId===id)move(e)});
- const end=()=>{id=null;stick.style.transform='';window.__joy={x:0,y:0}};
- joy.addEventListener('pointerup',end);joy.addEventListener('pointercancel',end);
- // Under the "turn your phone" screen (same query as #rotate in hud.css) nothing may take a tap, the focus or a held stick.
+(function(){
+ // Under the "turn your phone" screen (same query as #rotate in hud.css) nothing may take a tap or the focus.
  const upright=matchMedia('(pointer:coarse) and (orientation:portrait) and (max-width:600px)');
  const cover=()=>{for(const id of ['hud','system'])document.getElementById(id).inert=upright.matches;
-  if(!upright.matches)return;end();
+  if(!upright.matches)return;
   for(const id of ['more','emo']){const p=document.getElementById(id);if(p.matches(':popover-open'))p.hidePopover()}};
  upright.addEventListener('change',cover);addEventListener('DOMContentLoaded',cover);
  const input=document.getElementById('chatinput');

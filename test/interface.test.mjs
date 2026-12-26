@@ -25,11 +25,10 @@ test('hot keys open panels that exist', () => {
   for (const tab of opened) assert.ok(source('panel.ts').includes(`'${tab}': async`), tab);
 });
 
-test('the touch stick moves by transform only, never by left or top', () => {
+test('touch screens have no stick: the map itself takes the finger', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const script = html.slice(html.indexOf("getElementById('joy')"), html.indexOf('const upright'));
-  assert.match(script, /stick\.style\.transform=/);
-  assert.doesNotMatch(script, /stick\.style\.(left|top)/);
+  assert.doesNotMatch(html + source('hud.css') + source('main.ts'), /joy|#stick/);
+  assert.match(source('hud.css'), /body>canvas\{[^}]*touch-action:none/); // or the browser takes the drag for a scroll
 });
 
 test('panels put keyboard focus back after a rebuild', () => {
