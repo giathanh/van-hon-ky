@@ -1,6 +1,7 @@
-// The "Thời trang" tab: try things on in four directions, then buy or wear them.
+// The "Thời trang" tab: try things on, on one large figure and a small one per direction, then buy or wear them.
 import { FASHION, FASHION_SLOTS, isRare, lookCode, parseLook, type FashionItem, type Slot, type Worn } from '../server/fashion-rules';
 import { drawDoll } from './dressing';
+import { FIGURE_SCALE } from './fx';
 import { keepFocus } from './keep-focus';
 import { artUrl } from './repo-art';
 import type { Dir } from './wardrobe';
@@ -12,8 +13,8 @@ const SOURCE: Record<FashionItem['source'], string> = { new: 'Nét vẽ mới', 
 const node = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', cls = '') => { const n = document.createElement(tag); n.textContent = text; n.className = cls; return n; };
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 
-let slot: Slot = 'y', trying: Worn = {}; // kept while the list reloads after an action
-export function forgetTrying() { trying = {}; slot = 'y'; }
+let slot: Slot = 'y', trying: Worn = {}, side: Dir = 'down'; // kept while the list reloads after an action
+export function forgetTrying() { trying = {}; slot = 'y'; side = 'down'; }
 
 function swatch(item: FashionItem) {
   const art = item.art ?? (item.slot === 'canh' ? 'trang-suc/canh-phai' : item.slot === 'dau' ? 'trang-suc/dau-chan' : '');
@@ -25,17 +26,24 @@ function swatch(item: FashionItem) {
 
 export function renderWardrobe({ owned, worn, gender, weapon }: Wardrobe, button: Button): HTMLElement {
   const root = node('div', '', 'tudo'), stage = node('div', '', 'tudo-soi'), note = node('p', '', 'tudo-ghi'), tabs = node('div', '', 'the'), list = node('div', '', 'tudo-do');
+  const ratio = Math.min(2, devicePixelRatio || 1), sharp = Math.ceil(1.25 * ratio); // every drawn pixel becomes sharp x sharp, the page then only shrinks the picture
+  const large = node('canvas', '', 'tudo-lon'), turns = node('div', '', 'tudo-huong'); large.width = 308 * sharp; large.height = 306 * sharp; large.setAttribute('role', 'img');
   const views = SIDES.map(([dir, name]) => {
-    const box = node('figure'), c = node('canvas'), ratio = Math.min(2, devicePixelRatio || 1); c.width = 132 * ratio; c.height = 150 * ratio;
-    c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Nhìn ' + name.toLowerCase()); box.append(c, node('figcaption', name)); stage.append(box);
-    return { dir, c, ratio };
+    const b = node('button'), c = node('canvas'); b.type = 'button'; c.width = 132 * ratio; c.height = 150 * ratio;
+    b.append(c, node('span', name)); b.onclick = () => { side = dir; draw(); }; turns.append(b);
+    return { dir, name, b, c };
   });
+  stage.append(large, turns);
   let round = 0;
   const draw = () => {
     const restore = keepFocus(root), look: Worn = { ...worn, ...trying }, code = lookCode(look), id = ++round;
-    for (const { dir, c, ratio } of views) { // painted aside first: a slow load of an older choice must not land on a newer one
+    const paint = (c: HTMLCanvasElement, dir: Dir, zoom: number) => { // painted aside first: a slow load of an older choice must not land on a newer one
       const next = node('canvas'); next.width = c.width; next.height = c.height;
-      void drawDoll(next, gender, weapon, code, dir, 1.25 * ratio).then(() => { if (id === round) { const g = c.getContext('2d')!; g.clearRect(0, 0, c.width, c.height); g.drawImage(next, 0, 0); } }).catch(() => {});
+      void drawDoll(next, gender, weapon, code, dir, zoom).then(() => { if (id === round) { const g = c.getContext('2d')!; g.clearRect(0, 0, c.width, c.height); g.drawImage(next, 0, 0); } }).catch(() => {});
+    };
+    for (const { dir, name, b, c } of views) {
+      paint(c, dir, 1.25 * ratio); b.setAttribute('aria-pressed', String(dir === side));
+      if (dir === side) { large.setAttribute('aria-label', 'Nhân vật mặc đồ đang thử, nhìn ' + name.toLowerCase()); paint(large, dir, sharp / FIGURE_SCALE); }
     }
     stage.classList.toggle('hiem', isRare(parseLook(code)));
     const tried = Object.values(trying).filter(id => !Object.values(worn).includes(id!)).map(id => FASHION[id!].name);
