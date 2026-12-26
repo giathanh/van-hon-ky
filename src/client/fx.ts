@@ -36,6 +36,9 @@ export const flightAngle = (key: string, dx: number, dy: number) => Math.atan2(d
 /** Short enough that the hit still answers the key press, longer for a farther target. */
 export const flightMs = (dx: number, dy: number) => Math.round(Math.min(160, Math.max(80, Math.hypot(dx, dy) * 0.8)));
 
+/** The still image of a figure. Spirit forms are drawn mid-stride in frame 0, so they stand in frame 1, where the feet are together. */
+export const standFrame = (look: string) => look.replace(/^(anim-.+)-0$/, '$1-1');
+
 /** Walk frame 0..3. char-right-2.png faces left, so frame 0 stands in until the art is fixed. */
 export function walkFrame(prefix: string, dir: string, step: number): number {
   return prefix === 'char' && dir === 'right' && step === 2 ? 0 : step;
