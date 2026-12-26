@@ -92,3 +92,33 @@ test('each folder has its own stamp, dropped files go away and local files stay'
   assert.match(run('v2', both, '--if-stale').stdout, /nothing to do/);
   assert.equal(run('v2', both, 'v0.2.1-assets').status, 2, 'a tag argument is refused, not ignored');
 });
+
+test('FETCH_ONLY works on an archive without folder entries when tar only matches exact names, as on Alpine', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'assets-')), repo = path.join(dir, 'repo'), src = path.join(dir, 'src'), bin = path.join(dir, 'bin');
+  for (const d of [path.join(repo, 'scripts'), path.join(src, 'public/assets/hud'), path.join(src, 'src/client/assets-raw'), bin]) fs.mkdirSync(d, { recursive: true });
+  for (const f of ['fetch-assets.sh', 'assets.lock']) fs.copyFileSync(at(`scripts/${f}`), path.join(repo, 'scripts', f));
+  const files = ['public/assets/a b.png', 'public/assets/hud/c.png', 'src/client/assets-raw/d.png'];
+  for (const f of files) fs.writeFileSync(path.join(src, f), f);
+  const archive = path.join(dir, 'assets-v9.9.9-assets.tar.gz');
+  execFileSync('tar', ['-czf', archive, '-C', src, ...files]);
+  // Stands in for BusyBox tar: a member given on the command line must be an exact entry.
+  const real = execFileSync('sh', ['-c', 'command -v tar'], { encoding: 'utf8' }).trim();
+  fs.writeFileSync(path.join(bin, 'tar'), `#!/bin/sh
+if [ "$1" = -xzf ] && [ $# -gt 2 ] && [ "$3" != -T ]; then
+  archive="$2"; shift 2
+  for m in "$@"; do "${real}" -tzf "$archive" | grep -Fx "$m" >/dev/null || { echo "tar: $m: not found in archive" >&2; exit 1; }; done
+  exec "${real}" -xzf "$archive" "$@"
+fi
+exec "${real}" "$@"
+`, { mode: 0o755 });
+  const sha = createHash('sha256').update(fs.readFileSync(archive)).digest('hex');
+  const run = (only) => spawnSync('sh', ['scripts/fetch-assets.sh'], { cwd: repo, encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, ASSET_TAG: 'v9.9.9-assets', ASSET_SHA256: sha, ASSET_BASE_URL: `file://${dir}`, FETCH_ONLY: only } });
+  const r = run('public/assets');
+  assert.equal(r.status, 0, r.stderr);
+  for (const f of files.slice(0, 2)) assert.equal(fs.readFileSync(path.join(repo, f), 'utf8'), f);
+  assert.ok(!fs.existsSync(path.join(repo, 'src')), 'only the wanted folder is extracted');
+  const missing = run('public/none');
+  assert.notEqual(missing.status, 0);
+  assert.match(missing.stderr, /no files under public\/none/);
+  assert.ok(!fs.existsSync(path.join(repo, 'public/none')), 'a missing folder is not stamped');
+});
