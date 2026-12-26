@@ -2,12 +2,13 @@
 
 Three sources, listed honestly in design/chuan-phong-cach.md:
   * design/chan-dung-mau/<slug>.webp: hand-drawn 3x2 portrait sheets (preferred; sliced cleanly into 6 moods).
+    Those of the Đạo Ảnh (DRAWN) have a flat magenta ground: the sky and halo of each mood are painted behind them here.
   * CAST (without a sheet yet):       the bust of the character's own map sprite, enlarged, with brows, eyes and mouth painted per mood.
   * MINOR:                            the bust of the map sprite as it is, one calm face for every mood.
 
 Run:
   python3 design/chan-dung.py           # slice all sheets in design/chan-dung-mau/ + rebuild remaining sprites (needs numpy & public/assets)
-  python3 design/chan-dung.py --sheets  # slice all drawn 3x2 sheets in design/chan-dung-mau/ only (Pillow only)
+  python3 design/chan-dung.py --sheets  # slice all drawn 3x2 sheets in design/chan-dung-mau/ only (needs numpy)
 """
 import math
 import pathlib
@@ -28,22 +29,26 @@ SHEET_CELLS = {'lanh': (0, 0), 'vui': (1, 0), 'ngacnhien': (2, 0), 'buon': (0, 1
 # brow, eye and mouth centres in pixels of the source sprite (left and right as seen on screen), measured by hand.
 # iris: eye colour. male: narrower eyes and thicker brows. beard: the mouth is hidden, only brows and eyes speak.
 CAST = {
-    'lam-nghich':     dict(art='daoanh-vuonglam', l=(73.3, 36.6), r=(84.6, 36.4), brow=-2.6, m=(78.3, 47.2), iris='#3a3038', male=True, hair='#1b1a20'),
-    'nam-cung-liet':  dict(art='daoanh-tudonam', l=(80.2, 43.6), r=(89.4, 43.4), brow=-2.4, m=(86, 52.2), iris='#b8401c', male=True, hair='#21140f'),
-    'diep-vu':        dict(art='daoanh-hongdiep', l=(63.6, 39), r=(76.2, 38.8), brow=-3.2, m=(69.2, 48.9), iris='#4a86c4', hair='#7f7c98'),
-    'thanh-loi':      dict(art='daoanh-thanhthuy', l=(71, 45.4), r=(80.6, 45.2), brow=-2.5, m=(75.6, 54.2), iris='#5a48c8', male=True, hair='#17131c'),
-    'thien-co-tu':    dict(art='daoanh-thienvantu', l=(79, 37.3), r=(89.4, 37.2), brow=-3, m=(84, 47), iris='#3c5a8c', male=True, beard=True, hair='#b8b0a8'),
-    'tu-mi-nhi':      dict(art='daoanh-lieumi', l=(76.4, 45.3), r=(88, 45), brow=-3.2, m=(82, 54.6), iris='#8a3cb0', purple=True, hair='#2a1230'),
-    'bach-kiem-sinh': dict(art='daoanh-chudat', l=(75.6, 38.7), r=(86.2, 38.6), brow=-2.7, m=(81, 48.1), iris='#46506a', male=True, hair='#1c1a1c'),
-    'tuyet-vu-dao':   dict(art='daoanh-dieutichthuyet', l=(70.2, 43.4), r=(83, 43.4), brow=-3.4, m=(76.8, 53), iris='#6a78c0', hair='#8a869e'),
-    'anh-vo-tung':    dict(art='daoanh-donthien', l=(77, 39.4), r=(85.4, 39.4), brow=0, m=(81, 45), iris='#c880ff', purple=True, hood=True),
-    'cu-nham':        dict(art='daoanh-thacsam', l=(71.8, 35), r=(80.6, 34.2), brow=-2.6, m=(74, 47), iris='#7a4a1c', male=True, beard=True, hair='#1e1610'),
-    'kim-giap-hau':   dict(art='daoanh-langthienhau', l=(86.4, 47.2), r=(96, 47.2), brow=-2, m=(90.4, 55.6), iris='#8a5a1c', male=True, hair='#2c1a10'),
     'truong-thon':    dict(art='npc3-sect-10', l=(50.8, 44.8), r=(63.4, 44.8), brow=-3, m=(57, 56), iris='#4a3a30', male=True, beard=True, hair='#8f867c'),
     'diep-thanh-hoa': dict(art='npc3-sect-12', l=(84.2, 46.6), r=(97.2, 46.6), brow=-3.6, m=(90, 57), iris='#4c7a4a', hair='#33241c'),
     'tho-ren':        dict(art='npc3-town-10', l=(86, 41.8), r=(98.2, 41.4), brow=-3.2, m=(94, 53.8), iris='#5a3418', male=True, hair='#22130e'),
     'lao-nong':       dict(art='npc3-town-9', l=(84.8, 43.4), r=(99, 43.4), brow=-4.4, m=(92, 55.6), wide=2.3, iris='#4a2c18', male=True, hair='#2a1a12'),
     'tan-hon':        dict(art='donghua-nu-9', l=(73, 39.2), r=(82.8, 38.8), brow=-2.8, m=(80, 50), iris='#4a6a8c', male=True, beard=True, hair='#a8a4a4'),
+}
+# The Đạo Ảnh: a drawn sheet on flat magenta, and the sprite of the same person on the map (src/client/looks.ts).
+DRAWN = {
+    'lam-nghich': 'anim-lamnghich-down-1',
+    'uyen-nhi': 'anim-uyennhi-down-1',
+    'nam-cung-liet': 'anim-namcung-down-1',
+    'diep-vu': 'anim-diepv-down-1',
+    'tu-mi-nhi': 'anim-liumy-down-1',
+    'thanh-loi': 'anim-thanhthuy2-down-1',
+    'cu-nham': 'anim-thacsen-down-1',
+    'thien-co-tu': 'anim-thienco-down-1',
+    'bach-kiem-sinh': 'anim-chudat2-down-1',
+    'kim-giap-hau': 'anim-langhau-down-1',
+    'anh-vo-tung': 'anim-donthien2-down-1',
+    'tuyet-vu-dao': 'anim-tuyetvu-down-1',
 }
 # People with one calm face: sprite, middle of the face, and how many sprite pixels fill the frame across.
 MINOR = {
@@ -378,9 +383,46 @@ def save(im, slug, mood):
     im.save(OUT / f'{slug}-{mood}.webp', quality=82, method=6)
 
 
+def cut_out(cell):
+    """Takes the flat magenta ground out: `premultiplied` RGBA floats from 0 to 1, without pink on the hair."""
+    import numpy as np
+    a = np.asarray(cell).astype(float) / 255
+    ground = np.clip(np.minimum(a[..., 0], a[..., 2]) - a[..., 1], 0, 1)
+    alpha = np.where(ground > .12, 1 - ground, 1)  # nobody on these sheets wears magenta; navy and red stay below this
+    rgbs = a - (1 - alpha[..., None]) * (1, 0, 1)
+    spill = np.clip(np.minimum(rgbs[..., 0], rgbs[..., 2]) - rgbs[..., 1] - .1 * alpha, 0, 1)
+    rgbs[..., 0] -= spill
+    rgbs[..., 2] -= spill
+    return np.dstack([np.clip(rgbs, 0, 1), alpha])
+
+
+def slice_magenta(sheet, slug):
+    """Six busts on flat magenta. They share one frame, laid out on the calm one, so a new mood never moves or resizes the face."""
+    import numpy as np
+    cw, ch = sheet.width // 3, sheet.height // 2
+    cells = {mood: cut_out(sheet.crop((cx * cw, cy * ch, (cx + 1) * cw, (cy + 1) * ch))) for mood, (cx, cy) in SHEET_CELLS.items()}
+    calm = cells['lanh'][..., 3] > .5
+    ys, xs = np.nonzero(calm)
+    top, bottom = ys.min() - ch * .016, ys.max() - ch * .025  # room above the crown; the rounded end of the bust stays out
+    middle = np.nonzero(calm[ys.min():round(ys.min() + (ys.max() - ys.min()) * .5)])[1].mean()
+    wide = (bottom - top) * W / H
+    crown = np.nonzero(calm[ys.min():round(ys.min() + (ys.max() - ys.min()) * .35)])[1]
+    middle = np.clip(middle, crown.max() + ch * .012 - wide / 2, crown.min() - ch * .012 + wide / 2) if np.ptp(crown) + ch * .024 < wide else middle  # hairpins stay in the frame
+    for mood, cell in cells.items():
+        solid, reach = cell[..., 3] > .5, range(-round(cw * .03), round(cw * .03) + 1)
+        dx, dy = min(((x, y) for x in reach for y in reach), key=lambda d: (np.roll(solid, d[::-1], (0, 1)) != calm).sum())
+        box = (middle - wide / 2 - dx, top - dy, middle + wide / 2 - dx, bottom - dy)
+        bands = [np.asarray(Image.fromarray(cell[..., i].astype('float32')).transform((W * 4, H * 4), Image.EXTENT, box, Image.BICUBIC).resize((W, H), Image.BOX)) for i in range(4)]
+        alpha = np.clip(bands[3], 0, 1)
+        rgbs = [np.clip(band / np.maximum(alpha, .05), 0, 1) for band in bands[:3]]
+        save(finish(Image.fromarray((np.dstack([*rgbs, alpha]) * 255).round().astype('uint8'), 'RGBA'), mood, slug), slug, mood)
+
+
 def slice_sheet(slug):
     """Slices a 3x2 drawn portrait sheet (design/chan-dung-mau/<slug>.webp) into 6 portraits at W x H."""
     sheet = Image.open(SHEETS / f'{slug}.webp').convert('RGB')
+    if sheet.getpixel((0, 0)) == (255, 0, 255):
+        return slice_magenta(sheet, slug)
     sw, sh = sheet.size
     # Normalized inner cell coordinates matching the 3x2 cream/dark-bordered sheet layout (both 1600x1600 and 1024x1024).
     cols = ((0.021, 0.328), (0.346, 0.653), (0.671, 0.978))
@@ -391,13 +433,6 @@ def slice_sheet(slug):
         cw = x1 - x0
         ch = min(y1 - y0, round(cw * H / W))
         cell = sheet.crop((x0, y0, x0 + cw, y0 + ch)).resize((W, H), Image.LANCZOS)
-        if slug == 'uyen-nhi' and mood == 'ngodao':
-            # Uyển Nhi's 6th panel in the reference sheet is shy rather than enlightened; add golden insight glow + mark.
-            light = Image.new('L', cell.size)
-            ImageDraw.Draw(light).ellipse((20, -20, 150, 110), fill=90)
-            cell = Image.composite(ImageChops.screen(cell, Image.new('RGB', cell.size, (46, 34, 6))), cell, light.filter(ImageFilter.GaussianBlur(24)))
-            d = ImageDraw.Draw(cell)
-            d.polygon([(97, 59), (100, 66), (97, 73), (94, 66)], fill=(255, 250, 214), outline=(224, 150, 40))
         save(cell, slug, mood)
 
 

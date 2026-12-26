@@ -51,10 +51,10 @@ Từ [issue #51](https://github.com/giathanh/tu-tien-web/issues/51). Mỗi ảnh
 
 | Nhóm | Nguồn ảnh |
 |---|---|
-| Toàn bộ 12 Đạo Ảnh và 5 NPC Sơn Thôn, Nông Trại (17 nhân vật chính) | Cắt từ bảng vẽ 3×2 trong `design/chan-dung-mau/<slug>.webp` bằng `python3 design/chan-dung.py --sheets`. Riêng `uyen-nhi` dùng ô thứ sáu thêm ánh sáng và ấn trên trán làm "ngộ đạo"; 16 bảng còn lại có sẵn ô `ngodao` |
+| Toàn bộ 12 Đạo Ảnh và 5 NPC Sơn Thôn, Nông Trại (17 nhân vật chính) | Cắt từ bảng vẽ 3×2 trong `design/chan-dung-mau/<slug>.webp` bằng `python3 design/chan-dung.py --sheets`. Bảng của 12 Đạo Ảnh có nền magenta phẳng: script tách nền, canh sáu ô theo ô bình thản rồi vẽ nền trời và quầng sáng phía sau. Bảng gốc ở repo catalog, `assets/sheets/chan-dung/` |
 | 9 NPC phụ | Bán thân cắt từ sprite, một vẻ mặt duy nhất |
 
-- Tóc, mũ, áo luôn khớp sprite vì cùng một ảnh gốc. Đổi `art` trong `src/client/looks.ts` thì đổi cả bảng `CAST` hoặc `MINOR` trong `design/chan-dung.py` rồi chạy lại script.
+- Tóc, mũ, áo luôn khớp sprite vì cùng một ảnh gốc. Đổi `art` trong `src/client/looks.ts` thì đổi cả bảng `DRAWN`, `CAST` hoặc `MINOR` trong `design/chan-dung.py` rồi chạy lại script.
 - Tọa độ mắt, lông mày, miệng trong `CAST` đo tay trên sprite gốc.
 - Biểu cảm đi theo từng câu trong `src/client/story-lines.ts`, không theo nhân vật.
 
