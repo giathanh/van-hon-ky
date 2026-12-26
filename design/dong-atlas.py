@@ -91,13 +91,6 @@ def prepared(key):
         else: hoa.flood_key(px)
     return Image.fromarray(px)
 
-def without_spill(im):
-    """Hair strands are thinner than clean() can repair and keep the backdrop's pink. Nothing in these sheets is truly violet, so what red and blue have above green is spill."""
-    px = np.array(im); rgb = px[..., :3].astype(int); spill = np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1]
-    spill[(spill <= 8) | (rgb == hoa.INK).all(axis=2)] = 0
-    px[..., 0] = rgb[..., 0] - spill; px[..., 2] = rgb[..., 2] - spill
-    return Image.fromarray(px)
-
 def on_one_canvas(frames):
     """Attack and sitting frames keep their drawn size, but share one canvas: feet on the bottom edge, legs on the centre line."""
     cuts = []
@@ -113,7 +106,7 @@ def spirit_form(keys):
     """The frames of one Đạo Ảnh: walking by the figure standard, everything else on one canvas."""
     walk, cast = [k for k in keys if k.startswith('anim')], [k for k in keys if k.startswith('cast')]
     frames = hoa.build(walk) + on_one_canvas([prepared(k) for k in cast])
-    return dict(zip(walk + cast, map(without_spill, frames)))
+    return dict(zip(walk + cast, map(hoa.without_spill, frames)))
 
 def few_colours(im):
     """128 colours per sprite. Lossless WebP then costs little more than lossy, and lossy smears purple back into the dark outlines."""

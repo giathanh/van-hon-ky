@@ -1,8 +1,8 @@
 // Dresses the default figures: numbers and pixels only, no Phaser or DOM. test/fashion.test.mjs loads this file directly.
 import type { Items } from '../server/fashion-rules';
 
-/** Values of the layer maps made by design/tach-lop.py. The drawn weapon is `vukhi` where the body is behind it, `loose` over empty ground. */
-export const LAYER: Record<'toc' | 'y' | 'dai' | 'giay' | 'vukhi' | 'loose' | 'skin', number> = { toc: 40, y: 80, dai: 120, giay: 160, vukhi: 200, loose: 220, skin: 240 };
+/** Values of the layer maps made by design/tach-lop.py. */
+export const LAYER: Record<'toc' | 'y' | 'dai' | 'giay' | 'skin', number> = { toc: 40, y: 80, dai: 120, giay: 160, skin: 240 };
 export type Dir = 'down' | 'left' | 'right' | 'up';
 export type Pixels = { data: Uint8ClampedArray; width: number; height: number };
 
@@ -14,10 +14,9 @@ export function rampAt(ramp: [number, number, number], t: number): [number, numb
 }
 const lum = (d: Uint8ClampedArray, i: number) => (d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 10;
 
-/** Recolours each worn layer in place; `disarm` takes the drawn weapon off first. Light and shadow stay, so the drawing stays; the size never changes, so nothing jumps. */
-export function dress(px: Pixels, mask: Uint8ClampedArray, items: Items, disarm = !!items.vukhi): Pixels {
+/** Recolours each worn layer in place. Light and shadow stay, so the drawing stays; the size never changes, so nothing jumps. */
+export function dress(px: Pixels, mask: Uint8ClampedArray, items: Items): Pixels {
   const { data, width, height } = px;
-  if (disarm) takeWeapon(px, mask);
   for (const slot of ['toc', 'y', 'dai', 'giay'] as const) {
     const item = items[slot];
     if (!item?.ramp) continue;
@@ -27,7 +26,7 @@ export function dress(px: Pixels, mask: Uint8ClampedArray, items: Items, disarm 
     const bright = at.map(i => lum(data, i * 4)).sort((a, b) => a - b)[Math.floor(at.length * 0.96)] || 1; // each layer uses its whole ramp
     for (const i of at) {
       const o = i * 4, l = lum(data, o);
-      const gold = slot === 'y' && data[o] - data[o + 2] > 48 && data[o + 1] - data[o + 2] > 22 && l > 90;
+      const gold = slot === 'y' && data[o] - data[o + 2] > 72 && data[o + 1] - data[o + 2] > data[o] - data[o + 1] && l > 90; // cream cloth is paler, a coral hem redder
       if (gold) continue; // embroidery and cords stay gold
       let [r, g, b] = rampAt(item.ramp, Math.min(1, l / bright));
       const x = i % width, y = (i - x) / width;
@@ -46,30 +45,6 @@ function atEdge(d: Uint8ClampedArray, w: number, h: number, x: number, y: number
     if (nx < 0 || ny < 0 || nx >= w || ny >= h || d[(ny * w + nx) * 4 + 3] < 40) return true;
   }
   return false;
-}
-const INK = [38, 24, 32]; // the outline every figure has
-/** Takes the drawn weapon off: empty where nothing was behind it, elsewhere the cloth around it grows in, and the outline is closed again. */
-function takeWeapon({ data, width }: Pixels, mask: Uint8ClampedArray) {
-  const near = (i: number) => [i - 1, i + 1, i - width, i + width].filter(n => n >= 0 && n < mask.length);
-  let left: number[] = [], bare: number[] = [];
-  mask.forEach((layer, i) => { if (layer === LAYER.vukhi) left.push(i); else if (layer === LAYER.loose) { bare.push(i); data[i * 4 + 3] = 0; } });
-  const open = new Set(left);
-  while (left.length) {
-    const filled: [number, number[]][] = [], rest: number[] = [];
-    for (const i of left) {
-      const from = near(i).filter(n => !open.has(n) && data[n * 4 + 3] > 40), light = from.filter(n => lum(data, n * 4) > 60);
-      if (from.length) filled.push([i, light.length ? light : from]); else rest.push(i);
-    }
-    if (!filled.length) break;
-    for (const [i, from] of filled) for (let c = 0; c < 4; c++) data[i * 4 + c] = from.reduce((sum, n) => sum + data[n * 4 + c], 0) / from.length;
-    for (const [i] of filled) open.delete(i);
-    left = rest;
-  }
-  for (let ring = 0; ring < 2; ring++) {
-    const edge = bare.filter(i => near(i).some(n => data[n * 4 + 3] > 40 && (ring > 0 ? mask[n] === LAYER.loose : lum(data, n * 4) > 60)));
-    for (const i of edge) data.set([...INK, 255], i * 4);
-    bare = bare.filter(i => data[i * 4 + 3] === 0);
-  }
 }
 
 /** Where a picture sits on the figure's own canvas: centre and height in its pixels. `under`: behind the body. */
@@ -93,10 +68,17 @@ export const HELD: Record<string, Held> = {
   'Quạt': { art: 'trang-suc/binh-khi/quat', grip: [0.8, 0.58], tilt: 0 },
   'Bút': { art: 'trang-suc/binh-khi/but', grip: [0.5, 0.72], tilt: 14 },
 };
-/** The fist that holds the weapon, in pixels of the figure's canvas. `side`: -1 leans to the left, by `lean` degrees more than the weapon does itself. From the back the body hides the hand. */
-export const FIST: Record<'char' | 'charf', Record<Dir, { x: number; y: number; side: 1 | -1; lean?: number; under: boolean }>> = {
-  char: { down: { x: 53, y: 138, side: -1, under: false }, left: { x: 75, y: 146, side: -1, lean: 14, under: false }, right: { x: 106, y: 147, side: 1, lean: 14, under: false }, up: { x: 138, y: 146, side: 1, under: true } },
-  charf: { down: { x: 46, y: 135, side: -1, under: false }, left: { x: 50, y: 135, side: -1, under: false }, right: { x: 136, y: 131, side: 1, under: false }, up: { x: 146, y: 135, side: 1, under: true } },
+/** The fist that holds the weapon in the four steps, in pixels of the figure's canvas. `side`: -1 leans to the left, by `lean` degrees more than the weapon does itself. From the back the body hides the hand. */
+export type Fist = { at: [x: number, y: number][]; side: 1 | -1; lean?: number; under: boolean };
+export const FIST: Record<'char' | 'charf', Record<Dir, Fist>> = {
+  char: {
+    down: { at: [[48, 139], [56, 139], [62, 138], [57, 139]], side: -1, under: false }, left: { at: [[67, 143], [71, 143], [71, 143], [70, 143]], side: -1, lean: 14, under: false },
+    right: { at: [[109, 144], [111, 144], [111, 144], [113, 144]], side: 1, lean: 14, under: false }, up: { at: [[141, 146], [140, 146], [138, 146], [140, 146]], side: 1, under: true },
+  },
+  charf: {
+    down: { at: [[54, 119], [56, 120], [56, 117], [55, 120]], side: -1, under: false }, left: { at: [[44, 139], [45, 138], [46, 138], [45, 138]], side: -1, under: false },
+    right: { at: [[148, 139], [145, 139], [148, 139], [142, 139]], side: 1, under: false }, up: { at: [[152, 143], [146, 143], [150, 143], [147, 143]], side: 1, under: true },
+  },
 };
 
 export const CROWN_SPOT: Record<'char' | 'charf', Record<Dir, Spot>> = {

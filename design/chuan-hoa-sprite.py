@@ -17,7 +17,7 @@ SHEET = ROOT / 'design/mau-hanh-dong.png'  # drawn hurt, death and attack frames
 INK = (38, 24, 32)   # warm near-black, shared by every outline
 LINE = 3             # outline width in file pixels, one pixel on screen at the 0.34 scale
 BODY, HIGH = 240, 246  # tallest figure of a set, canvas height: feet stay 42 px below the centre on screen (FOOT in fx.ts)
-WIDTH = {'char': 178, 'charf': 192}  # canvas of the walks: the fashion layers (src/client/lop, AREAS in tach-lop.py) are drawn on it
+WIDTH = {'char': 180, 'charf': 192}  # canvas of the walks: the fashion layers (src/client/lop, AREAS in tach-lop.py) are drawn on it
 DIRS = ['down', 'left', 'right', 'up']
 WALK = lambda who: [f'{who}-{d}-{i}' for d in DIRS for i in range(4)]
 SETS = {'char': WALK('char'), 'charf': WALK('charf'), **{k: [k] for k in
@@ -93,6 +93,18 @@ def outline(px):
     out[ring] = (*INK, 255)
     return out
 
+def without_spill(im):
+    """Hair strands are thinner than clean() can repair and keep the backdrop's pink. Nothing on these sheets is truly violet, so what red and blue have above green is spill."""
+    px = np.array(im); rgb = px[..., :3].astype(int); spill = np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1]
+    spill[(spill <= 8) | (rgb == INK).all(axis=2)] = 0
+    px[..., 0] = rgb[..., 0] - spill; px[..., 2] = rgb[..., 2] - spill
+    return Image.fromarray(px)
+
+def head_shift(ref, px):
+    """How far to move px sideways so that its head lies over the head of ref. Both share canvas and ground; only the top quarter counts."""
+    a, b = (np.where(p[..., 3:] > 0, p[..., :3], 0).astype(int)[:HIGH // 4] for p in (ref, px))
+    return min(range(-30, 31), key=lambda d: np.abs(a - np.roll(b, d, 1)).sum())
+
 def build(names, width=0):
     raw = [np.array(Image.open(SRC / f'{n}.png').convert('RGBA')) for n in names]
     for n, px in zip(names, raw):
@@ -105,6 +117,10 @@ def build(names, width=0):
         px = np.array(im); px[..., 3] = np.where(px[..., 3] > 127, 255, 0)
         wide = np.zeros((HIGH, 480, 4), 'uint8'); mass = px[..., 3].sum(axis=0); cx = round((mass * np.arange(len(mass))).sum() / mass.sum())
         top = HIGH - LINE - len(px); wide[top:HIGH - LINE, 240 - cx:240 - cx + px.shape[1]] = px
+        if width:  # the player is watched all the time: a stride moves the centre of mass, the head must not follow it
+            if len(made) % 4 == 0: ref = wide
+            wide = np.roll(wide, head_shift(ref, wide), 1)
+            wide = np.array(without_spill(wide))
         made.append(outline(wide))
     half = max(max(240 - np.nonzero(m[..., 3])[1].min(), np.nonzero(m[..., 3])[1].max() - 239) for m in made)
     if width:

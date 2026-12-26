@@ -53,11 +53,11 @@ test('loops go round, single clips stay on the last frame', () => {
   assert.equal(frameAt('attack', CLIPS.attack.ms, 2), 0, 'slow bosses hold each frame longer');
 });
 
-test('hand-drawn frames exist in git, and only the default male and the fox have them', () => {
-  const drawn = ['char-left-0', 'mob-fox'].flatMap((art) => Object.keys(CLIPS).flatMap((pose) => framesOf(art, pose))).filter((f) => f.art);
-  assert.ok(drawn.length >= 8);
+test('hand-drawn frames exist in git, and only the fox has them', () => {
+  const drawn = Object.keys(CLIPS).flatMap((pose) => framesOf('mob-fox', pose)).filter((f) => f.art);
+  assert.ok(drawn.length >= 4);
   for (const { art } of drawn) assert.ok(fs.existsSync(new URL(`../src/client/son-thon/${art}.png`, import.meta.url)), art);
-  assert.ok(framesOf('charf-left-0', 'death').every((f) => !f.art));
+  for (const art of ['char-left-0', 'charf-left-0']) assert.ok(framesOf(art, 'death').every((f) => !f.art));
   assert.equal(facing('mob-fox'), 1); assert.equal(facing('boss2-6'), -1); assert.equal(facing('char-down-0'), 0);
   assert.ok(isStill({}) && !isStill({ sy: 1 }));
 });

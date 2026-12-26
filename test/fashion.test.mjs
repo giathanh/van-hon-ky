@@ -1,6 +1,7 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import { Client } from '@colyseus/sdk';
 import { boot, waitFor } from './helpers.mjs';
 import { BODY_SLOTS, FASHION, FASHION_SLOTS, bodyCode, figureCode, heldWeapon, itemsOf, lookCode, parseLook } from '../dist-server/fashion-rules.js';
@@ -45,10 +46,33 @@ test('changing one piece repaints only its layer', () => {
   assert.deepEqual(rampAt([0x000000, 0x808080, 0xffffff], 1), [255, 255, 255]);
 });
 
-test('taking the drawn weapon off leaves cloth or empty ground, never a hole in the layer map', () => {
-  const mask = new Uint8ClampedArray(9).fill(LAYER.y); mask[4] = LAYER.vukhi;
-  const data = new Uint8ClampedArray(36).map((_, i) => (i % 4 === 3 ? 255 : 200)); data.set([10, 10, 10, 255], 16);
-  assert.deepEqual([...dress({ width: 3, height: 3, data }, mask, itemsOf('vukhi:kiem-ngoc')).data.slice(16, 20)], [200, 200, 200, 255]);
+test('a robe takes its whole colour: only gold thread keeps its own', () => {
+  const px = (rgb) => dress({ width: 1, height: 1, data: new Uint8ClampedArray([...rgb, 255]) }, new Uint8ClampedArray([LAYER.y]), itemsOf('y:y-truc')).data.slice(0, 3);
+  for (const coral of [[248, 181, 145], [213, 138, 101], [242, 173, 155]]) { const [r, g] = px(coral); assert.ok(g >= r, `coral ${coral} stayed`); }
+  assert.deepEqual([...px([244, 208, 137])], [244, 208, 137]);
+});
+
+/** The layer maps are 8-bit grey PNGs. */
+const layerMap = (name) => {
+  const file = readFileSync(new URL(`../src/client/lop/${name}.png`, import.meta.url)), w = file.readUInt32BE(16), h = file.readUInt32BE(20), parts = [];
+  assert.deepEqual([file[24], file[25]], [8, 0], `${name}: 8-bit grey`);
+  for (let at = 8; at < file.length; at += 12 + file.readUInt32BE(at)) if (file.toString('latin1', at + 4, at + 8) === 'IDAT') parts.push(file.subarray(at + 8, at + 8 + file.readUInt32BE(at)));
+  const raw = inflateSync(Buffer.concat(parts)), out = Buffer.alloc(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const type = raw[y * (w + 1)], a = x ? out[y * w + x - 1] : 0, b = y ? out[(y - 1) * w + x] : 0, c = x && y ? out[(y - 1) * w + x - 1] : 0, p = a + b - c;
+    const near = [a, b, c].reduce((best, v) => (Math.abs(p - v) < Math.abs(p - best) ? v : best));
+    out[y * w + x] = raw[y * (w + 1) + 1 + x] + [0, a, b, (a + b) >> 1, near][type];
+  }
+  return { w, h, at: (x, y) => out[y * w + x], count: (layer) => out.reduce((n, v) => n + (v === layer), 0) };
+};
+test('hair, robe, sash, shoes and skin each have their own layer in every frame, and the fist is on a hand', () => {
+  for (const kind of ['char', 'charf']) for (const dir of ['down', 'left', 'right', 'up']) for (let i = 0; i < 4; i++) {
+    const name = `${kind}-${dir}-${i}`, map = layerMap(name);
+    for (const [slot, layer] of Object.entries(LAYER)) if (slot !== 'skin' || dir !== 'up') assert.ok(map.count(layer) > 60, `${name}: ${slot} ${map.count(layer)}`);
+    const [x, y] = FIST[kind][dir].at[i]; let skin = 0;
+    for (let dy = -9; dy <= 9; dy++) for (let dx = -9; dx <= 9; dx++) skin += map.at(x + dx, y + dy) === LAYER.skin;
+    assert.ok(skin >= 15, `${name}: ${skin} skin pixels at the fist`);
+  }
 });
 
 test('keys of dressed frames read back, and wings stay behind except from the back', () => {
@@ -73,15 +97,13 @@ test('accessories stay small beside the figure, and the treasure keeps clear of 
   }
 });
 
-test('the figure shows the weapon of the class, for both genders', () => {
-  assert.equal(heldWeapon(figureCode('', 'nữ', 'Thương')), 'Thương');
-  assert.equal(heldWeapon(figureCode('', 'nam', 'Thương')), 'Thương');
-  assert.equal(figureCode('', 'nữ', 'Quạt'), ''); // the fan and the sword are in the drawing itself
-  assert.equal(figureCode('', 'nam', 'Kiếm'), '');
-  assert.equal(figureCode('y:y-hong,canh:canh-bach', 'nữ', 'Kiếm'), 'y:y-hong,binhkhi:Kiếm');
-  assert.equal(figureCode('vukhi:cung-dao', 'nữ', 'Thương'), 'vukhi:cung-dao'); // a bought weapon goes first
-  assert.deepEqual(itemsOf(figureCode('y:y-hong', 'nữ', 'Thương')), itemsOf('y:y-hong'));
-  assert.deepEqual(readDressed(dressedKey(figureCode('', 'nữ', 'Thương'), 'charf-up-0')), { code: 'binhkhi:Thương', frame: 'charf-up-0' });
+test('the figure shows the weapon of the class', () => {
+  assert.equal(heldWeapon(figureCode('', 'Thương')), 'Thương');
+  for (const weapon of ['Quạt', 'Kiếm']) assert.equal(heldWeapon(figureCode('', weapon)), weapon); // no weapon is part of the drawing
+  assert.equal(figureCode('y:y-hong,canh:canh-bach', 'Kiếm'), 'y:y-hong,binhkhi:Kiếm');
+  assert.equal(figureCode('vukhi:cung-dao', 'Thương'), 'vukhi:cung-dao'); // a bought weapon goes first
+  assert.deepEqual(itemsOf(figureCode('y:y-hong', 'Thương')), itemsOf('y:y-hong'));
+  assert.deepEqual(readDressed(dressedKey(figureCode('', 'Thương'), 'charf-up-0')), { code: 'binhkhi:Thương', frame: 'charf-up-0' });
 });
 
 test('every class weapon has its picture', () => {

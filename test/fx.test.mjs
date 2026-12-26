@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HIT_FX, flightAngle, flightMs, hitFx, standFrame, walkFrame } from '../src/client/fx.ts';
+import { HIT_FX, flightAngle, flightMs, hitFx, standFrame } from '../src/client/fx.ts';
 import { SKILLS } from '../dist-server/rules.js';
 
 test('every weapon has fixed hit art for each attacking skill', () => {
@@ -24,11 +24,6 @@ test('a flying sword leads with its tip', () => {
 test('projectiles land within 160 ms', () => {
   assert.equal(flightMs(0, 0), 80);
   assert.equal(flightMs(260, 0), 160);
-});
-
-test('the default male walk never shows the frame that faces left', () => {
-  assert.deepEqual([0, 1, 2, 3].map((i) => walkFrame('char', 'right', i)), [0, 1, 0, 3]);
-  assert.deepEqual([0, 1, 2, 3].map((i) => walkFrame('charf', 'right', i)), [0, 1, 2, 3]);
 });
 
 test('monsters, props and players share one Y depth scale on every map', async () => {
@@ -57,7 +52,9 @@ test('tooltips stay under the open System panel and popovers close when the conn
   assert.ok(handler.indexOf('hidePopover') >= 0 && handler.indexOf('hidePopover') < handler.indexOf("'lost').hidden=false"));
 });
 
-test('spirit forms stand with their feet together, everyone else in the still image', () => {
+test('players and spirit forms stand with their feet together, everyone else in the still image', () => {
   assert.equal(standFrame('anim-chudat2-left-0'), 'anim-chudat2-left-1');
-  for (const look of ['char-down-0', 'donghua3-hero-0', 'lop/char-down-0']) assert.equal(standFrame(look), look);
+  assert.equal(standFrame('charf-up-0'), 'charf-up-1');
+  assert.equal(standFrame('ao|y:y-hong,binhkhi:Kiếm|char-down-0'), 'ao|y:y-hong,binhkhi:Kiếm|char-down-1');
+  for (const look of ['char-female2-0', 'donghua3-hero-0', 'lop/char-down-0']) assert.equal(standFrame(look), look);
 });

@@ -2,7 +2,7 @@
 import { figureCode, heldWeapon, itemsOf, isRare, parseLook } from '../server/fashion-rules';
 import { FIGURE_SCALE, FOOT } from './fx';
 import { artUrl } from './repo-art';
-import { CROWN_SPOT, FIST, HELD, LAYER, WEAPON_SPOT, dress, dressedKey, readDressed, treasureFor, wingsFor, type Dir, type Held, type Spot } from './wardrobe';
+import { CROWN_SPOT, FIST, HELD, LAYER, WEAPON_SPOT, dress, dressedKey, readDressed, treasureFor, wingsFor, type Dir, type Fist, type Held, type Spot } from './wardrobe';
 
 const pictures = new Map<string, Promise<HTMLImageElement>>();
 const picture = (key: string) => {
@@ -24,21 +24,21 @@ function place(ctx: CanvasRenderingContext2D, img: CanvasImageSource & { width: 
   ctx.drawImage(img, -wide / 2, -high / 2, wide, high); ctx.restore();
 }
 /** Puts the grip of a class weapon into the fist: behind the body, or over the robe with the fingers closed around it. */
-function wield(ctx: CanvasRenderingContext2D, img: HTMLImageElement, held: Held, fist: typeof FIST['char'][Dir], hand: () => HTMLCanvasElement) {
+function wield(ctx: CanvasRenderingContext2D, img: HTMLImageElement, held: Held, fist: Fist, step: number, hand: () => HTMLCanvasElement) {
   ctx.save();
   if (fist.under) ctx.globalCompositeOperation = 'destination-over';
-  ctx.translate(fist.x, fist.y); ctx.rotate((held.tilt + (fist.lean ?? 0)) * fist.side * Math.PI / 180); ctx.scale(fist.side, 1);
+  const [x, y] = fist.at[step]; ctx.translate(x, y); ctx.rotate((held.tilt + (fist.lean ?? 0)) * fist.side * Math.PI / 180); ctx.scale(fist.side, 1);
   ctx.drawImage(img, -held.grip[0] * img.width, -held.grip[1] * img.height);
   ctx.restore();
-  if (!fist.under) { ctx.save(); ctx.beginPath(); ctx.arc(fist.x, fist.y, 14, 0, 7); ctx.clip(); ctx.drawImage(hand(), 0, 0); ctx.restore(); } // the fingers, not the face
+  if (!fist.under) { ctx.save(); ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.clip(); ctx.drawImage(hand(), 0, 0); ctx.restore(); } // the fingers, not the face
 }
 
 /** The frame of a dressedKey(): same size as the plain frame, with every body slot painted in. */
 export async function composeFrame(key: string): Promise<HTMLCanvasElement> {
-  const { code, frame } = readDressed(key)!, items = itemsOf(code), held = HELD[heldWeapon(code) ?? ''], [, kind, dir] = /^(charf?)-(down|left|right|up)-/.exec(frame)! as unknown as [string, 'char' | 'charf', Dir];
+  const { code, frame } = readDressed(key)!, items = itemsOf(code), held = HELD[heldWeapon(code) ?? ''], [, kind, dir, step] = /^(charf?)-(down|left|right|up)-(\d)/.exec(frame)! as unknown as [string, 'char' | 'charf', Dir, string];
   const [base, layers, weapon, crown, carried] = await Promise.all([picture(frame), picture('lop/' + frame), items.vukhi?.art && picture(items.vukhi.art), items.toc?.art && picture(items.toc.art), held?.art && picture(held.art)]);
   const { c, ctx, px } = pixelsOf(base), mask = pixelsOf(layers).px.data.filter((_, i) => i % 4 === 0) as Uint8ClampedArray;
-  dress(px, mask, items, !!(items.vukhi || held)); ctx.putImageData(px, 0, 0);
+  dress(px, mask, items); ctx.putImageData(px, 0, 0);
   /** Only the pixels of one layer, to lay them over the weapon again. */
   const only = (layer: number) => {
     const part = canvasOf(c.width, c.height), over = new ImageData(new Uint8ClampedArray(px.data), c.width, c.height);
@@ -46,7 +46,7 @@ export async function composeFrame(key: string): Promise<HTMLCanvasElement> {
     part.getContext('2d')!.putImageData(over, 0, 0);
     return part;
   };
-  if (carried) wield(ctx, carried, held!, FIST[kind][dir], () => only(LAYER.skin));
+  if (carried) wield(ctx, carried, held!, FIST[kind][dir], +step, () => only(LAYER.skin));
   if (weapon) {
     const spot = WEAPON_SPOT[dir];
     if (spot.under) { ctx.globalCompositeOperation = 'destination-over'; place(ctx, weapon, spot); ctx.globalCompositeOperation = 'source-over'; }
@@ -68,7 +68,7 @@ const tinted = (img: HTMLImageElement, tint = 0xffffff) => {
 
 /** One figure as it stands on the map, for the preview. `zoom` 1 is map size. */
 export async function drawDoll(canvas: HTMLCanvasElement, gender: string, weapon: string, code: string, dir: Dir, zoom: number) {
-  const items = itemsOf(code), frame = `${gender === 'nữ' ? 'charf' : 'char'}-${dir}-0`, body = figureCode(code, gender, weapon);
+  const items = itemsOf(code), frame = `${gender === 'nữ' ? 'charf' : 'char'}-${dir}-1`, body = figureCode(code, weapon);
   const [figure, right, left, ring, treasure, step] = await Promise.all([body ? composeFrame(dressedKey(body, frame)) : picture(frame),
     items.canh && picture('trang-suc/canh-phai'), items.canh && picture('trang-suc/canh-trai'), items.quang && picture(items.quang.art!), items.bao && picture(items.bao.art!), items.dau && picture('trang-suc/dau-chan')]);
   const ctx = canvas.getContext('2d')!, cx = canvas.width / 2, cy = canvas.height / 2;

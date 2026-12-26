@@ -39,7 +39,7 @@ Từ [issue #46](https://github.com/giathanh/tu-tien-web/issues/46). Số khung,
 | bend, sit | 5 và 2 | Nhặt đồ, trồng cây; câu cá, thiền định |
 
 - Mặc định các khung được sinh lúc chạy bằng cách uốn một ảnh tĩnh, hàng pixel dưới chân giữ nguyên nên không nhảy pivot. Quái mới chỉ cần một ảnh là có đủ động tác.
-- Khung vẽ tay thay khung sinh khi có dòng trong bảng `DRAWN` của `poses.ts`. Hiện có `char-hurt-*`, `char-death-*` (bộ nam mặc định) và `mob-fox*`, cắt từ `design/mau-hanh-dong.png` bằng `design/chuan-hoa-sprite.py`.
+- Khung vẽ tay thay khung sinh khi có dòng trong bảng `DRAWN` của `poses.ts`. Hiện chỉ có `mob-fox*`, cắt từ `design/mau-hanh-dong.png` bằng `design/chuan-hoa-sprite.py`. `char-hurt-*` và `char-death-*` vẽ người chơi nam cũ nên game không dùng nữa.
 - Hàng idle trong ảnh mẫu không dùng, vì áo khác bộ khung đi hiện có.
 - Ảnh nhìn nghiêng phải khai hướng trong bảng `FACING`, nếu không sẽ không được lật theo mục tiêu.
 - Quái, boss và thú cưỡi của các bản đồ khác nằm trong `src/client/quai/`, cùng chuẩn viền và canvas.
@@ -73,7 +73,7 @@ Màu theo hệ của vũ khí: hỏa (Đao, Quyền), băng (Kiếm, Trượng),
 ## Thời trang tách lớp
 
 - Tóc, y phục, đai, giày là lớp tô lại trên chính khung đi, theo bản đồ lớp cùng cỡ canvas, nên đổi đồ không làm nhảy pivot. Vũ khí và ngọc quan vẽ thẳng vào khung.
-- Bộ mặc định vẽ sẵn kiếm (nam) và quạt (nữ). Hệ khác thì vũ khí vẽ sẵn được gỡ ra và vũ khí đúng hệ đặt vào tay: ảnh trong `src/client/trang-suc/binh-khi/` do `design/binh-khi.py` cắt từ icon binh khí, vị trí nắm tay ở `HELD` và `FIST` trong `src/client/wardrobe.ts`. Hệ Quyền để tay không. Vũ khí thời trang được ưu tiên hơn vũ khí của hệ.
+- Bộ mặc định không vẽ sẵn vũ khí. Vũ khí của từng hệ được đặt vào tay: ảnh trong `src/client/trang-suc/binh-khi/` do `design/binh-khi.py` cắt từ icon binh khí, chỗ cầm ở `HELD`, vị trí nắm tay của từng khung ở `FIST` trong `src/client/wardrobe.ts`. Hệ Quyền để tay không. Vũ khí thời trang được ưu tiên hơn vũ khí của hệ.
 - Cánh, hào quang, pháp bảo, dấu chân là ảnh rời quanh người. Cánh ở sau thân, trừ khi nhìn từ sau lưng.
 - Mỗi món ghi rõ nguồn: nét vẽ mới, biến thể màu, hay hình có sẵn.
 

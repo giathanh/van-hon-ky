@@ -29,7 +29,7 @@ import { FARM_MAP, baseMap } from '../server/farm-rules';
 import { canTake, hasGate } from '../server/passages';
 import { headFor, nearestGround, walk } from '../server/terrain';
 import { SCENERY } from '../server/scenery';
-import { FIGURE_SCALE, FOOT, HIT_FX, figureOriginY, depthAt, monsterDepth, flightAngle, flightMs, hitFx, standFrame, walkFrame } from './fx';
+import { FIGURE_SCALE, FOOT, HIT_FX, figureOriginY, depthAt, monsterDepth, flightAngle, flightMs, hitFx, standFrame } from './fx';
 import { lookOfSpeaker, npcArt } from './looks';
 import { daoAnhName } from '../server/dao-anh';
 import { linesFor, sceneOf, type Line } from './story-lines';
@@ -151,7 +151,9 @@ class WorldScene extends Phaser.Scene {
   }
   /** Drops the frames of a look nobody here wears any more: about 0.5 MB each, up to 16 for a look. */
   unsew(code: string) {
-    if (!code || !this.room || [...(this.room.state as any).players.values()].some((p: any) => figureCode(p.look, p.gender, p.weapon) === code)) return;
+    if (!code || !this.room || [...(this.room.state as any).players.values()].some((p: any) => figureCode(p.look, p.weapon) === code)) return;
+    // The old look stays on the figure until the new one is painted. Drawing a removed texture stops the whole game.
+    if ([...this.sprites.values()].some((c: any) => c.figure?.texture?.key.includes(`ao|${code}|`))) { this.time.delayedCall(500, () => this.unsew(code)); return; }
     for (const key of [...this.resolvedTex.keys()]) if (readDressed(key)?.code === code) { this.resolvedTex.delete(key); this.textures.remove(key); }
     this.animator.forget(code);
   }
@@ -584,7 +586,7 @@ class WorldScene extends Phaser.Scene {
   lookOf(player: any, isMe: boolean, dir = 'down'): string {
     if (isMe && this.outfit.kind === 'daoanh') return `anim-${DAO_ANH_FORMS[this.outfit.daoIdx].anim}-${dir}-0`;
     if (isMe && this.outfit.kind === 'donghua') return this.outfit.donghuaKey; // cao ~250px như char/anim -> cùng scale 0.34 mới ngang tầm
-    const plain = `${player?.gender === 'nữ' ? 'charf' : 'char'}-${dir}-0`, dressed = dressedKey(figureCode(player?.look ?? '', player?.gender, player?.weapon), plain);
+    const plain = `${player?.gender === 'nữ' ? 'charf' : 'char'}-${dir}-0`, dressed = dressedKey(figureCode(player?.look ?? '', player?.weapon), plain);
     return this.failedTex.has(dressed) ? plain : dressed;
   }
   refreshBodyFrame() { // khung đứng yên của tạo hình đang mặc (sau đổi V / hết cast / hết nộ)
@@ -805,12 +807,12 @@ class WorldScene extends Phaser.Scene {
     else if (sitting) this.animator.play(body, still, 'sit', now, way);
     else if (!moving || c.mountArt || c.sword.visible) this.animator.play(body, still, 'idle', now + player.name.length * 170, way);
     else if (isMe && this.outfit.kind === 'donghua') this.animator.play(body, look, 'walk', now, way);
-    else { const prefix = look.replace(/-(down|left|right|up)-0$/, ''); this.applyTexture(body, `${prefix}-${dir}-${walkFrame(plainFrame(prefix), dir, Math.floor(now / 120) % 4)}`, FIGURE_SCALE); }
+    else { const prefix = look.replace(/-(down|left|right|up)-0$/, ''); this.applyTexture(body, `${prefix}-${dir}-${Math.floor(now / 120) % 4}`, FIGURE_SCALE); }
   }
   /** What is worn around the body: wings, ground circle, treasure and footprints. The same for every player on the map. */
   adorn(c: any, player: any, isMe: boolean, now: number) {
     if (c.look !== player.look) {
-      const dressed = () => figureCode(c.look ?? '', player.gender, player.weapon), old = dressed(); c.look = player.look; c.worn = itemsOf(player.look); c.rare = isRare(parseLook(player.look)); c.wingsAt = '';
+      const dressed = () => figureCode(c.look ?? '', player.weapon), old = dressed(); c.look = player.look; c.worn = itemsOf(player.look); c.rare = isRare(parseLook(player.look)); c.wingsAt = '';
       const { canh, quang, bao } = c.worn;
       for (const w of c.wings) w.setVisible(!!canh).setTint(canh?.tint ?? 0xffffff);
       c.ring.setVisible(!!quang).setTint(quang?.tint ?? 0xffffff); c.aura.setVisible(!quang);
@@ -1295,7 +1297,7 @@ class WorldScene extends Phaser.Scene {
       };
       (c as any).animate = animate; callbacks.onChange(player, animate);
     });
-    callbacks.onRemove('players', (p: any, id: any) => { const c: any = this.sprites.get(id); c?.label.destroy(); c?.destroy(); this.sprites.delete(id); this.unsew(figureCode(c?.look ?? '', p.gender, p.weapon)); });
+    callbacks.onRemove('players', (p: any, id: any) => { const c: any = this.sprites.get(id); c?.label.destroy(); c?.destroy(); this.sprites.delete(id); this.unsew(figureCode(c?.look ?? '', p.weapon)); });
   }
   rageUntil = 0; dragonImg?: Phaser.GameObjects.Image;
   rageMode() {

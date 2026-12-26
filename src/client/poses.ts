@@ -33,11 +33,6 @@ export const CLIPS: Record<Pose, Clip> = {
 
 /** Frames drawn by hand, cut from design/mau-hanh-dong.png by design/chuan-hoa-sprite.py. */
 export const DRAWN: readonly [RegExp, Partial<Record<Pose, Frame[]>>][] = [
-  [/^char-(down|left|right|up)-\d$/, {
-    hurt: [{ art: 'char-hurt-0', shape: {} }, { art: 'char-hurt-1', shape: {} }, { art: 'char-hurt-2', shape: {} }],
-    death: [{ art: 'char-death-0', shape: {} }, { art: 'char-death-1', shape: {} }, { art: 'char-death-2', shape: {} },
-      { art: 'char-death-2', shape: { gone: 0.25 } }, { art: 'char-death-2', shape: { gone: 0.5 } }, { art: 'char-death-2', shape: { gone: 0.76 } }],
-  }],
   [/^mob-fox$/, {
     walk: [{ shape: { step: 0.11, lean: 0.02 } }, { art: 'mob-fox-run', shape: { sy: 1.03, lean: 0.03 } }, { art: 'mob-fox-run', shape: { step: -0.11, lean: 0.02 } }, { shape: { sy: 1.03, lean: 0.03 } }],
     attack: [{ shape: { sy: 0.94, lean: -0.05 } }, { art: 'mob-fox-attack-0', shape: {} }, { art: 'mob-fox-attack-1', shape: {} }, { art: 'mob-fox-attack-1', shape: { sy: 0.98 } }],
@@ -52,7 +47,7 @@ export function frameFor(art: string, pose: Pose, i: number): Frame {
   return frames[Math.max(0, Math.min(Math.trunc(i) || 0, frames.length - 1))] ?? { shape: {} };
 }
 /** Drawn figures seen from the side, and the way they face. Everyone else looks at the player and is never mirrored. */
-const FACING: [RegExp, 1 | -1][] = [[/^mob-fox$/, 1], [/^mob-rabbit$/, 1], [/^char-(hurt|death)-/, 1], [/^boss2-[56]$/, -1]];
+const FACING: [RegExp, 1 | -1][] = [[/^mob-fox$/, 1], [/^mob-rabbit$/, 1], [/^boss2-[56]$/, -1]];
 export const facing = (art: string): 1 | -1 | 0 => FACING.find(([re]) => re.test(art))?.[1] ?? 0;
 
 /** Bosses play every pose this many times slower than ordinary figures. */
