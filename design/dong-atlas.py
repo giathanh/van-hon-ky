@@ -51,6 +51,12 @@ def without_purple_shadow(px):
         spot = px[lab == i][:, :3].astype(float)
         if len(spot) > 30 and (np.abs(spot - np.median(spot, 0)).max(1) < 16).mean() > .5: px[lab == i, 3] = 0
 
+def without_pink_thread(px):
+    """A fishing line is a pixel or two wide, so all of it mixed with the key colour and clean() finds no clean pixel inside it. Green is what magenta lacks: it gives the grey back."""
+    solid = px[..., 3] > 40; thin = solid & ~nd.binary_opening(solid, np.ones((5, 5)))
+    r, g, b = (px[..., i].astype(int) for i in range(3)); mixed = thin & (np.minimum(r, b) - g > 8)
+    px[mixed, 0] = px[mixed, 2] = px[mixed, 1]
+
 def prepared(key):
     file, ready = art(key); im = Image.open(file).convert('RGBA')
     if ready: return im
@@ -62,7 +68,10 @@ def prepared(key):
     if FIGURE.match(key):
         hoa.MOBS.append(key)  # build() then clears the backdrop left between legs and wings too
         return hoa.build([key])[0]
-    if key.startswith('cast'): return Image.fromarray(hoa.clean(px))
+    if key.startswith('cast'):
+        px = hoa.clean(px)
+        if '-life-' in key: without_pink_thread(px)  # only there: spells in the other poses are violet on purpose
+        return Image.fromarray(px)
     if re.match('rage|black', key): return im
     if SCENERY.match(key):
         drop_slivers(px); without_crumbs(px)

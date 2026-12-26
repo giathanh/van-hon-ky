@@ -2,6 +2,6 @@
 # Change these three lines together when a new asset release is published; the
 # CI cache key and the stamp in public/assets/.release follow them, so no
 # machine keeps using the old assets.
-ASSET_REPO=ntrhieu98/mmorpg2d-tu-tien
-ASSET_TAG=v0.2.1-assets
-ASSET_SHA256=f4f5d829c5024c5b6fe531a867a0ddd9550c12d65b354e1697e72d37d2222778
+ASSET_REPO=ntrhieu98/van-hon-van-dao-story-catalog
+ASSET_TAG=v0.1.1-assets
+ASSET_SHA256=581f270824d498b8d7049dac48cc7b00cc0e41d0e199c692f21671ec2af54851
