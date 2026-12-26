@@ -52,6 +52,7 @@ pnpm run art:write      # như trên và tạo lại son-thon, quai, lop, trang-
 | `src/client/hud.ts`, `hud.css`, `index.html` | HUD bằng HTML/CSS đặt trên canvas |
 | `src/client/giao-dien/`, `skill-icons.ts` | Khung gỗ, khung boss và 42 icon chiêu, sinh bằng `design/giao-dien.py` |
 | `src/client/hud-fold.ts` | Trạng thái thu nhỏ của avatar, bảng nhiệm vụ, nhóm nút chiêu: đọc, lưu trên máy người chơi (luật thuần, `test/hud-fold.test.mjs`) |
+| `src/client/fullscreen.ts` | Toàn màn hình trên điện thoại: tự bật khi vào game, nút Phóng to/Thu nhỏ trong cụm nút (`test/fullscreen.test.mjs`) |
 | `src/client/map-sketch.ts` | Vẽ tay bản đồ nhỏ và bản đồ lớn từ cảnh vật thật, kèm ký hiệu và chú giải |
 | `src/client/village.json` | Bố cục vẽ tay của Sơn Thôn (kiểm tra tự động bởi `test/village.test.mjs`) |
 | `src/client/son-thon/`, `repo-art.ts` | Art của bản đồ đầu, nằm trong git và được ưu tiên hơn file cùng tên trong `public/assets`; sinh bằng `design/dung-son-thon.py` và `design/chuan-hoa-sprite.py` |
@@ -125,7 +126,7 @@ pnpm run art:write      # như trên và tạo lại son-thon, quai, lop, trang-
 - Thời trang không được đụng chỉ số. Đổi khung đi của `char`/`charf` thì chạy lại `design/tach-lop.py` để bản đồ lớp khớp từng điểm ảnh.
 - Chiêu 4 (`rageMode`) không được phủ tối hoặc đặt chân dung lớn che giữa màn hình trong lúc boss đánh.
 - Cửa sổ nhỏ dùng chuột (`@media(max-width:1000px),(max-height:560px)`): `#system` phải chừa khoảng trống phía dưới (`calc(100vh - 108px)` / `100dvh`) để không che hàng nút chiêu `.chieu`. Trên cảm ứng (`pointer: coarse`) `#system` chiếm toàn màn hình, cách mép 8px.
-- Điện thoại chơi ngang: cầm dọc chỉ hiện `#rotate`; bố cục ngang thấp (từ 667×375) nằm trong một khối `@media(pointer:coarse) and (orientation:landscape) and (max-height:560px)` của `hud.css`.
+- Điện thoại chơi ngang: cầm dọc chỉ hiện `#rotate`; bố cục ngang thấp (từ 667×375, và 798×275 khi còn thanh địa chỉ) nằm trong khối `@media(pointer:coarse) and (orientation:landscape) and (max-height:560px)` của `hud.css`, kèm hai khối nhỏ cho khung chat theo chiều cao (từ 340px và dưới 340px). Chat bên trái, chiêu ở giữa, cụm nút bên phải.
 - Khi đổi tên quái trong `src/server/world.ts`, giữ khớp sprite mapping ở `src/client/monster-tex.ts` và chạy `test/monster-tex.test.mjs`.
 
 ## Quy ước Git: Commit & Branch
