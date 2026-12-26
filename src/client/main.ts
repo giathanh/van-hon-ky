@@ -15,7 +15,7 @@ import { bodyPlan, castFrameAllowed, needsRepaint } from './pose-guard';
 import { Animator, GOLD, type Act, type Chore } from './animator';
 import { BOSS_SLOW, clipMs, type Pose } from './poses';
 import { composeFrame } from './dressing';
-import { dressedKey, plainFrame, readDressed, wingsFor, type Dir } from './wardrobe';
+import { dressedKey, plainFrame, readDressed, treasureFor, wingsFor, type Dir } from './wardrobe';
 import { figureCode, isRare, itemsOf, parseLook } from '../server/fashion-rules';
 import { WorldLighting, type Actor, type Pond } from './lighting';
 import { SEASON_DRIFT } from './daylight';
@@ -815,10 +815,11 @@ class WorldScene extends Phaser.Scene {
       for (const w of c.wings) w.setVisible(!!canh).setTint(canh?.tint ?? 0xffffff);
       c.ring.setVisible(!!quang).setTint(quang?.tint ?? 0xffffff); c.aura.setVisible(!quang);
       this.applyTexture(c.orb, bao?.art ?? 'artifact-orb');
-      if (bao) this.ensureTexture(bao.art!, () => { if (c.active && c.look === player.look) c.orb.setScale(34 / c.orb.height); }); else c.orb.setScale(1);
+      if (bao) this.ensureTexture(bao.art!, () => { if (c.active && c.look === player.look) c.orb.setScale(treasureFor('down').h / c.orb.height); }); else c.orb.setScale(1);
       if (old !== dressed()) this.unsew(old);
     }
     const own = isMe && this.outfit.kind !== 'default', dead = player.hp <= 0, dir: Dir = c.figure.dir || 'down', still = this.reducedMotion.matches;
+    c.orb.x = treasureFor(dir).x;
     if (c.worn.canh) {
       const show = !dead && !own && !(isMe && now < this.rageUntil), { front, wings } = wingsFor(dir);
       if (c.wingsAt !== dir) {
@@ -1269,13 +1270,13 @@ class WorldScene extends Phaser.Scene {
       const body = this.lazyImg(0, 0, this.lookOf(player, isMe)).setScale(FIGURE_SCALE);
       const label = this.add.text(0, -42, player.name, { ...TYPE, fontSize: '17px', color: '#fff', stroke: '#10241a', strokeThickness: 3 }).setOrigin(0.5);
       const aura = this.lazyImg(0, 34, 'aura');
-      const orb = this.lazyImg(30, -18, 'artifact-orb');
+      const floating = treasureFor('down'), orb = this.lazyImg(floating.x, floating.y + 4, 'artifact-orb');
       const ring = this.lazyImg(0, FOOT, 'trang-suc/phap-tran').setScale(0.34).setVisible(false), wings = [0, 1].map(() => this.add.image(0, 0, '__clear').setVisible(false));
       const mount = this.add.image(0, 0, '__clear').setVisible(false), sword = this.lazyImg(0, FOOT, 'fx-sword').setScale(0.42).setVisible(false);
       const c = this.add.container(player.x, player.y, [aura, ring, sword, ...wings, body, mount, orb]).setDepth(5); // the rider sits behind the mount's head
       Object.assign(c, { figure: body, mount, sword, aura, ring, wings, orb, look: '', worn: {}, lift: 0, bob: 0, lastHp: player.hp, deadAt: 0 });
       label.setDepth(TAG_DEPTH); (c as any).label = label; // apart from the body, so the night does not darken it
-      this.tweens.add({ targets: orb, y: -26, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      this.tweens.add({ targets: orb, y: floating.y - 4, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
       this.tweens.add({ targets: aura, alpha: 0.45, scaleX: 1.12, duration: 1100, yoyo: true, repeat: -1 });
       this.sprites.set(id, c);
       if (isMe) this.cameras.main.startFollow(c, true, 0.08, 0.08);

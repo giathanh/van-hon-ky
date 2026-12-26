@@ -2,7 +2,7 @@
 import { figureCode, heldWeapon, itemsOf, isRare, parseLook } from '../server/fashion-rules';
 import { FIGURE_SCALE, FOOT } from './fx';
 import { artUrl } from './repo-art';
-import { CROWN_SPOT, FIST, HELD, LAYER, WEAPON_SPOT, dress, dressedKey, readDressed, wingsFor, type Dir, type Held, type Spot } from './wardrobe';
+import { CROWN_SPOT, FIST, HELD, LAYER, WEAPON_SPOT, dress, dressedKey, readDressed, treasureFor, wingsFor, type Dir, type Held, type Spot } from './wardrobe';
 
 const pictures = new Map<string, Promise<HTMLImageElement>>();
 const picture = (key: string) => {
@@ -80,6 +80,6 @@ export async function drawDoll(canvas: HTMLCanvasElement, gender: string, weapon
   if (!front) spread();
   const w = figure.width * FIGURE_SCALE, h = figure.height * FIGURE_SCALE; ctx.drawImage(figure, -w / 2, -h / 2, w, h);
   if (front) spread();
-  if (treasure) { const high = 34, wide = high * treasure.width / treasure.height; ctx.drawImage(treasure, 32 - wide / 2, -24 - high / 2, wide, high); }
+  if (treasure) { const { x, y, h: high } = treasureFor(dir), wide = high * treasure.width / treasure.height; ctx.drawImage(treasure, x - wide / 2, y - high / 2, wide, high); }
 }
 export const rareLook = (code: string) => isRare(parseLook(code));

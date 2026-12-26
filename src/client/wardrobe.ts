@@ -109,14 +109,20 @@ export const CROWN_SPOT: Record<'char' | 'charf', Record<Dir, Spot>> = {
     right: { x: 0.5, y: 0.05, h: 0.12, angle: 0, flip: true, under: false }, up: { x: 0.5, y: 0.05, h: 0.12, angle: 0, flip: true, under: false },
   },
 };
-/** Wings in map pixels from the figure's centre. `side` picks the drawing: 1 opens to the right. */
+/** Height of a standing figure on the map, hair to feet, without crown or weapon. Accessories are sized against it. */
+export const BODY_HIGH = 80;
+/** Wings in map pixels from the figure's centre. `side` picks the drawing: 1 opens to the right. Even at the widest beat they stay under 60% of BODY_HIGH. */
 export type WingSpot = { side: 1 | -1; x: number; y: number; w: number; h: number; angle: number };
 export function wingsFor(dir: Dir): { front: boolean; wings: WingSpot[] } {
   if (dir === 'left' || dir === 'right') { // seen from the side both wings open away from the face
     const s = dir === 'left' ? 1 : -1;
-    return { front: false, wings: [{ side: s as 1 | -1, x: 4 * s, y: -4, w: 34, h: 76, angle: 26 * s }, { side: s as 1 | -1, x: 8 * s, y: -2, w: 30, h: 66, angle: 48 * s }] };
+    return { front: false, wings: [{ side: s as 1 | -1, x: 4 * s, y: -8, w: 18, h: 38, angle: 26 * s }, { side: s as 1 | -1, x: 7 * s, y: -8, w: 15, h: 32, angle: 48 * s }] };
   }
-  return { front: dir === 'up', wings: [{ side: -1, x: -5, y: -4, w: 38, h: 76, angle: 0 }, { side: 1, x: 5, y: -4, w: 38, h: 76, angle: 0 }] };
+  return { front: dir === 'up', wings: [{ side: -1, x: -5, y: -7, w: 22, h: 44, angle: 0 }, { side: 1, x: 5, y: -7, w: 22, h: 44, angle: 0 }] };
+}
+/** The floating treasure: centre in map pixels from the figure's centre, and height. It keeps to the side away from the weapon hand (FIST), clear of the sleeves, so it never covers face or weapon. */
+export function treasureFor(dir: Dir): { x: number; y: number; h: number } {
+  return { x: 36 * -FIST.char[dir].side, y: -22, h: 17 };
 }
 
 /** Texture key of a dressed frame: the body slots, then the key of the plain frame. */
