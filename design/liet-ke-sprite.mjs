@@ -15,7 +15,7 @@ const FORMS = [['lamnghich', 'lamnghich'], ['uyennhi', 'uyennhi'], ['namcung', '
 const FOX = ['mob-fox-run', 'mob-fox-attack-0', 'mob-fox-attack-1'];
 
 // `chung` loads before the game starts and never leaves: whoever the player meets on every map.
-const chung = [...walk('char'), ...walk('charf'), ...range('char-hurt', 3), ...range('char-death', 3), 'portal', 'ui2-0', 'herbs', 'furnace'];
+const chung = [...walk('char'), ...walk('charf'), 'portal', 'ui2-0', 'herbs', 'furnace'];
 const groups = {
   chung,
   chieu: ['fx-formation', 'fx-slash', 'fx-sword', 'fx-pillar', 'fx-heal', 'fx-seal', 'fx-lightning', 'fx-ice', ...Object.values(HIT_FX).flatMap((x) => Object.values(x))],

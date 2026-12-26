@@ -150,7 +150,7 @@ export class VillageView {
   }
   /** A disciple of the sect on patrol: seen from the side, feet on the blade, the point of the sword leading. */
   private rider(now: number) {
-    const way = Math.random() < 0.5 ? 1 : -1, y0 = 200 + Math.random() * 500, art = `${Math.random() < 0.5 ? 'char' : 'charf'}-${way > 0 ? 'right' : 'left'}-0`;
+    const way = Math.random() < 0.5 ? 1 : -1, y0 = 200 + Math.random() * 500, art = `${Math.random() < 0.5 ? 'char' : 'charf'}-${way > 0 ? 'right' : 'left'}-1`;
     // The art points up and to the left (150 degrees); the shift puts the middle of the blade, not the hilt, under the feet.
     const sword = this.scene.lazyImg(-way * 11, -9, 'fx-sword').setScale(0.46).setFlipX(way > 0).setAngle(way * 30);
     const body = this.scene.lazyImg(0, -36, art).setScale(0.3);

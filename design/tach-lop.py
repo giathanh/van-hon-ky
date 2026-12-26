@@ -1,6 +1,6 @@
 """Fashion layers (issue #54).
 1. src/client/lop/<frame>.png: which layer every pixel of a default walk frame belongs to
-   (40 hair, 80 robe, 120 belt, 160 boots, 200 weapon over the body, 220 weapon over empty ground, 240 skin, 0 left alone). Same canvas as the frame, so nothing can jump.
+   (40 hair, 80 robe, 120 belt, 160 boots, 240 skin, 0 left alone). Same canvas as the frame, so nothing can jump.
 2. src/client/trang-suc/*.webp: loose pieces cut from the user's sheet (design/mau-thoi-trang.webp)."""
 import pathlib
 
@@ -10,33 +10,54 @@ from scipy import ndimage
 
 HERE = pathlib.Path(__file__).resolve().parent
 CLIENT = HERE.parent / 'src/client'
-HAIR, ROBE, BELT, BOOTS, WEAPON, LOOSE, SKIN = 40, 80, 120, 160, 200, 220, 240
+HAIR, ROBE, BELT, BOOTS, SKIN = 40, 80, 120, 160, 240
+INK = (38, 24, 32)  # the outline stays as drawn
 
-# Areas on the 178x246 (male) and 192x246 (female) canvas. The four steps of a direction share them.
-# `weapon` is the drawn weapon, `behind` the part of it that has the body behind it.
-AREAS = {
-    'char-down': dict(hair=[(38, 4, 112, 60), (38, 50, 66, 96)], belt=[(66, 99, 112, 121), (96, 118, 114, 160)], boots=218, weapon=[],
-                      face=[(76, 34, 104, 62)], hand=[(44, 128, 62, 148), (114, 126, 130, 150)]),
-    'char-left': dict(hair=[(52, 8, 145, 110)], belt=[(54, 101, 76, 126)], boots=218, weapon=[[(110, 24), (136, 24), (136, 70), (116, 68), (104, 66), (99, 52)], [(94, 78), (104, 78), (104, 90), (94, 90)],
-                              [(4, 194), (4, 176), (56, 130), (53, 150), (46, 166), (22, 194)], [(116, 142), (128, 142), (166, 180), (164, 194), (148, 192), (122, 160)], [(136, 152), (168, 152), (168, 176), (146, 176)]],
-                      behind=[[(94, 48), (108, 52), (116, 68), (116, 92), (90, 92)]],
-                      face=[(56, 34, 82, 64)], hand=[(66, 136, 84, 156)]),
-    'char-right': dict(hair=[(34, 8, 126, 110)], belt=[(104, 101, 124, 126)], boots=218, weapon=[[(76, 78), (88, 78), (88, 102), (76, 102)], [(16, 194), (18, 176), (36, 162), (58, 160), (57, 168), (47, 178), (36, 191), (24, 194)]],
-                       behind=[[(76, 78), (88, 78), (88, 102), (76, 102)]],
-                       face=[(98, 34, 126, 64)], hand=[(98, 136, 114, 158)]),
-    'char-up': dict(hair=[(38, 4, 112, 118)], belt=[(68, 101, 114, 128)], boots=212, weapon=[[(104, 46), (112, 46), (120, 20), (138, 20), (144, 40), (144, 74), (126, 74), (120, 62), (115, 74), (107, 90), (90, 114), (76, 138), (68, 154), (62, 170), (52, 177), (42, 174), (44, 160), (54, 146), (66, 127), (78, 109), (87, 94), (93, 80), (99, 70), (99, 50)]],
-                    behind=[[(99, 44), (104, 62), (122, 64), (122, 90), (60, 180), (38, 180), (38, 150)]],
-                    face=[], hand=[(130, 138, 146, 156)]),
-    'charf-down': dict(hair=[(24, 4, 156, 150)], belt=[(76, 101, 114, 122)], boots=218, weapon=[[(4, 118), (30, 118), (38, 128), (52, 128), (51, 184), (4, 184)]],
-                       behind=[[(52, 126), (52, 184), (25, 184), (34, 170), (43, 154), (46, 140)]],
-                       face=[(80, 40, 110, 66)], hand=[(38, 124, 54, 146), (132, 128, 152, 150)]),
-    'charf-left': dict(hair=[(48, 4, 172, 168)], belt=[(56, 101, 80, 122)], boots=222, weapon=[[(4, 118), (34, 118), (42, 126), (52, 126), (50, 184), (4, 184)]],
-                       behind=[[(49, 124), (54, 124), (54, 186), (47, 186)]],
-                       face=[(58, 36, 82, 70)], hand=[(44, 126, 56, 144), (72, 144, 86, 160)]),
-    'charf-right': dict(hair=[(14, 4, 136, 168)], belt=[(108, 101, 128, 122)], boots=222, weapon=[[(126, 90), (186, 90), (186, 174), (164, 174), (160, 143), (124, 143)]],
-                        behind=[[(120, 88), (128, 88), (131, 112), (131, 134), (137, 137), (137, 146), (120, 146)]],
-                        face=[(108, 36, 134, 70)], hand=[(126, 122, 146, 140)]),
-    'charf-up': dict(hair=[(26, 4, 124, 168)], belt=[(94, 101, 118, 122)], boots=222, weapon=[], face=[], hand=[]),
+# Boxes (x0, y0, x1, y1) on the canvas of the walk frames, where colour alone cannot tell two things apart.
+# His belt has the same shadows as his hair. Her skin has the colours of her gown.
+BELT_AT = {'char-down': (62, 98, 112, 122), 'char-left': (52, 98, 92, 126), 'char-right': (88, 98, 130, 126), 'char-up': (0, 0, 0, 0),
+           'charf-down': (74, 78, 120, 101), 'charf-left': (56, 102, 89, 125), 'charf-right': (104, 103, 137, 126), 'charf-up': (84, 100, 110, 132)}
+FACE = {'charf-down': (80, 30, 108, 62), 'charf-left': (58, 42, 82, 72), 'charf-right': (110, 40, 130, 72), 'charf-up': (0, 0, 0, 0)}
+# Her hands in each frame: centre and radii.
+HANDS = {
+    'charf-down-0': [(54, 118, 5, 8), (134, 118, 8, 9)], 'charf-down-1': [(56, 120, 6, 8), (131, 119, 5, 9)], 'charf-down-2': [(55, 116, 8, 9), (134, 118, 5, 7)], 'charf-down-3': [(55, 120, 6, 8), (131, 119, 5, 9)],
+    'charf-left-0': [(44, 139, 5, 7), (105, 143, 6, 9)], 'charf-left-1': [(45, 138, 5, 7), (104, 143, 6, 9)], 'charf-left-2': [(46, 138, 5, 7), (108, 143, 6, 9)], 'charf-left-3': [(45, 138, 5, 7), (106, 143, 6, 9)],
+    'charf-right-0': [(148, 138, 5, 7), (84, 146, 7, 8)], 'charf-right-1': [(145, 138, 5, 7), (84, 146, 7, 8)], 'charf-right-2': [(148, 138, 5, 7), (82, 146, 7, 8)], 'charf-right-3': [(142, 138, 5, 7), (84, 146, 7, 8)],
+    'charf-up-0': [(152, 142, 5, 9), (50, 142, 4, 8)], 'charf-up-1': [(146, 142, 5, 9), (51, 142, 4, 8)], 'charf-up-2': [(150, 142, 5, 9), (52, 142, 4, 8)], 'charf-up-3': [(147, 142, 5, 9), (52, 142, 4, 8)],
+}
+# Flower, pins and hair ribbons stay as drawn.
+PINS_AT = {'charf-down': [(0, 0, 192, 60)], 'charf-left': [(0, 0, 192, 72), (108, 0, 192, 94)], 'charf-right': [(0, 0, 192, 72), (0, 0, 84, 108)], 'charf-up': [(0, 0, 192, 72), (0, 0, 70, 98), (122, 0, 192, 98)]}
+# Her shoes in each frame. What is below her skirt and not a shoe is a leg.
+BACK_L, BACK_R = [(116, 230), (122, 226), (128, 232), (140, 214), (138, 206), (150, 210), (150, 226), (136, 246), (116, 246)], [(36, 212), (50, 209), (57, 222), (62, 232), (72, 224), (72, 246), (55, 246), (36, 230)]
+FRONT_L, FRONT_R = [(8, 214), (24, 213), (28, 226), (44, 229), (50, 230), (48, 246), (8, 246)], [(141, 230), (155, 229), (164, 222), (164, 212), (176, 214), (186, 224), (178, 242), (150, 246), (141, 246)]
+UP_L, UP_R = [(33, 220), (46, 209), (54, 222), (58, 230), (69, 228), (69, 246), (45, 246), (33, 232)], [(131, 231), (142, 232), (154, 226), (152, 216), (164, 218), (169, 232), (158, 246), (131, 246)]
+SHOES = {
+    'charf-down-0': [[(70, 186), (80, 186), (92, 198), (100, 213), (108, 225), (106, 246), (85, 246), (74, 228), (60, 212), (60, 196)], [(96, 178), (118, 178), (118, 194), (96, 194)]],
+    'charf-down-1': [[(78, 216), (85, 219), (86, 231), (95, 231), (97, 219), (104, 218), (104, 246), (77, 246)], [(97, 176), (117, 172), (117, 192), (97, 192)]],
+    'charf-down-2': [[(119, 186), (125, 200), (124, 213), (112, 228), (105, 246), (80, 246), (80, 226), (87, 212), (95, 203), (108, 190)], [(68, 179), (88, 179), (88, 194), (68, 194)]],
+    'charf-down-3': [[(85, 218), (92, 219), (93, 231), (103, 231), (104, 219), (112, 217), (112, 246), (85, 246)], [(72, 172), (92, 176), (92, 192), (72, 192)]],
+    'charf-left-0': [FRONT_L, BACK_L], 'charf-left-2': [FRONT_L, BACK_L],
+    'charf-left-1': [[(66, 230), (76, 224), (80, 232), (90, 226), (96, 228), (104, 206), (118, 203), (120, 216), (108, 236), (100, 246), (66, 246)]],
+    'charf-left-3': [[(65, 232), (74, 220), (82, 232), (92, 226), (95, 218), (100, 212), (112, 222), (106, 234), (94, 246), (65, 246)]],
+    'charf-right-0': [BACK_R, FRONT_R], 'charf-right-2': [BACK_R, FRONT_R],
+    'charf-right-1': [[(73, 206), (84, 204), (90, 220), (98, 228), (108, 232), (113, 222), (122, 224), (130, 234), (128, 246), (95, 246), (74, 222)]],
+    'charf-right-3': [[(76, 214), (88, 210), (92, 228), (102, 233), (110, 226), (122, 230), (122, 246), (92, 246), (78, 228)]],
+    'charf-up-0': [UP_L, UP_R], 'charf-up-2': [UP_L, UP_R],
+    'charf-up-1': [[(81, 214), (90, 221), (100, 221), (110, 222), (108, 246), (86, 246)]], 'charf-up-3': [[(80, 222), (112, 222), (112, 246), (80, 246)]],
+}
+LEG_BL, LEG_FL = [(107, 204), (121, 193), (134, 203), (142, 214), (130, 236), (116, 232)], [(46, 183), (62, 189), (62, 200), (50, 234), (26, 234), (36, 215)]
+LEG_BR, LEG_FR = [(64, 199), (82, 207), (72, 236), (50, 220)], [(127, 187), (141, 176), (147, 196), (166, 222), (156, 236), (142, 232)]
+LEG_UL, LEG_UR = [(64, 191), (79, 198), (66, 236), (52, 220)], [(123, 198), (139, 188), (146, 205), (156, 236), (138, 236)]
+LEGS = {
+    'charf-down-0': [[(76, 155), (95, 155), (98, 230), (76, 200)], [(98, 170), (113, 170), (113, 180), (98, 180)]],
+    'charf-down-1': [[(75, 157), (96, 157), (98, 240), (84, 240)], [(97, 157), (112, 157), (114, 178), (97, 178)]],
+    'charf-down-2': [[(92, 155), (113, 155), (112, 200), (90, 230)], [(75, 170), (90, 170), (90, 180), (75, 180)]],
+    'charf-down-3': [[(94, 157), (113, 157), (104, 240), (92, 240)], [(77, 157), (93, 157), (93, 178), (75, 178)]],
+    'charf-left-0': [LEG_FL, LEG_BL], 'charf-left-2': [LEG_FL, LEG_BL], 'charf-right-0': [LEG_BR, LEG_FR], 'charf-right-2': [LEG_BR, LEG_FR],
+    'charf-left-1': [[(76, 201), (92, 198), (99, 205), (108, 206), (108, 236), (74, 236)]], 'charf-left-3': [[(78, 202), (94, 200), (102, 212), (100, 236), (74, 236)]],
+    'charf-right-1': [[(94, 206), (104, 197), (127, 187), (124, 200), (112, 236), (90, 232)]], 'charf-right-3': [[(93, 205), (106, 191), (122, 185), (119, 198), (110, 236), (90, 232)]],
+    'charf-up-0': [LEG_UL, LEG_UR], 'charf-up-2': [LEG_UL, LEG_UR],
+    'charf-up-1': [[(85, 204), (110, 204), (110, 226), (84, 226)]], 'charf-up-3': [[(85, 204), (110, 204), (110, 226), (84, 226)]],
 }
 
 
@@ -54,50 +75,38 @@ def polygons(shape, areas):
     return np.asarray(m).astype(bool)
 
 
+def big(mask, least):
+    """Without groups of fewer than `least` pixels."""
+    lab, n = ndimage.label(mask, np.ones((3, 3)))
+    return np.isin(lab, 1 + np.flatnonzero(ndimage.sum(mask, lab, range(1, n + 1)) >= least)) if n else mask
+
+
 def layers(frame, kind):
+    """The garments differ in colour: his robe is white, sash and boots navy; hers is cream and coral over bare legs."""
     a = np.asarray(Image.open(CLIENT / 'son-thon' / f'{frame}.png').convert('RGBA')).astype(int)
-    r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
-    lum, shape, area = (r * 3 + g * 6 + b) / 10, al.shape, AREAS[kind]
-    yy = np.arange(shape[0])[:, None].repeat(shape[1], 1)
-    out = np.where(al > 40, ROBE, 0)
-    skin = (r > 150) & (r - b > 28) & (g > b + 6) & (r - g > 12) & (r - g < 95)
-    hair = boxes(shape, area['hair']) & (lum < (88 if kind.startswith('char-') else 72)) & (b < 120)
-    hair = ndimage.binary_opening(hair, np.ones((2, 2))) | (hair & ndimage.binary_dilation(ndimage.binary_opening(hair, np.ones((3, 3))), iterations=2))
-    lab, n = ndimage.label(hair)
-    if n:
-        size = ndimage.sum(hair, lab, range(1, n + 1))
-        hair = np.isin(lab, [i + 1 for i in range(n) if size[i] > 60])
-    belt = boxes(shape, area['belt'])
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]; drawn = (a[..., 3] > 40) & (a[..., :3] != INK).any(axis=2)
+    lum = (r * 3 + g * 6 + b) / 10; yy = np.arange(len(a))[:, None]; red = (r - g) / np.maximum(r, 1); warm = (r - b) / np.maximum(r, 1)
+    out = np.where(drawn, ROBE, 0); shape = out.shape; belt = boxes(shape, [BELT_AT[kind]])
+    skin = drawn & (r > 150) & (warm > .19) & (warm < .56) & (red > .06) & (red < .27)
     if kind.startswith('char-'):
-        belt &= ((b - r > 30) & (lum < 150)) | ((r - b > 25) & (g > b + 10)) | (lum < 105)
+        navy = drawn & (b - r > 24) & (lum < 125) & (yy > 95) & (yy < (168 if kind == 'char-down' else 190))  # lower down it is the shadow between the legs
+        out[drawn & (yy < 60)] = 0  # crown and tassels
+        out[big(navy | belt & (lum < 105), 40)] = BELT
+        out[big(drawn & (lum < 105) & ~navy & ~belt & (yy < 140), 60)] = HAIR
+        lab, _ = ndimage.label(drawn & ((yy >= 218) | (yy >= 192) & (lum < 130)))  # shadows in the hem do not reach the ground
+        out[np.isin(lab, np.setdiff1d(lab[225:], 0))] = BOOTS
+        if kind == 'char-up':  # only the edge of the hand shows
+            skin |= drawn & boxes(shape, [(132, 134, 148, 152)]) & (warm > .2)
+        out[big(skin, 12)] = SKIN
     else:
-        belt &= (r - g > 45) & (r > 120)
-    boots = (yy >= area['boots']) & (al > 40)
-    boots &= (lum < 120) | (yy > 228) if kind.startswith('char-') else (yy > 224)
-    ornament = np.zeros(shape, bool)
-    if not kind.startswith('char-'):  # the flower and its pins stay as drawn
-        top = np.zeros(shape, bool); top[:80] = True
-        ornament = top & (lum > 90) & ndimage.binary_dilation(hair, iterations=9) & ~boxes(shape, area['face'])
-    out[ornament] = 0
-    out[hair & (al > 40)] = HAIR
-    if kind.startswith('char-'):  # crown and pin above the hairline
-        out[(yy < 32) & (lum >= 88) & (al > 40)] = 0
-    out[belt & (al > 40)] = BELT
-    out[boots] = BOOTS
-    held = polygons(shape, area['weapon']) & (al > 40)
-    if kind == 'char-left':  # hair in front of the hilt; the end of the ribbon hangs on the scabbard and goes with it
-        held &= ~(hair & (yy > 66))
-    if kind == 'char-right':  # sleeve and ribbon are pale
-        held &= (lum < 150) | (r - b > 40) | (yy > 168)
-    out[held] = LOOSE
-    out[held & polygons(shape, area.get('behind', []))] = WEAPON
-    if held.any():  # scraps that only the weapon joined to the body
-        lab, n = ndimage.label((al > 40) & (out != LOOSE), np.ones((3, 3)))
-        size = ndimage.sum(lab > 0, lab, range(1, n + 1))
-        out[np.isin(lab, [i + 1 for i in range(n) if size[i] < 90]) & ndimage.binary_dilation(out == LOOSE, iterations=12)] = LOOSE
-    if not kind.startswith('char-'):  # the ribs of the fan are as brown as a hand in shadow
-        skin &= (r > 200) | boxes(shape, area['face'])
-    out[skin & boxes(shape, area['face'] + area['hand'])] = SKIN
+        out[boxes(shape, PINS_AT[kind]) & drawn] = 0
+        out[belt & drawn & (red > .24)] = BELT
+        out[big(drawn & (lum < 80) & (yy < 168), 60)] = HAIR
+        out[skin & boxes(shape, [FACE[kind]])] = SKIN
+        for cx, cy, rx, ry in HANDS[frame]:
+            out[drawn & (((np.arange(shape[1]) - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 <= 1) & (warm > .19) & (red < .33)] = SKIN
+        out[drawn & polygons(shape, LEGS[frame]) & (warm > .17)] = SKIN
+        out[drawn & polygons(shape, SHOES[frame])] = BOOTS
     return out.astype('uint8')
 
 
@@ -148,7 +157,7 @@ def treasure(source, name, height=96):
 
 if __name__ == '__main__':
     (CLIENT / 'lop').mkdir(exist_ok=True); (CLIENT / 'trang-suc').mkdir(exist_ok=True)
-    for kind in AREAS:
+    for kind in (f'{who}-{way}' for who in ('char', 'charf') for way in ('down', 'left', 'right', 'up')):
         for i in range(4):
             Image.fromarray(layers(f'{kind}-{i}', kind), 'L').save(CLIENT / 'lop' / f'{kind}-{i}.png', optimize=True)
     piece((735, 222, 838, 290), 'ngoc-quan', 58, bright=88)
