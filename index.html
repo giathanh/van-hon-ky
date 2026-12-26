@@ -110,7 +110,7 @@ document.addEventListener('mousedown',e=>{if(e.target.closest('form,dialog,#chat
 <button class="treo men" id="treo" type="button" data-do="autoset" title="Mở cài đặt treo máy" hidden><b></b><em></em><span></span><span></span></button>
 <aside class="phai"><button class="ban-do" type="button" data-do="map" title="Mở bản đồ lớn (Z)"><canvas id="nho" role="img" aria-label="Bản đồ nhỏ"></canvas><i aria-hidden="true">Z</i></button>
 <div class="gio men"><b id="hudmap"></b><span id="hudtime"></span><em id="hudtroi"></em></div>
-<div class="o-viec"><button class="viec men" id="viec" type="button" data-do="quest" title="Mở Nhiệm vụ (L)"><b></b><span></span><em></em></button><button class="thu" type="button" data-thu="viec" aria-controls="viec" aria-expanded="true" aria-label="Bảng nhiệm vụ"><img src="assets/hud/ui4-10.webp" alt=""></button></div></aside>
+<div class="o-viec"><button class="viec men" id="viec" type="button" data-do="quest" title="Mở Nhiệm vụ (L)"><b></b><span></span><em></em></button><button class="thu" type="button" data-thu="viec" aria-controls="viec" aria-expanded="true" aria-label="Bảng nhiệm vụ"><img src="assets/hud/ui4-10.webp" alt=""><span class="nhan">Nhiệm vụ</span></button></div></aside>
 <section class="boss" id="boss" aria-label="Boss gần nhất" hidden><div class="mau-boss"><i id="bossmau"></i><span id="bosshp"></span></div><p><b class="ten" id="bossten"></b><span id="bosscanh"></span></p></section>
 <section class="ban-lon men" id="ban-lon" hidden><header><h2 id="banten"></h2><button class="dong" type="button" data-do="map" aria-label="Đóng bản đồ">×</button></header><div><canvas id="lon" role="img" aria-label="Bản đồ lớn"></canvas><ul id="chu-giai" aria-label="Chú giải"></ul></div></section>
 <div class="giai men" id="giai" role="tooltip" hidden></div>
@@ -126,30 +126,27 @@ document.addEventListener('mousedown',e=>{if(e.target.closest('form,dialog,#chat
 <button id="chattoggle" class="men" type="button" aria-controls="chat" aria-expanded="true" aria-label="Khung chat" title="Ẩn/mở khung chat"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 5h18a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H13l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg><i id="chatdot" hidden></i></button>
 <div id="chat" class="men"><div id="chatlog" tabindex="0" aria-label="Tin nhắn"></div><div id="chatrow"><input id="chatinput" placeholder="Nhắn cả thế giới" aria-label="Tin nhắn" maxlength="200"><button id="chatemo" type="button" popovertarget="emo" title="Biểu cảm" aria-label="Chèn biểu cảm">😊</button><button id="chatsend" class="lam" type="button">Gửi</button></div>
 <div id="emo" class="men" popover role="group" aria-label="Chọn biểu cảm"></div></div>
-<div id="joy"><div id="stick"></div></div>
 </div>
 <script>
-window.__joy={x:0,y:0};
-(function(){const joy=document.getElementById('joy'),stick=document.getElementById('stick');let id=null;
- const move=e=>{const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
-  let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy);if(d>42){dx*=42/d;dy*=42/d}
-  stick.style.transform='translate('+dx+'px,'+dy+'px)';window.__joy={x:dx/42,y:dy/42}};
- joy.addEventListener('pointerdown',e=>{id=e.pointerId;joy.setPointerCapture(id);move(e)});
- joy.addEventListener('pointermove',e=>{if(e.pointerId===id)move(e)});
- const end=()=>{id=null;stick.style.transform='';window.__joy={x:0,y:0}};
- joy.addEventListener('pointerup',end);joy.addEventListener('pointercancel',end);
- // Under the "turn your phone" screen (same query as #rotate in hud.css) nothing may take a tap, the focus or a held stick.
+(function(){
+ // Under the "turn your phone" screen (same query as #rotate in hud.css) nothing may take a tap or the focus.
  const upright=matchMedia('(pointer:coarse) and (orientation:portrait) and (max-width:600px)');
  const cover=()=>{for(const id of ['hud','system'])document.getElementById(id).inert=upright.matches;
-  if(!upright.matches)return;end();
+  if(!upright.matches)return;
   for(const id of ['more','emo']){const p=document.getElementById(id);if(p.matches(':popover-open'))p.hidePopover()}};
  upright.addEventListener('change',cover);addEventListener('DOMContentLoaded',cover);
  const input=document.getElementById('chatinput');
  const emo=document.getElementById('emo');
+ // On a phone held sideways the chat moves up while one writes, out of the way of the keyboard (.go in hud.css).
+ // It goes back a moment after the focus, so that the tap that took the focus still lands on its button.
+ const chat=document.getElementById('chat');let back;
+ input.addEventListener('focus',()=>{clearTimeout(back);chat.classList.add('go')});
+ input.addEventListener('blur',()=>{back=setTimeout(()=>chat.classList.remove('go'),300)});
  for(const e of '😀 😂 🤣 😊 😍 😘 😎 🤔 😏 😅 😭 😢 😡 😱 😴 🥳 🙄 😇 🤝 👍 👎 👏 🙏 💪 👋 ❤️ 💔 🔥 ⚡ ✨ ⚔️ 🗡️ 🛡️ 🏹 🐉 👻 💀 💎 💰 🎁 🌸 🌙 🍵 🍶 🎉 💯'.split(' ')){
   const b=document.createElement('button');b.type='button';b.textContent=e;emo.append(b)}
  // Open towards the free side of the chat: above on desktop, below in small windows, beside it on a phone held sideways.
  emo.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;
+  if(matchMedia('(pointer:coarse)').matches){input.blur();clearTimeout(back);chat.classList.remove('go')} // the keyboard would cover the picker
   const r=document.getElementById('chat').getBoundingClientRect(),up=r.top>innerHeight/2;
   emo.style.left=Math.max(8,Math.min(r.left,innerWidth-parseFloat(getComputedStyle(emo).width)-8))+'px';
   const tall=Math.min(230,innerHeight/2),beside=!up&&r.bottom+6+tall>innerHeight-8; // as max-height of #emo in hud.css

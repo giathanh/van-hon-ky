@@ -51,7 +51,7 @@ export function mountHud(run: (action: string) => void) {
     if (!part) { run(b.dataset.do!); return; }
     folded[part] = !folded[part]; saveFolded(folded); showFold(part);
   };
-  // A second finger (the first holds the stick) never produces a click, so fight buttons act on pointerdown.
+  // A second finger (the first one steers) never produces a click, so fight buttons act on pointerdown.
   const instant = (b: HTMLElement) => !!b.closest('#chieu,#goi');
   hud.addEventListener('pointerdown', e => { const b = press(e); if (b && instant(b) && e.button === 0) use(b); });
   hud.addEventListener('click', e => { const b = press(e); if (b && (!instant(b) || e.detail === 0)) use(b); });

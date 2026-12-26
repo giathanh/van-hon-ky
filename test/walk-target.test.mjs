@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WalkTarget, isWalkClick, pageToMap } from '../src/client/walk-target.ts';
+import { SteeringFinger, WalkTarget, isWalkClick, pageToMap } from '../src/client/walk-target.ts';
 
 /** Moves the way update() in main.ts does, until the goal is done. */
 function walk(target, from, reach = 3.7, maxFrames = 2000) {
@@ -60,8 +60,35 @@ test('page positions follow the camera and the size of the canvas', () => {
   assert.deepEqual(pageToMap({ x: 420, y: 230 }, { left: 100, top: 30, width: 640, height: 400 }, view), { x: 840, y: 550 }); // half size, with bars around it
 });
 
-test('only the left mouse button walks', () => {
+test('the left mouse button, a finger and a pen walk; other buttons and Ctrl+click do not', () => {
   const press = (over) => isWalkClick({ pointerType: 'mouse', button: 0, ctrlKey: false, ...over });
-  assert.ok(press());
-  for (const other of [{ pointerType: 'touch' }, { pointerType: 'pen' }, { button: 1 }, { button: 2 }, { ctrlKey: true }]) assert.ok(!press(other), JSON.stringify(other));
+  for (const yes of [{}, { pointerType: 'touch' }, { pointerType: 'pen' }]) assert.ok(press(yes), JSON.stringify(yes));
+  for (const other of [{ button: 1 }, { button: 2 }, { ctrlKey: true }]) assert.ok(!press(other), JSON.stringify(other));
+});
+
+const finger = (clientX, clientY, pointerId = 1, pointerType = 'touch') => ({ clientX, clientY, pointerId, pointerType });
+
+test('a short tap does not steer, a held finger does until it is lifted', () => {
+  const f = new SteeringFinger(); f.down(finger(100, 100), 1000);
+  assert.equal(f.aim(1100), undefined);
+  assert.deepEqual(f.aim(1250), { x: 100, y: 100 }); // held still: the map moves under it
+  assert.equal(f.aim(1300), undefined); // not in every frame
+  assert.deepEqual(f.aim(1350), { x: 100, y: 100 });
+  f.up(finger(100, 100)); assert.equal(f.aim(9000), undefined);
+});
+
+test('a dragged finger steers at once, a trembling one waits', () => {
+  const f = new SteeringFinger(); f.down(finger(100, 100), 1000);
+  f.move(finger(105, 100)); assert.equal(f.aim(1050), undefined);
+  f.move(finger(140, 100)); assert.deepEqual(f.aim(1060), { x: 140, y: 100 });
+  f.move(finger(200, 100)); assert.equal(f.aim(1076), undefined); // ten times a second at most
+  assert.deepEqual(f.aim(1160), { x: 200, y: 100 });
+});
+
+test('the newest finger steers and the mouse never does', () => {
+  const f = new SteeringFinger(); f.down(finger(10, 10, 1), 0); f.down(finger(50, 50, 2), 0);
+  f.move(finger(99, 99, 1)); f.up(finger(99, 99, 1));
+  assert.deepEqual(f.aim(300), { x: 50, y: 50 });
+  f.drop(); f.down(finger(10, 10, 3, 'mouse'), 400);
+  assert.equal(f.aim(9000), undefined);
 });
