@@ -54,7 +54,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 :root :is(button,input,select,[tabindex]):focus-visible{outline:3px solid var(--muc);outline-offset:2px;box-shadow:0 0 0 2px var(--men-sang),0 0 0 7px var(--men-sang)}
 input,select{font:inherit;color:inherit;width:100%;box-sizing:border-box;padding:7px 10px 8px;border:1px solid var(--ngoc);border-radius:3px;background:var(--men-sang)}
 /* The one look of a chosen tab, slot or button: jade ground, a gold line inside and a tick on the corner. The id-free :root outranks the ground each button has of its own. */
-:root [aria-pressed=true]{position:relative;background:var(--ngoc);color:#fff;font-weight:700;outline:2px solid var(--kim);outline-offset:-2px}
+:root [aria-pressed=true]{position:relative;background:var(--ngoc);color:#fff;font-weight:700;outline:2px solid var(--kim);outline-offset:var(--lui,-2px)}
 [aria-pressed=true]::after{content:"✓";position:absolute;z-index:1;right:-6px;top:-6px;width:15px;border-radius:50%;background:var(--kim);color:#15302f;font:700 var(--co-12)/15px "Alegreya Sans",sans-serif;text-align:center;text-shadow:none}
 h1,h2,.ten{font-family:Charm,Alegreya,serif;font-weight:700}
 .men{background:var(--men);box-shadow:var(--vien);border-radius:4px}
@@ -543,4 +543,34 @@ label{display:block;margin:8px 0 0}
   .bai .hoi{font-size:var(--co-18)}.bai em{right:5px;top:1px;font-size:var(--co-14)}
   .chieu .thu{box-shadow:none}
   .chieu.gon{padding:3px 4px 9px}
+}
+/* Panels on a phone held sideways: a column on the left, so the character stays in view and the menu on the right still switches panels.
+   A button looks 36px high and still takes a finger on 44px: the rest is a clear border, which the ground does not paint. */
+@media(pointer:coarse) and (orientation:landscape) and (max-height:560px){
+  #system{inset:8px auto 8px 8px;width:380px;padding:7px 14px 11px;font-size:var(--co-14)}#system.tui{width:344px}
+  #system:has(.tudo){width:min(560px,calc(100vw - 186px))}
+  #system header{gap:8px;padding-bottom:0}#system h2{font-size:var(--co-18);gap:7px}#system h2 img{width:22px;height:22px}
+  :is(#system,.to) .dong{margin:-5px -8px -5px auto;font-size:var(--co-22)}
+  #sysrows{gap:6px;padding-top:7px}
+  #sysstatus{margin:6px 0 0!important;padding:2px 8px 3px;max-height:2.8em;line-height:1.3}
+  #sysstatus.cho{height:0;margin:0!important;padding:0;border:0;overflow:hidden} /* nothing has been pressed yet */
+  #system :is(.lam,.phu,.chip,.the button){padding-block:0;border:4px solid transparent;border-radius:8px;background-clip:padding-box}
+  #system :is(.chip,.the button){--lui:-6px} /* the gold line of a chosen one goes round what is painted */
+  #system :is(.lam,.phu):disabled{background-clip:padding-box;outline-offset:-5px}
+  #system :is(.lam,.phu){padding-inline:9px}#system .chip{padding-inline:7px}#system .the button{padding-inline:5px}
+  .nut,.chips{gap:0;margin-block:-3px}.nut{margin-right:-4px}.chips{margin-inline:-4px}.the{gap:0;margin:-3px 0 5px -4px}
+  .nhom{margin-top:2px!important;font-size:var(--co-16)!important}.nhom small{font-size:var(--co-12)}
+  .tam{gap:6px 9px;padding:6px 9px}.tam>img{width:32px;height:32px}.chu{flex-basis:130px}.chu h3{font-size:var(--co-14)!important}.chu p{font-size:var(--co-12)}
+  .mau{gap:5px 7px;padding:6px 9px 8px}.mau label{font-size:var(--co-12)}
+  .hang{gap:9px;padding:4px 9px}.hang>b{font-size:var(--co-16)}.phim{gap:4px;margin-top:5px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.phim button{padding-block:2px}
+  .luoi{grid-template-columns:repeat(6,1fr);gap:5px;padding:2px}.o{padding:5px}.o b{right:3px;bottom:0;font-size:var(--co-12);line-height:1.2}
+  .ta{gap:4px 10px;margin-top:6px;padding:7px 0 0;min-height:60px;font-size:var(--co-12)}.ta>img{width:40px;height:40px}.ta .ten{font-size:var(--co-16)}.ta div{flex-basis:130px;line-height:1.3}
+  .to{width:236px;min-height:0;padding:8px 15px 12px;font-size:var(--co-14);line-height:1.35}.to h2{font-size:var(--co-18)}.to dl{gap:0 12px;margin-top:2px}
+  #more{width:300px;padding:9px}#more button{min-height:56px;padding:3px 0}#more img{width:30px;height:30px;margin-bottom:1px}
+}
+/* under the bars of the browser the chosen thing stands beside the bag, not below it */
+@media(pointer:coarse) and (orientation:landscape) and (max-height:339px){
+  #system.tui{width:min(500px,calc(100vw - 186px))}
+  #system.tui #sysrows>div{display:grid;grid-template-columns:minmax(290px,1fr) minmax(120px,170px);gap:0 12px;align-items:start}#system.tui .the{grid-column:1/-1}
+  .ta{align-content:start;margin:0;padding:2px 0 0 10px;border:0;border-left:1px solid var(--ke)}
 }

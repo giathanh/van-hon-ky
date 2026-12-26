@@ -125,7 +125,7 @@ pnpm run art:write      # như trên và tạo lại son-thon, quai, lop, trang-
 - Hiệu ứng chiêu đi qua `planFor` trong `skill-tiers.ts`: đánh thường không dùng lớp lớn, lĩnh vực chỉ phủ mặt đất (dưới nhân vật và vùng đỏ của boss). Vùng cảnh báo chạy theo giờ thật và tắt khi đòn nổ.
 - Thời trang không được đụng chỉ số. Đổi khung đi của `char`/`charf` thì chạy lại `design/tach-lop.py` để bản đồ lớp khớp từng điểm ảnh.
 - Chiêu 4 (`rageMode`) không được phủ tối hoặc đặt chân dung lớn che giữa màn hình trong lúc boss đánh.
-- Cửa sổ nhỏ dùng chuột (`@media(max-width:1000px),(max-height:560px)`): `#system` phải chừa khoảng trống phía dưới (`calc(100vh - 108px)` / `100dvh`) để không che hàng nút chiêu `.chieu`. Trên cảm ứng (`pointer: coarse`) `#system` chiếm toàn màn hình, cách mép 8px.
+- Cửa sổ nhỏ dùng chuột (`@media(max-width:1000px),(max-height:560px)`): `#system` phải chừa khoảng trống phía dưới (`calc(100vh - 108px)` / `100dvh`) để không che hàng nút chiêu `.chieu`. Trên cảm ứng (`pointer: coarse`) `#system` chiếm toàn màn hình, cách mép 8px; riêng điện thoại cầm ngang thì `#system` là một cột bên trái (khối cuối `hud.css`), chừa cụm nút bên phải để chuyển bảng.
 - Điện thoại chơi ngang: cầm dọc chỉ hiện `#rotate`; bố cục ngang thấp (từ 667×375, và 798×275 khi còn thanh địa chỉ) nằm trong khối `@media(pointer:coarse) and (orientation:landscape) and (max-height:560px)` của `hud.css`, kèm hai khối nhỏ cho màn hẹp (dưới 740px) và thấp (dưới 340px). Nút chat ở góc trái dưới, khung chat bên trái, chiêu ở giữa, cụm nút bên phải.
 - Khi đổi tên quái trong `src/server/world.ts`, giữ khớp sprite mapping ở `src/client/monster-tex.ts` và chạy `test/monster-tex.test.mjs`.
 
