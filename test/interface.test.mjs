@@ -81,6 +81,6 @@ test('on a phone held sideways the chat is left, the skills are in the middle an
   assert.match(phone, /\.chieu\{left:min\(50%,[^}]*transform:translateX\(-50%\)/);
   assert.match(phone, /\.muc\{left:auto;right:8px;bottom:8px/);
   // panels: a column that leaves the menu free, after the rule that covers other touch screens
-  const cover = css.indexOf('@media(pointer:coarse){#system{inset:8px;'), column = css.indexOf('#system{inset:8px auto 8px 8px;width:380px');
+  const cover = css.indexOf('@media(pointer:coarse){#system{inset:8px;'), column = css.indexOf(':is(#system,.to){--rong:380px;inset:8px max(178px,');
   assert.ok(cover > 0 && column > cover);
 });

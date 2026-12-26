@@ -544,11 +544,14 @@ label{display:block;margin:8px 0 0}
   .chieu .thu{box-shadow:none}
   .chieu.gon{padding:3px 4px 9px}
 }
-/* Panels on a phone held sideways: a column on the left, so the character stays in view and the menu on the right still switches panels.
+/* Panels on a phone held sideways: in the middle, or as near to it as the menu on the right allows, so that it still switches panels.
    A button looks 36px high and still takes a finger on 44px: the rest is a clear border, which the ground does not paint. */
 @media(pointer:coarse) and (orientation:landscape) and (max-height:560px){
-  #system{inset:8px auto 8px 8px;width:380px;padding:7px 14px 11px;font-size:var(--co-14)}#system.tui{width:344px}
-  #system:has(.tudo){width:min(560px,calc(100vw - 186px))}
+  :is(#system,.to){--rong:380px;inset:8px max(178px,calc((100vw - var(--rong))/2)) 8px auto;width:var(--rong)}
+  #system{padding:7px 14px 11px;font-size:var(--co-14)}#system.tui{--rong:344px}
+  #system:has(.tudo){--rong:min(480px,calc(100vw - 186px))}.tudo{grid-template-columns:202px 1fr}.tudo-do{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
+  /* the chat would show in pieces around the panel */
+  body:has(:is(#system,.to):not([hidden])) :is(#chat,#chattoggle){display:none}
   #system header{gap:8px;padding-bottom:0}#system h2{font-size:var(--co-18);gap:7px}#system h2 img{width:22px;height:22px}
   :is(#system,.to) .dong{margin:-5px -8px -5px auto;font-size:var(--co-22)}
   #sysrows{gap:6px;padding-top:7px}
@@ -565,12 +568,12 @@ label{display:block;margin:8px 0 0}
   .hang{gap:9px;padding:4px 9px}.hang>b{font-size:var(--co-16)}.phim{gap:4px;margin-top:5px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.phim button{padding-block:2px}
   .luoi{grid-template-columns:repeat(6,1fr);gap:5px;padding:2px}.o{padding:5px}.o b{right:3px;bottom:0;font-size:var(--co-12);line-height:1.2}
   .ta{gap:4px 10px;margin-top:6px;padding:7px 0 0;min-height:60px;font-size:var(--co-12)}.ta>img{width:40px;height:40px}.ta .ten{font-size:var(--co-16)}.ta div{flex-basis:130px;line-height:1.3}
-  .to{width:236px;min-height:0;padding:8px 15px 12px;font-size:var(--co-14);line-height:1.35}.to h2{font-size:var(--co-18)}.to dl{gap:0 12px;margin-top:2px}
+  #to{--rong:236px;height:max-content;margin-block:auto;min-height:0;padding:8px 15px 12px;font-size:var(--co-14);line-height:1.35}.to h2{font-size:var(--co-18)}.to dl{gap:0 12px;margin-top:2px}
   #more{width:300px;padding:9px}#more button{min-height:56px;padding:3px 0}#more img{width:30px;height:30px;margin-bottom:1px}
 }
 /* under the bars of the browser the chosen thing stands beside the bag, not below it */
 @media(pointer:coarse) and (orientation:landscape) and (max-height:339px){
-  #system.tui{width:min(500px,calc(100vw - 186px))}
-  #system.tui #sysrows>div{display:grid;grid-template-columns:minmax(290px,1fr) minmax(120px,170px);gap:0 12px;align-items:start}#system.tui .the{grid-column:1/-1}
+  #system.tui{--rong:442px}
+  #system.tui #sysrows>div{display:grid;grid-template-columns:minmax(284px,1fr) 116px;gap:0 12px;align-items:start}#system.tui .the{grid-column:1/-1}
   .ta{align-content:start;margin:0;padding:2px 0 0 10px;border:0;border-left:1px solid var(--ke)}
 }
