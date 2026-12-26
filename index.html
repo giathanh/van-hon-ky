@@ -137,10 +137,16 @@ document.addEventListener('mousedown',e=>{if(e.target.closest('form,dialog,#chat
  upright.addEventListener('change',cover);addEventListener('DOMContentLoaded',cover);
  const input=document.getElementById('chatinput');
  const emo=document.getElementById('emo');
+ // On a phone held sideways the chat moves up while one writes, out of the way of the keyboard (.go in hud.css).
+ // It goes back a moment after the focus, so that the tap that took the focus still lands on its button.
+ const chat=document.getElementById('chat');let back;
+ input.addEventListener('focus',()=>{clearTimeout(back);chat.classList.add('go')});
+ input.addEventListener('blur',()=>{back=setTimeout(()=>chat.classList.remove('go'),300)});
  for(const e of '😀 😂 🤣 😊 😍 😘 😎 🤔 😏 😅 😭 😢 😡 😱 😴 🥳 🙄 😇 🤝 👍 👎 👏 🙏 💪 👋 ❤️ 💔 🔥 ⚡ ✨ ⚔️ 🗡️ 🛡️ 🏹 🐉 👻 💀 💎 💰 🎁 🌸 🌙 🍵 🍶 🎉 💯'.split(' ')){
   const b=document.createElement('button');b.type='button';b.textContent=e;emo.append(b)}
  // Open towards the free side of the chat: above on desktop, below in small windows, beside it on a phone held sideways.
  emo.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;
+  if(matchMedia('(pointer:coarse)').matches){input.blur();clearTimeout(back);chat.classList.remove('go')} // the keyboard would cover the picker
   const r=document.getElementById('chat').getBoundingClientRect(),up=r.top>innerHeight/2;
   emo.style.left=Math.max(8,Math.min(r.left,innerWidth-parseFloat(getComputedStyle(emo).width)-8))+'px';
   const tall=Math.min(230,innerHeight/2),beside=!up&&r.bottom+6+tall>innerHeight-8; // as max-height of #emo in hud.css
