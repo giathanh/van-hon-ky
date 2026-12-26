@@ -29,7 +29,7 @@ import { FARM_MAP, baseMap } from '../server/farm-rules';
 import { canTake, hasGate } from '../server/passages';
 import { headFor, nearestGround, walk } from '../server/terrain';
 import { SCENERY } from '../server/scenery';
-import { FIGURE_SCALE, FOOT, HIT_FX, figureOriginY, depthAt, monsterDepth, flightAngle, flightMs, hitFx, walkFrame } from './fx';
+import { FIGURE_SCALE, FOOT, HIT_FX, figureOriginY, depthAt, monsterDepth, flightAngle, flightMs, hitFx, standFrame, walkFrame } from './fx';
 import { lookOfSpeaker, npcArt } from './looks';
 import { daoAnhName } from '../server/dao-anh';
 import { linesFor, sceneOf, type Line } from './story-lines';
@@ -800,10 +800,11 @@ class WorldScene extends Phaser.Scene {
     body.setData('wantKey', look).setScale(FIGURE_SCALE); // a late load must not replace the frame below
     const face = !dead && !c.act; if (face) body.setFlipX(((body as any).diag || 0) < 0 && (dir === 'up' || dir === 'down'));
     else body.setFlipX(false);
-    if (dead) this.animator.play(body, look, 'death', now - c.deadAt, way);
-    else if (c.act) this.animator.play(body, look, c.act.pose, now - c.act.start, c.act.way);
-    else if (sitting) this.animator.play(body, look, 'sit', now, way);
-    else if (!moving || c.mountArt || c.sword.visible) this.animator.play(body, look, 'idle', now + player.name.length * 170, way);
+    const still = standFrame(look);
+    if (dead) this.animator.play(body, still, 'death', now - c.deadAt, way);
+    else if (c.act) this.animator.play(body, still, c.act.pose, now - c.act.start, c.act.way);
+    else if (sitting) this.animator.play(body, still, 'sit', now, way);
+    else if (!moving || c.mountArt || c.sword.visible) this.animator.play(body, still, 'idle', now + player.name.length * 170, way);
     else if (isMe && this.outfit.kind === 'donghua') this.animator.play(body, look, 'walk', now, way);
     else { const prefix = look.replace(/-(down|left|right|up)-0$/, ''); this.applyTexture(body, `${prefix}-${dir}-${walkFrame(plainFrame(prefix), dir, Math.floor(now / 120) % 4)}`, FIGURE_SCALE); }
   }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HIT_FX, flightAngle, flightMs, hitFx, walkFrame } from '../src/client/fx.ts';
+import { HIT_FX, flightAngle, flightMs, hitFx, standFrame, walkFrame } from '../src/client/fx.ts';
 import { SKILLS } from '../dist-server/rules.js';
 
 test('every weapon has fixed hit art for each attacking skill', () => {
@@ -55,4 +55,9 @@ test('tooltips stay under the open System panel and popovers close when the conn
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const handler = html.match(/'cuutieu-lost',e=>\{(.+?)\}\);/s)[1];
   assert.ok(handler.indexOf('hidePopover') >= 0 && handler.indexOf('hidePopover') < handler.indexOf("'lost').hidden=false"));
+});
+
+test('spirit forms stand with their feet together, everyone else in the still image', () => {
+  assert.equal(standFrame('anim-chudat2-left-0'), 'anim-chudat2-left-1');
+  for (const look of ['char-down-0', 'donghua3-hero-0', 'lop/char-down-0']) assert.equal(standFrame(look), look);
 });

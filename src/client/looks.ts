@@ -31,7 +31,7 @@ export const LOOKS: Record<string, Look> = {
   'npc-laonhan': { art: 'donghua-huyen-15', face: 'lao-nhan', realm: 'Không rõ' },
 };
 /** Speaks in the story without standing on a map: the walking Dao Anh wears the same peony, brown hair and white-pink robe. */
-export const UYEN_NHI: Look = { art: 'anim-uyennhi-down-0', face: 'uyen-nhi', realm: 'Kết Đan' };
+export const UYEN_NHI: Look = { art: 'anim-uyennhi-down-1', face: 'uyen-nhi', realm: 'Kết Đan' };
 /** `id` is an NPC id or 'uyen-nhi'. */
 export const lookOfSpeaker = (id: string): Look | undefined => (id === 'uyen-nhi' ? UYEN_NHI : Object.hasOwn(LOOKS, id) ? LOOKS[id] : undefined);
 export const npcArt = (n: { id: string }): string => lookOfSpeaker(n.id)?.art ?? 'donghua-nu-10';

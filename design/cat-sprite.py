@@ -16,8 +16,7 @@ RAW = ROOT / 'src/client/assets-raw'
 ROWS = {'anim': ['down', 'left', 'right', 'up'], 'cast': ['attack', 'cast', 'meditate', 'life']}
 MIN_H = 246  # canvas height the 0.34 scale and the 42 px foot offset in main.ts were tuned for
 
-PURPLE = {'liumy'}  # robe close to the backdrop colour: only a thin edge may be transparent
-VIOLET = PURPLE | {'donthien', 'thanhthuy', 'thanhthuy2'}  # violet effects: thin strokes keep more purple
+VIOLET = {'donthien', 'thanhthuy', 'thanhthuy2'}  # violet effects: thin strokes keep more purple
 SEAMS = {'cast-langhau': [(491, 228), (491, 245), (508, 251), (518, 264)]}  # (x, y) line between two frames that overlap
 
 def key_out(rgb, who):
@@ -25,13 +24,7 @@ def key_out(rgb, who):
     px = rgb.astype(float)
     bg = np.median(np.concatenate([px[:4].reshape(-1, 3), px[-4:].reshape(-1, 3)]), axis=0)
     d = np.linalg.norm(px - bg, axis=2)
-    if who in PURPLE:
-        back, n = nd.label(d < 38); size = nd.sum_labels(back > 0, back, range(n + 1))
-        back = size[back] * (back > 0) > 25  # a small patch of backdrop colour inside a robe is robe
-        band = nd.binary_dilation(back, iterations=2) & ~back
-        _, (iy, ix) = nd.distance_transform_edt(back | band, return_indices=True)
-        a = np.where(back, 0, np.where(band, np.clip((d - 25) / np.maximum(d[iy, ix] * .8 - 25, 10), 0, 1), 1.))
-    else: a = np.clip((d - 60) / 70, 0, 1)
+    a = np.clip((d - 60) / 70, 0, 1)
     out = np.clip((px - (1 - a[..., None]) * bg) / np.maximum(a, .25)[..., None], 0, 255)
     # An edge pixel may be as purple as the art just inside it, no more.
     inside = nd.binary_erosion(a > .98, iterations=3)

@@ -57,6 +57,15 @@ def without_pink_thread(px):
     r, g, b = (px[..., i].astype(int) for i in range(3)); mixed = thin & (np.minimum(r, b) - g > 8)
     px[mixed, 0] = px[mixed, 2] = px[mixed, 1]
 
+def new_fishing_line(px):
+    """The sheets draw the line too thin or in dashes, and what is left of it after clean() is a row of specks: hang a whole one from the tip of the rod."""
+    lab, n = nd.label(px[..., 3] > 110, np.ones((3, 3))); size = nd.sum_labels(lab > 0, lab, range(n + 1)); body = lab == size.argmax()
+    ys, xs = np.nonzero(body); right = xs > xs.min() + (xs.max() - xs.min()) * .7
+    y0 = ys[right].min(); x0 = xs[right & (ys == y0)].max(); end = y0 + round((ys.max() - y0) * .72)
+    px[(lab > 0) & ~body & (np.arange(px.shape[1]) > x0 - 30), 3] = 0
+    for y in range(y0, end):
+        x = x0 + round(5 * np.sin((y - y0) / (end - y0) * np.pi)); px[y, max(0, x - 1):x + 1] = (176, 172, 166, 255)
+
 def prepared(key):
     file, ready = art(key); im = Image.open(file).convert('RGBA')
     if ready: return im
@@ -70,7 +79,8 @@ def prepared(key):
         return hoa.build([key])[0]
     if key.startswith('cast'):
         px = hoa.clean(px)
-        if '-life-' in key: without_pink_thread(px)  # only there: spells in the other poses are violet on purpose
+        if re.search('-life-[01]$', key) and 'lamnghich' not in key: new_fishing_line(px)
+        elif '-life-' in key: without_pink_thread(px)  # only there: spells in the other poses are violet on purpose
         return Image.fromarray(px)
     if re.match('rage|black', key): return im
     if SCENERY.match(key):
@@ -79,6 +89,13 @@ def prepared(key):
         if key in BLOSSOM: return Image.fromarray(px)
         if not key.startswith(('fx', 'critfx')): hoa.flood_key(px); without_purple_shadow(px); despill(px)
         else: hoa.flood_key(px)
+    return Image.fromarray(px)
+
+def without_spill(im):
+    """Hair strands are thinner than clean() can repair and keep the backdrop's pink. Nothing in these sheets is truly violet, so what red and blue have above green is spill."""
+    px = np.array(im); rgb = px[..., :3].astype(int); spill = np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1]
+    spill[(spill <= 8) | (rgb == hoa.INK).all(axis=2)] = 0
+    px[..., 0] = rgb[..., 0] - spill; px[..., 2] = rgb[..., 2] - spill
     return Image.fromarray(px)
 
 def on_one_canvas(frames):
@@ -95,7 +112,8 @@ def on_one_canvas(frames):
 def spirit_form(keys):
     """The frames of one Đạo Ảnh: walking by the figure standard, everything else on one canvas."""
     walk, cast = [k for k in keys if k.startswith('anim')], [k for k in keys if k.startswith('cast')]
-    return dict(zip(walk, hoa.build(walk))) | dict(zip(cast, on_one_canvas([prepared(k) for k in cast])))
+    frames = hoa.build(walk) + on_one_canvas([prepared(k) for k in cast])
+    return dict(zip(walk + cast, map(without_spill, frames)))
 
 def few_colours(im):
     """128 colours per sprite. Lossless WebP then costs little more than lossy, and lossy smears purple back into the dark outlines."""
