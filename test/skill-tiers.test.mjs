@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { ELEMENTS, EffectBudget, LEVELS, elementOf, planFor, secondsLeft, tierOf } from '../src/client/skill-tiers.ts';
+import { ELEMENTS, EffectBudget, LEVELS, elementOf, planFor, secondsLeft, tierOf, warnTitleY } from '../src/client/skill-tiers.ts';
 import { SKILLS } from '../dist-server/rules.js';
 import { REALMS } from '../dist-server/stats.js';
 
@@ -53,4 +53,12 @@ test('every weapon has an element, and the countdown never shows 0', () => {
 
 test('the skill layers are in the repository', () => {
   for (const name of ['slash', 'sword', 'sigil', 'bolt', 'spirit', 'ring', 'halo', 'warn', 'rock']) assert.ok(existsSync(new URL(`../src/client/chieu/${name}.webp`, import.meta.url)), name);
+});
+
+test('the title of a boss warning stays below the boss bar', () => {
+  const room = { top: 300, clear: 436 }; // the view starts at 300 and the bar covers 120 of it
+  assert.equal(warnTitleY(700, 220, room), 460); // boss in the middle: above its zone, as drawn
+  assert.equal(warnTitleY(650, 220, room), 436); // would be behind the bar
+  assert.equal(warnTitleY(300, 220, room), 436); // boss at the very top
+  assert.equal(warnTitleY(60, 220, room), -180); // zone off the screen: nothing to leave, no title
 });

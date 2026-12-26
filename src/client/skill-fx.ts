@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { FOOT, depthAt, flightAngle } from './fx';
-import { WARN_BEAT_MS, secondsLeft } from './skill-tiers';
-import type { Plan } from './skill-tiers';
+import { WARN_BEAT_MS, secondsLeft, warnTitleY } from './skill-tiers';
+import type { Plan, WarnRoom } from './skill-tiers';
 
 type Img = Phaser.GameObjects.Image;
 export type Cast = { x: number; y: number; tx: number; ty: number; main: number; pale: number; phantom: string };
@@ -98,8 +98,8 @@ export class SkillFx {
     }
   }
 
-  /** Red zone of a boss skill. It beats once per round of the charge pose and counts down; `title` goes above it; `alive` ends it early. */
-  warn(x: number, y: number, radius: number, ms: number, title: string, alive: () => boolean, still: boolean) {
+  /** Red zone of a boss skill. It beats once per round of the charge pose and counts down; `title` goes above it, inside `room`; `alive` ends it early. */
+  warn(x: number, y: number, radius: number, ms: number, title: string, alive: () => boolean, still: boolean, room: () => WarnRoom) {
     const { scene } = this, all: Phaser.GameObjects.GameObject[] = [];
     const keep = <T extends Phaser.GameObjects.GameObject>(o: T) => { all.push(o); return o; };
     keep(scene.add.circle(x, y, radius, 0xd8231f, 0.2).setDepth(2.4));
@@ -108,11 +108,12 @@ export class SkillFx {
     const edge = keep(scene.add.graphics({ x, y }).setDepth(8.2)); // above the night, so the warning is as bright as by day
     edge.lineStyle(7, 0x3a0808, 0.7).strokeCircle(0, 0, radius).lineStyle(3, 0xff5a3c, 1).strokeCircle(0, 0, radius);
     const count = keep(scene.add.text(x, y + radius * 0.52, String(secondsLeft(ms)), { fontFamily: '"Alegreya Sans"', fontSize: '38px', fontStyle: '700', color: '#fff1d6', stroke: '#7a1010', strokeThickness: 7 }).setOrigin(0.5).setDepth(20));
-    keep(scene.add.text(x, y - radius - 20, title, { fontFamily: '"Alegreya Sans"', fontStyle: '500', fontSize: '18px', color: '#ffd0c9', stroke: '#5a1010', strokeThickness: 4 }).setOrigin(0.5).setDepth(20));
+    const name = keep(scene.add.text(x, y - radius - 20, title, { fontFamily: '"Alegreya Sans"', fontStyle: '500', fontSize: '18px', color: '#ffd0c9', stroke: '#5a1010', strokeThickness: 4 }).setOrigin(0.5).setDepth(20));
     if (!still) scene.tweens.add({ targets: seal, angle: 90, duration: ms });
     // Real time, not the scene clock: that one falls behind on a slow machine and the zone would outlive the blow.
     const end = Date.now() + ms;
-    const grow = () => { if (!all[0].scene) { stop(); return; } const left = end - Date.now(); if (left <= 0) { stop(); return; } fill.setScale(1 - left / ms); count.setText(String(secondsLeft(left))); };
+    const grow = () => { if (!all[0].scene) { stop(); return; } const left = end - Date.now(); if (left <= 0) { stop(); return; } fill.setScale(1 - left / ms); count.setText(String(secondsLeft(left)));
+      name.setY(warnTitleY(y, radius, room())); count.setY(Math.max(y + radius * 0.52, name.y + 34)); }; // the camera moves, so every frame
     const beat = scene.time.addEvent({ delay: WARN_BEAT_MS, loop: true, callback: () => {
       if (!alive()) { stop(); return; }
       if (!still) scene.tweens.add({ targets: edge, alpha: { from: 1, to: 0.45 }, duration: WARN_BEAT_MS * 0.8 });

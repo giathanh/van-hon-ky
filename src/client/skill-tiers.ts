@@ -71,3 +71,7 @@ export class EffectBudget {
 /** Boss warning: seconds left as shown in the middle of the zone, and the beat that matches one round of the charge pose. */
 export const WARN_BEAT_MS = 330;
 export const secondsLeft = (ms: number) => Math.max(1, Math.ceil(ms / 1000));
+/** What the screen leaves for a boss warning, in map pixels: the top of the view and the first line that is clear of the boss bar. */
+export type WarnRoom = { top: number; clear: number };
+/** Height of the warning's title: above the zone, or just below the boss bar while the zone reaches the screen but its top does not. */
+export const warnTitleY = (y: number, radius: number, { top, clear }: WarnRoom) => y + radius > top ? Math.max(y - radius - 20, clear) : y - radius - 20;
